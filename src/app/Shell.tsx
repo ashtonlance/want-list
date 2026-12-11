@@ -1,10 +1,13 @@
-import { Outlet, useLocation } from "@tanstack/react-router";
-import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Outlet, useLocation, useRouter } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useRealtimeSync } from "~/data/realtime";
 import { AuthProvider } from "~/features/auth/AuthProvider";
 import { useSetNameCleanup } from "~/features/cards/useSetNameCleanup";
 import { usePriceBackfill } from "~/features/cards/usePriceBackfill";
 import { Datalists } from "~/features/list/Datalists";
+import { catalogQuery } from "~/features/catalog/catalog";
+import { whenIdle } from "~/lib/idle";
 import { useDesktop } from "~/lib/useMediaQuery";
 import { LightboxProvider } from "~/ui/Lightbox";
 import { ToastProvider } from "~/ui/Toast";
@@ -18,7 +21,8 @@ import { Topbar } from "./Topbar";
 import { useSectionMemory } from "./useSectionMemory";
 import { useShortcuts } from "./useShortcuts";
 import { useTileKeys } from "./useTileKeys";
-import { isSharePath } from "./sections";
+import { prefs } from "./prefs";
+import { explorePath, isSharePath, sectionOf } from "./sections";
 
 /** The frame around every screen: top bar, tab bar (side bar on a desktop), sheets, and the app-wide providers. */
 export function Shell() {
@@ -45,7 +49,26 @@ function Frame() {
   );
 }
 
+/** Warm the remembered tab once, after the initial screen has rendered. The shared page skips this. */
+function useWarmExplore() {
+  const client = useQueryClient();
+  const router = useRouter();
+  useEffect(() => {
+    const connection = (
+      navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+    ).connection;
+    if (connection?.saveData || connection?.effectiveType?.includes("2g") || !navigator.onLine) return;
+    return whenIdle(() => {
+      if (sectionOf(router.state.location.pathname) === "explore") return;
+      void router.preloadRoute({ to: explorePath(prefs.exploreTab.get()) }).catch(() => undefined);
+      // Share the request with an early tap or an editor already loading the catalog.
+      void client.query({ ...catalogQuery, retry: false }).catch(() => undefined);
+    }, 1500);
+  }, [client, router]);
+}
+
 function AppFrame() {
+  useWarmExplore();
   useRealtimeSync();
   useSectionMemory();
   useSetNameCleanup();
