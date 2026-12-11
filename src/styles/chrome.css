@@ -112,9 +112,12 @@ body {
   :root:has(.sidenav) {
     --side-w: 248px;
   }
-  .wrap,
-  .topbar-in {
+  .wrap {
     max-width: 1400px;
+  }
+  /* The top bar already supplies the horizontal padding included in .wrap. */
+  .topbar-in {
+    max-width: calc(1400px - 2 * var(--gx));
   }
 }
 .sidenav {
