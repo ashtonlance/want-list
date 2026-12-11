@@ -213,7 +213,7 @@ export function BindersView() {
             moving={moving}
             onPage={setPage}
             onPocket={onPocket}
-            onMove={mouse ? onMove : undefined}
+            onMove={onMove}
           />
           <div className="binder-tools">
             <Button
@@ -230,7 +230,7 @@ export function BindersView() {
             <span className="hint m-0">
               {mouse
                 ? "Click an empty pocket to add a card. Drag a card to move or swap it, or click it for more."
-                : "Tap an empty pocket to add a card. Tap a card to move, swap or remove it."}
+                : "Hold and drag a card to move or swap it. Tap a pocket for more options."}
             </span>
           </div>
         </>

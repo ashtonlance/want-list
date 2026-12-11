@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Drag
 import { Button } from "~/components/ui/button";
 import { CardImage } from "~/ui/CardImage";
 import { pageCount, type SlotInfo } from "./slots";
+import { usePocketTouch } from "./usePocketTouch";
 import type { Binder } from "./types";
 
 interface BinderPagesProps {
@@ -15,8 +16,8 @@ interface BinderPagesProps {
   moving: number | null;
   onPage: (page: number) => void;
   onPocket: (i: number) => void;
-  /** Given, cards drag between pockets: moves the card in pocket `from` to `to`, swapping with any there. */
-  onMove?: (from: number, to: number) => void;
+  /** Moves the card in pocket `from` to `to`, swapping with any there. */
+  onMove: (from: number, to: number) => void;
 }
 
 const COLS: Record<Binder["pockets"], number> = { 4: 2, 9: 3, 12: 4 };
@@ -25,8 +26,8 @@ const COLS: Record<Binder["pockets"], number> = { 4: 2, 9: 3, 12: 4 };
 const TURN_MS = 600;
 
 /**
- * The page turner and the open spread: one page on a phone, two side by side on a wider screen. Given
- * `onMove`, cards drag from pocket to pocket too, and holding one over Prev or Next turns the page.
+ * The page turner and the open spread: one page on a phone, two side by side on a wider screen. Hold to drag
+ * on touch screens. With a mouse, hovering over Prev or Next mid-drag also turns the page.
  */
 export function BinderPages({
   binder,
@@ -43,8 +44,10 @@ export function BinderPages({
   const canNext = page + per < pages;
   const prev = () => onPage(Math.max(0, page - per));
   const next = () => onPage(page + per);
-  const drag = useDrag(onMove);
-  const canDrag = onMove !== undefined && moving === null;
+  const canDrag = moving === null;
+  const { spread, lifted } = usePocketTouch(binder, page, canDrag ? onMove : undefined);
+  const drag = useDrag(onMove, lifted);
+  const preview = lifted && infos[lifted.from];
 
   const shown = Array.from({ length: Math.min(pages, page + per) - page }, (_, k) => page + k);
   const label =
@@ -66,6 +69,7 @@ export function BinderPages({
         </Button>
       </div>
       <div
+        ref={spread}
         className={"spread bspread" + (per === 1 ? " one" : "")}
         style={
           { "--cols": COLS[binder.pockets], "--rows": binder.pockets / COLS[binder.pockets] } as CSSProperties
@@ -76,6 +80,7 @@ export function BinderPages({
         onTouchEnd={(e) => {
           const x0 = swipeX.current;
           swipeX.current = null;
+          if (e.defaultPrevented) return;
           const x1 = e.changedTouches[0]?.clientX;
           if (x0 === null || x1 === undefined || Math.abs(x1 - x0) <= 60) return;
           if (x1 < x0 && canNext) next();
@@ -104,6 +109,11 @@ export function BinderPages({
           </div>
         ))}
       </div>
+      {lifted && preview ? (
+        <div className="pocket pocket-preview" aria-hidden="true" style={{ left: lifted.x, top: lifted.y }}>
+          <CardImage src={preview.img} name={preview.name} />
+        </div>
+      ) : null}
     </>
   );
 }
@@ -119,7 +129,7 @@ type PocketDrag = ReturnType<ReturnType<typeof useDrag>["pocket"]>;
  * Dragging cards between pockets with the mouse. The pocket being dragged and the one under it are
  * marked while it lasts; dropping on another pocket moves the card there, swapping with what's in it.
  */
-function useDrag(onMove: ((from: number, to: number) => void) | undefined) {
+function useDrag(onMove: BinderPagesProps["onMove"], lifted: ReturnType<typeof usePocketTouch>["lifted"]) {
   const [from, setFrom] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const turn = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -160,8 +170,8 @@ function useDrag(onMove: ((from: number, to: number) => void) | undefined) {
 
   return {
     pocket: (i: number, full: boolean) => ({
-      dragging: from === i,
-      over: over === i && from !== i,
+      dragging: lifted ? lifted.from === i : from === i,
+      over: lifted ? lifted.over === i : over === i && from !== i,
       draggable: full,
       onDragStart: (e: DragEvent) => {
         e.dataTransfer.effectAllowed = "move";
@@ -180,7 +190,7 @@ function useDrag(onMove: ((from: number, to: number) => void) | undefined) {
       onDrop: (e: DragEvent) => {
         if (from === null) return;
         e.preventDefault();
-        if (from !== i) onMove?.(from, i);
+        if (from !== i) onMove(from, i);
         end();
       },
     }),
@@ -232,6 +242,7 @@ function Pocket({ index, pockets, info, moving, onClick, drag }: PocketProps) {
       className={cls}
       type="button"
       aria-label={label}
+      data-pocket={index}
       data-sr={`pocket-${index}`}
       onClick={onClick}
       {...dnd}
