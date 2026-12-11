@@ -1,5 +1,20 @@
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent } from "react";
+import {
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PlusIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+} from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type CSSProperties,
+  type DragEvent,
+} from "react";
 import { Button } from "~/components/ui/button";
 import { CardImage } from "~/ui/CardImage";
 import { pageCount, type SlotInfo } from "./slots";
@@ -13,6 +28,7 @@ interface BinderPagesProps {
   /** The first page shown, already a multiple of `per`. */
   page: number;
   per: 1 | 2;
+  onZoom?: () => void;
   moving: number | null;
   onPage: (page: number) => void;
   onPocket: (i: number) => void;
@@ -25,6 +41,10 @@ const COLS: Record<Binder["pockets"], number> = { 4: 2, 9: 3, 12: 4 };
 /** How long a dragged card hovers over Prev or Next before the page turns. */
 const TURN_MS = 600;
 
+function screenEdge(x: number) {
+  return x <= 24 ? -1 : x >= window.innerWidth - 24 ? 1 : 0;
+}
+
 /**
  * The page turner and the open spread: one page on a phone, two side by side on a wider screen. Hold to drag
  * on touch screens. With a mouse, hovering over Prev or Next mid-drag also turns the page.
@@ -34,6 +54,7 @@ export function BinderPages({
   infos,
   page,
   per,
+  onZoom,
   moving,
   onPage,
   onPocket,
@@ -45,26 +66,56 @@ export function BinderPages({
   const prev = () => onPage(Math.max(0, page - per));
   const next = () => onPage(page + per);
   const canDrag = moving === null;
-  const { spread, lifted } = usePocketTouch(binder, page, canDrag ? onMove : undefined);
+  const { spread, lifted } = usePocketTouch(binder, canDrag ? onMove : undefined);
   const drag = useDrag(onMove, lifted);
   const preview = lifted && infos[lifted.from];
 
-  const shown = Array.from({ length: Math.min(pages, page + per) - page }, (_, k) => page + k);
+  // Keep the timer running through small movements at the edge. Each new spread
+  // starts its own delay, so holding at the edge can cross several pages.
+  const edge = lifted ? screenEdge(lifted.x) : drag.edge;
+  const destination = page + edge * per;
+  const turning = edge !== 0 && destination >= 0 && destination < pages;
+  const turnPage = useEffectEvent(() => onPage(destination));
+  useEffect(() => {
+    if (!turning) return;
+    const timer = window.setTimeout(() => turnPage(), TURN_MS);
+    return () => window.clearTimeout(timer);
+  }, [turning, destination]);
+
+  const shown = Array.from({ length: per }, (_, k) => page + k);
   const label =
-    per === 1
+    per === 1 || page + 1 === pages
       ? `Page ${page + 1} of ${pages}`
-      : `Pages ${page + 1}${page + 1 < pages ? `–${page + 2}` : ""} of ${pages}`;
+      : `Pages ${page + 1}–${page + 2} of ${pages}`;
 
   return (
     <>
       <div className="bnav">
-        <Button size="sm" disabled={page === 0} onClick={prev} {...drag.turner(page > 0 ? prev : null)}>
+        <Button
+          size={onZoom ? "icon" : "sm"}
+          aria-label="Prev"
+          disabled={page === 0}
+          onClick={prev}
+          {...drag.turner(page > 0 ? prev : null)}
+        >
           <ChevronLeftIcon />
-          Prev
+          {!onZoom && "Prev"}
         </Button>
-        <span>{label}</span>
-        <Button size="sm" disabled={!canNext} onClick={next} {...drag.turner(canNext ? next : null)}>
-          Next
+        <span aria-live="polite">{label}</span>
+        {onZoom && pages > 1 ? (
+          <Button size="sm" onClick={onZoom}>
+            {per === 1 ? <ZoomOutIcon /> : <ZoomInIcon />}
+            <span className="max-[355px]:sr-only">{per === 1 ? "Zoom out" : "Zoom in"}</span>
+          </Button>
+        ) : null}
+        <Button
+          size={onZoom ? "icon" : "sm"}
+          aria-label="Next"
+          disabled={!canNext}
+          onClick={next}
+          {...drag.turner(canNext ? next : null)}
+        >
+          {!onZoom && "Next"}
           <ChevronRightIcon />
         </Button>
       </div>
@@ -87,15 +138,17 @@ export function BinderPages({
           else if (x1 > x0 && page > 0) prev();
         }}
       >
-        {shown.map((p) => (
-          <div className="page" key={p}>
+        {/* Touch events keep targeting the original button. Reuse it across page
+            turns, even when the right page of the last spread is missing. */}
+        {shown.map((p, side) => (
+          <div className="page" key={side} hidden={p >= pages}>
             <div className="page-label">Page {p + 1}</div>
             <div className="pockets">
               {Array.from({ length: binder.pockets }, (_, k) => {
                 const i = p * binder.pockets + k;
                 return (
                   <Pocket
-                    key={i}
+                    key={k}
                     index={i}
                     pockets={binder.pockets}
                     info={infos[i] ?? null}
@@ -109,6 +162,11 @@ export function BinderPages({
           </div>
         ))}
       </div>
+      {turning ? (
+        <div className={`binder-edge ${edge < 0 ? "left-0" : "right-0"}`} aria-hidden="true">
+          {edge < 0 ? <ChevronLeftIcon /> : <ChevronRightIcon />}
+        </div>
+      ) : null}
       {lifted && preview ? (
         <div className="pocket pocket-preview" aria-hidden="true" style={{ left: lifted.x, top: lifted.y }}>
           <CardImage src={preview.img} name={preview.name} />
@@ -132,17 +190,17 @@ type PocketDrag = ReturnType<ReturnType<typeof useDrag>["pocket"]>;
 function useDrag(onMove: BinderPagesProps["onMove"], lifted: ReturnType<typeof usePocketTouch>["lifted"]) {
   const [from, setFrom] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
+  const [edge, setEdge] = useState(0);
   const turn = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const stopTurn = () => clearTimeout(turn.current);
   const end = useCallback(() => {
     clearTimeout(turn.current);
+    setEdge(0);
     setFrom(null);
     setOver(null);
   }, []);
   useEffect(() => end, [end]);
-  // A page turn mid-drag unmounts the pocket the drag started from, and then the browser sends it no
-  // dragend. So any drop, or the mouse moving with no button held once the drag is over, ends it too. A
-  // drop that nothing took is cancelled, so the browser doesn't open the card's picture instead.
+  // Catch drops outside a pocket and drags that ended without a dragend event.
   const dragging = from !== null;
   useEffect(() => {
     if (!dragging) return;
@@ -153,9 +211,19 @@ function useDrag(onMove: BinderPagesProps["onMove"], lifted: ReturnType<typeof u
     const onMove = (e: MouseEvent) => {
       if (e.buttons === 0) end();
     };
+    const track = (e: globalThis.DragEvent) => setEdge(screenEdge(e.clientX));
+    const leave = (e: globalThis.DragEvent) => {
+      if (!e.relatedTarget) setEdge(0);
+    };
+    window.addEventListener("dragenter", track);
+    window.addEventListener("dragover", track);
+    window.addEventListener("dragleave", leave);
     window.addEventListener("drop", onDrop);
     window.addEventListener("mousemove", onMove);
     return () => {
+      window.removeEventListener("dragenter", track);
+      window.removeEventListener("dragover", track);
+      window.removeEventListener("dragleave", leave);
       window.removeEventListener("drop", onDrop);
       window.removeEventListener("mousemove", onMove);
     };
@@ -169,6 +237,7 @@ function useDrag(onMove: BinderPagesProps["onMove"], lifted: ReturnType<typeof u
   };
 
   return {
+    edge: dragging ? edge : 0,
     pocket: (i: number, full: boolean) => ({
       dragging: lifted ? lifted.from === i : from === i,
       over: lifted ? lifted.over === i : over === i && from !== i,

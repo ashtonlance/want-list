@@ -196,7 +196,7 @@ button.pocket {
   outline: 2px solid #fff;
   outline-offset: -2px;
 }
-.bpocket[draggable="true"] img {
+.bpocket > * {
   pointer-events: none;
 }
 .pocket-preview {
@@ -263,4 +263,45 @@ button.pocket {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+
+.bspread .page[hidden] {
+  display: none;
+}
+.binder-edge {
+  position: fixed;
+  top: 50%;
+  z-index: 51;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  height: 60px;
+  width: 24px;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 12px;
+  transform: translateY(-50%);
+}
+@media (max-width: 700px) {
+  .bspread:not(.one) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 6px;
+    gap: 6px;
+  }
+  .bspread:not(.one) .page {
+    padding: 5px;
+    gap: 5px;
+  }
+  .bspread:not(.one) .pockets {
+    gap: 3px;
+  }
+  .bspread:not(.one) .plus {
+    width: 16px;
+  }
+  .bspread:not(.one) .own-mark {
+    width: 14px;
+    height: 14px;
+    top: 2px;
+    right: 2px;
+  }
 }
