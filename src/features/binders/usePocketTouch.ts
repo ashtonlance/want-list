@@ -12,11 +12,7 @@ interface Lifted {
 }
 
 /** Let an ordinary tap, swipe or scroll win until a finger rests on a filled pocket. */
-export function usePocketTouch(
-  binder: Binder,
-  page: number,
-  move: ((from: number, to: number) => void) | undefined,
-) {
+export function usePocketTouch(binder: Binder, move: ((from: number, to: number) => void) | undefined) {
   const spread = useRef<HTMLDivElement>(null);
   const [lifted, setLifted] = useState<Lifted | null>(null);
   const drop = useEffectEvent((from: number, to: number) => move?.(from, to));
@@ -95,7 +91,7 @@ export function usePocketTouch(
       root.removeEventListener("touchcancel", cancel);
       window.removeEventListener("blur", cancel);
     };
-  }, [binder, enabled, page]);
+  }, [binder, enabled]);
 
   return { spread, lifted };
 }

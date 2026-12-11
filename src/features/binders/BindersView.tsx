@@ -56,7 +56,9 @@ export function BindersView() {
   };
   const [moving, setMoving] = useState<number | null>(null);
   const { sheet, open: openSheet, close: closeSheet } = useBinderSheet();
-  const per = useMediaQuery("(max-width:620px)") ? 1 : 2;
+  const mobile = useMediaQuery("(max-width:620px)");
+  const [zoomedOut, setZoomedOut] = useState(false);
+  const per = mobile && (!zoomedOut || !binder || pageCount(binder) === 1) ? 1 : 2;
   const mouse = useMediaQuery("(hover: hover) and (pointer: fine)");
   useScrollRestoration(`binders:${binder?.id ?? ""}`, loaded);
 
@@ -210,6 +212,7 @@ export function BindersView() {
             infos={infos}
             page={page}
             per={per}
+            onZoom={mobile ? () => setZoomedOut(!zoomedOut) : undefined}
             moving={moving}
             onPage={setPage}
             onPocket={onPocket}
@@ -230,7 +233,7 @@ export function BindersView() {
             <span className="hint m-0">
               {mouse
                 ? "Click an empty pocket to add a card. Drag a card to move or swap it, or click it for more."
-                : "Hold and drag a card to move or swap it. Tap a pocket for more options."}
+                : "Hold and drag a card to move or swap it. Pause at either screen edge to turn the page."}
             </span>
           </div>
         </>
