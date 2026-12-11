@@ -31,6 +31,11 @@
 
 /* The search and filter bar stays under the top bar while the cards scroll (ui/useStuck.ts). */
 @media (min-width: 1024px) {
+  /* Let artwork clicks reach the same .card-open button as the rest of the card.
+     Full-screen art is still available from the details pane. */
+  .photo-open {
+    display: none;
+  }
   .ex-tools,
   .filters {
     position: sticky;
@@ -44,6 +49,19 @@
     backdrop-filter: saturate(1.6) blur(20px);
     border-bottom: 0.5px solid transparent;
     transition: border-color 0.2s;
+  }
+  /* The root spans the space between the sidebar and any open detail pane.
+     Extend the glass to both edges while the controls stay on the grid. */
+  @supports (width: 1cqw) {
+    #root {
+      container-type: inline-size;
+    }
+    .ex-tools,
+    .filters {
+      --gutter: calc(50cqw - 50%);
+      margin-inline: calc(-1 * var(--gutter));
+      padding-inline: var(--gutter);
+    }
   }
   /* Once the page has moved, the pinned bar carries the hairline, so it and the top bar read as one. */
   :root:has(.topbar.scrolled) :is(.ex-tools, .filters)[data-stuck] {

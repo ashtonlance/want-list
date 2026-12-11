@@ -10,6 +10,7 @@ import { lightboxItem } from "~/features/cards/lightboxItem";
 import { isGot, priceOf } from "~/features/cards/pricing";
 import type { Card } from "~/features/cards/types";
 import { formatMoney } from "~/lib/format";
+import { isDesktop } from "~/lib/useMediaQuery";
 import { CardImage } from "~/ui/CardImage";
 import { usePhotoGrid } from "~/ui/Lightbox";
 
@@ -56,7 +57,7 @@ export function CollectionBinder({ cards, coll, pockets, canWrite }: Props) {
           aria-label={c.name + (need ? ", still needed" : ", collected")}
           title={[c.name, c.set, c.number ? `#${c.number}` : ""].filter(Boolean).join(" · ")}
           onClick={() => {
-            const show = photoOf(c);
+            const show = !isDesktop() && photoOf(c);
             if (show) show();
             else open({ card: c.id }, c.id);
           }}
