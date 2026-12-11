@@ -1,0 +1,36 @@
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, expect, it } from "vitest";
+import { tcgImage } from "~/lib/images";
+import { CardImage, HeroImage } from "./CardImage";
+
+afterEach(cleanup);
+
+it("recovers the same printing, stops after both sizes fail and retries on reconnect", () => {
+  const view = render(<CardImage name="Pikachu" src={tcgImage(42)} alt="card" />);
+  const image = () => view.getByAltText("card");
+  fireEvent.error(image());
+  expect(image().getAttribute("src")).toBe(tcgImage(42, true));
+  fireEvent.error(image());
+  expect(view.queryByAltText("card")).toBeNull();
+  expect(view.getByText("Pikachu")).toBeTruthy();
+  fireEvent(window, new Event("online"));
+  expect(image().getAttribute("src")).toBe(tcgImage(42));
+});
+
+it("uses the high-resolution TCGdex image when the detail thumbnail fails", () => {
+  const url = "https://assets.tcgdex.net/en/sv/sv01/001/";
+  const view = render(<HeroImage src={url + "low.webp"} name="Sprigatito" />);
+  const image = view.getByAltText("Sprigatito card");
+  fireEvent.error(image);
+  expect(image.getAttribute("src")).toBe(url + "high.webp");
+  fireEvent.load(image);
+  expect(image.classList.contains("ready")).toBe(true);
+});
+
+it("does not guess an alternate for a custom photo or carry an error to another card", () => {
+  const view = render(<CardImage src="https://example.org/photo.jpg" name="A" alt="photo" />);
+  fireEvent.error(view.getByAltText("photo"));
+  expect(view.getByText("A")).toBeTruthy();
+  view.rerender(<CardImage src={tcgImage(11)} name="B" alt="photo" />);
+  expect(view.getByAltText("photo").getAttribute("src")).toBe(tcgImage(11));
+});

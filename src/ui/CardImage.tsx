@@ -1,4 +1,5 @@
-import { useState, type ImgHTMLAttributes } from "react";
+import { useEffect, useState, type ImgHTMLAttributes } from "react";
+import { bigImage } from "~/lib/images";
 import { markReady, onArrive } from "./fadeIn";
 import { useProgressiveSrc } from "./useProgressiveSrc";
 
@@ -9,43 +10,51 @@ interface CardImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, "src"
   alt?: string;
 }
 
-/** A card picture that falls back to the card's name if the image is missing or broken. */
-export function CardImage({ src, name, alt = "", className, ...rest }: CardImageProps) {
-  const [failed, setFailed] = useState<string | null>(null);
-  if (!src || failed === src) return <span className="noimg">{name}</span>;
+/** Track failures per printing. A recycled pocket must start fresh when its card changes. */
+export function CardImage(props: CardImageProps) {
+  if (!props.src) return <span className="noimg">{props.name}</span>;
+  return <Picture key={props.src} {...props} src={props.src} />;
+}
+
+function Picture({
+  src,
+  name,
+  alt = "",
+  className,
+  preferred = src,
+  ...rest
+}: CardImageProps & { src: string; preferred?: string }) {
+  const [failed, setFailed] = useState<readonly string[]>([]);
+  // Some thumbnails fail even though the full-size image for the same printing is available.
+  const shown = failed.includes(preferred)
+    ? [src, bigImage(src)].find((candidate) => !failed.includes(candidate))
+    : preferred;
+  useEffect(() => {
+    if (shown) return;
+    const retry = () => setFailed([]);
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [shown]);
+  if (!shown) return <span className="noimg">{name}</span>;
   return (
     <img
-      src={src}
+      src={shown}
       alt={alt}
       loading="lazy"
       decoding="async"
       className={"fade-img" + (className ? " " + className : "")}
       ref={markReady}
       onLoad={onArrive}
-      onError={() => setFailed(src)}
+      onError={() => setFailed((prev) => [...prev, shown])}
       {...rest}
     />
   );
 }
 
-/**
- * The large picture at the top of a card sheet: the small image straight away, the big one once it
- * has loaded. Give it `key={src}` so a new card starts fresh.
- */
+/** Show the thumbnail while the full-size picture loads, retaining whichever size works. */
 export function HeroImage({ src, name }: { src: string; name: string }) {
-  const shown = useProgressiveSrc(src);
-  const [failed, setFailed] = useState(false);
-  if (failed) return <span className="noimg">{name}</span>;
-  // Fades in over the frame's shimmer; the swap to the large picture keeps it shown, so it never blinks.
+  const preferred = useProgressiveSrc(src);
   return (
-    <img
-      src={shown}
-      alt={`${name} card`}
-      decoding="async"
-      className="fade-img"
-      ref={markReady}
-      onLoad={onArrive}
-      onError={() => setFailed(true)}
-    />
+    <Picture key={src} src={src} preferred={preferred} name={name} alt={name + " card"} loading="eager" />
   );
 }
