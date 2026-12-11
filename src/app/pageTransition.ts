@@ -13,6 +13,9 @@ import { sectionOf } from "./sections";
  * - none: anything else. Opening a sheet has its own entrance, and filters change in place.
  */
 
+/** Bottom bar destinations and the Browse / For you switch, with either trailing slash policy. */
+const isTab = (path: string) => /^\/(?:explore(?:\/picks)?|binders)?\/?$/.test(path);
+
 /** Where each screen sits, left to right; a screen inside another sits just after it. */
 function rank(pathname: string): number {
   if (pathname.startsWith("/explore/picks")) return 1.5;
@@ -41,6 +44,9 @@ export function transitionTypes(info: {
   const { fromLocation: from, toLocation: to, pathChanged } = info;
   if (!from || !canTransition()) return false;
   if (pathChanged) {
+    // A full-screen snapshot and slide delays repeated taps on mobile. Keep the slide
+    // for the scanner and shared page, which sit outside the tab destinations.
+    if (!isDesktop() && isTab(from.pathname) && isTab(to.pathname)) return false;
     const d = rank(to.pathname) - rank(from.pathname);
     const types = [d > 0 ? "forward" : d < 0 ? "back" : "fade"];
     if (sectionOf(from.pathname) === sectionOf(to.pathname)) types.push("within");
