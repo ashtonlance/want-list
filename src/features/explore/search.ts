@@ -2,6 +2,7 @@ import { str } from "~/lib/json";
 
 /** Explore's live view: a search, a set, or (neither) every card. */
 export interface LiveSearch {
+  artist?: string;
   q?: string;
   set?: string;
 }
@@ -16,6 +17,7 @@ export interface PicksSearch {
 export const ALL_PICKS = "__all";
 
 export const validateLiveSearch = (s: Record<string, unknown>): LiveSearch => ({
+  artist: str(s.artist)?.trim() || undefined,
   q: str(s.q) || undefined,
   set: str(s.set) || undefined,
 });

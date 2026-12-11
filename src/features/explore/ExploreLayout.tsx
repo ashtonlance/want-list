@@ -10,6 +10,8 @@ export function ExploreLayout() {
   const tab = exploreTabOf(pathname);
 
   useEffect(() => {
+    // A gallery opened from another screen should leave the last Browse search intact.
+    if (tab === "live" && search.artist) return;
     tabSearch.set((prev) =>
       tab === "picks"
         ? { ...prev, picks: validatePicksSearch(search) }

@@ -1,3 +1,4 @@
+import { ArtistCredit } from "~/features/explore/ArtistCredit";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Label } from "~/components/ui/label";
@@ -76,7 +77,7 @@ function LiveDetail({ card: d }: { card: LiveCard }) {
           </div>
           <div className="meta">
             {d.rarity ? <span>{d.rarity}</span> : null}
-            {d.illustrator ? <span>art by {d.illustrator}</span> : null}
+            <ArtistCredit name={d.illustrator} pid={d.pid} />
           </div>
           {d.market != null ? (
             <div className="price">

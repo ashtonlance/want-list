@@ -1,3 +1,4 @@
+import { ArtistCredit } from "~/features/explore/ArtistCredit";
 import { ChevronRightIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -162,6 +163,7 @@ function CardDetail({
             {c.number ? <span className="num">#{c.number}</span> : <span>number not shown</span>}
           </div>
           <div className="meta">
+            <ArtistCredit card={c} />
             <span>Added {formatDate(c.addedAt)}</span>
           </div>
           {c.priority || c.collections.length ? (

@@ -32,6 +32,7 @@ import { SkeletonGrid } from "~/ui/Skeleton";
 import { ComingSoon, SoonChip } from "./ComingSoon";
 import { idleSteps } from "~/lib/idle";
 import { forgetScroll } from "~/lib/scroll";
+import { ArtistGallery } from "./ArtistGallery";
 import { EveryCardFeed } from "./EveryCardFeed";
 import { LoadError } from "~/ui/LoadError";
 import { useTdSets } from "./live";
@@ -76,6 +77,11 @@ const FEED_SCROLL = "live:all:";
 
 /** Explore's live tab: search any card, browse the newest sets, or scroll every card ever made. */
 export function LiveView() {
+  const { artist } = useSearch({ from: "/explore/" });
+  return artist ? <ArtistGallery key={artist} artist={artist} /> : <Browse />;
+}
+
+function Browse() {
   const { q = "", set = "" } = useSearch({ from: "/explore/" });
   const navigate = useNavigate({ from: "/explore/" });
   const all = !q && !set;

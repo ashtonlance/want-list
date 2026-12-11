@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { ArtistCredit } from "~/features/explore/ArtistCredit";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Label } from "~/components/ui/label";
@@ -23,7 +23,6 @@ import {
   type PickCard,
   type PickStatus,
 } from "./picks";
-import { ALL_PICKS } from "./search";
 import { ShopLinks } from "./ShopLinks";
 import { usePickStatus } from "./usePickStatus";
 import { usePicks } from "./usePicks";
@@ -48,14 +47,9 @@ function PickDetail({ pick }: { pick: PickCard }) {
   const { cards } = useCards();
   const { canWrite } = useAuth();
   const showPhoto = useLightbox();
-  const navigate = useNavigate();
   const src = pickImage(p, live ?? undefined);
   const why = reasonWithoutRarity(p.reason, p.rarity);
   const mark = pickMark(cards, p);
-
-  // Replacing the sheet's own history entry, so going back from the artist's picks skips the sheet.
-  const showArtist = (artist: string) =>
-    void navigate({ to: "/explore/picks", search: { coll: ALL_PICKS, artist }, replace: true });
 
   return (
     <>
@@ -81,19 +75,7 @@ function PickDetail({ pick }: { pick: PickCard }) {
           </div>
           <div className="meta">
             {p.rarity ? <span>{p.rarity}</span> : null}
-            {p.illustrator ? (
-              <span>
-                art by{" "}
-                <Button
-                  variant="link"
-                  className="p-0 text-[1em] font-normal whitespace-normal active:opacity-100"
-                  title={`More picks by ${p.illustrator}`}
-                  onClick={() => showArtist(p.illustrator)}
-                >
-                  {p.illustrator}
-                </Button>
-              </span>
-            ) : null}
+            <ArtistCredit name={p.illustrator} pid={p.tcgProduct} />
           </div>
           {p.market != null ? (
             <div className="price">
