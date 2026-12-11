@@ -28,6 +28,13 @@ const onList = (status: "want" | "got") =>
   testCard({ name: "Raikou ex", set: "Delta Reign", number: "136", status });
 
 describe("pickMark", () => {
+  it("keeps the first matching printing and refreshes marks when the list changes", () => {
+    const cards = [onList("got"), onList("want")];
+    const p = pick({ name: "RAIKOU EX", number: "0136" });
+    expect(pickMark(cards, p)).toBe("Got it");
+    expect(pickMark(cards, pick({ lang: "JP" }))).toBeUndefined();
+    expect(pickMark(cards.slice(1), p)).toBe("On your list");
+  });
   it("goes by the list card when the pick is on the list", () => {
     expect(pickMark([onList("got")], pick({}))).toBe("Got it");
     expect(pickMark([onList("got")], pick({ status: "added" }))).toBe("Got it");

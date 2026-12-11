@@ -1,9 +1,8 @@
 import { CheckIcon } from "lucide-react";
 import { Toggle } from "~/components/ui/toggle";
-import { useCardWrites } from "~/features/cards/api";
 import { CollChip } from "~/features/cards/CollChip";
 import { cardImageSrc } from "~/features/cards/image";
-import { sharePct, usePriceDrop, type PriceDrop } from "~/features/cards/history";
+import { cardDrop, sharePct, type PriceHistory, type PriceDrop } from "~/features/cards/history";
 import { ownedBadge, ownedOf } from "~/features/cards/owned";
 import { isGot, shortPrice } from "~/features/cards/pricing";
 import type { Card } from "~/features/cards/types";
@@ -14,9 +13,10 @@ import { showCollection } from "./state";
 
 interface ItemProps {
   card: Card;
+  history: PriceHistory | null | undefined;
   selecting: boolean;
   selected: boolean;
-  canWrite: boolean;
+  onPriority?: (card: Card, on: boolean) => void;
   /** Opens the card, or toggles it while selecting. */
   onActivate: (card: Card) => void;
   /** Shows the card full screen when its picture is tapped (not while selecting). */
@@ -43,15 +43,6 @@ function cardLabel(c: Card, drop: PriceDrop | null): string {
   );
 }
 
-/**
- * A meaningful drop in the market price the tile or row shows. Only on wanted cards, and only when the price
- * shown is that market price (not a shipped deal or an ask), so the two always agree.
- */
-function useShownDrop(c: Card): PriceDrop | null {
-  const drop = usePriceDrop(c);
-  return !isGot(c) && shortPrice(c)?.label === "market" && c.tcg?.market != null ? drop : null;
-}
-
 /** The button over a tile's or row's picture that shows it full screen; none while selecting. */
 function PhotoButton({ name, onPhoto }: { name: string; onPhoto: () => void }) {
   return (
@@ -66,10 +57,10 @@ function PhotoButton({ name, onPhoto }: { name: string; onPhoto: () => void }) {
  */
 
 /** A card in the grid layout. */
-export function CardTile({ card: c, selecting, selected, onActivate, onPhoto }: ItemProps) {
+export function CardTile({ card: c, history, selecting, selected, onActivate, onPhoto }: ItemProps) {
   const got = isGot(c);
   const sp = shortPrice(c);
-  const drop = useShownDrop(c);
+  const drop = sp?.label === "market" ? cardDrop(history, c) : null;
   const label = cardLabel(c, drop) + (selecting ? (selected ? ", selected" : ", not selected") : "");
   return (
     <article className={"tile" + (got ? " got" : "") + (selected ? " sel" : "")} data-sr={c.id}>
@@ -102,11 +93,18 @@ export function CardTile({ card: c, selecting, selected, onActivate, onPhoto }: 
 }
 
 /** A card in the list layout. */
-export function CardRow({ card: c, selecting, selected, canWrite, onActivate, onPhoto }: ItemProps) {
-  const { save } = useCardWrites();
+export function CardRow({
+  card: c,
+  history,
+  selecting,
+  selected,
+  onPriority,
+  onActivate,
+  onPhoto,
+}: ItemProps) {
   const got = isGot(c);
   const sp = shortPrice(c);
-  const drop = useShownDrop(c);
+  const drop = sp?.label === "market" ? cardDrop(history, c) : null;
   const src = cardImageSrc(c);
   return (
     <article className={"row" + (got ? " got" : "") + (selected ? " sel" : "")} data-sr={c.id}>
@@ -143,14 +141,14 @@ export function CardRow({ card: c, selecting, selected, canWrite, onActivate, on
         ) : null}
       </div>
       <div className="rprice">
-        {canWrite && !selecting ? (
+        {onPriority && !selecting ? (
           <Toggle
             variant="default"
             className="star -m-1.5 min-h-0 p-1.5 leading-none [&_svg]:size-[18px]"
             pressed={c.priority}
             aria-label="Priority"
             title="Mark as priority"
-            onPressedChange={(on) => void save(c, { priority: on })}
+            onPressedChange={(on) => onPriority(c, on)}
           >
             <StarIcon filled={c.priority} />
           </Toggle>

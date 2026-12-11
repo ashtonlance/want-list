@@ -1,7 +1,8 @@
 import { isGot, pidOf } from "~/features/cards/pricing";
 import type { Card } from "~/features/cards/types";
 import { cleanCatalogName, setOf, type Catalog } from "~/features/catalog/catalog";
-import { feedRows } from "~/features/catalog/feed";
+import { numberSortKey } from "~/lib/format";
+import { sanitizedDates } from "~/features/catalog/feed";
 import { normalNumber } from "~/features/catalog/match";
 import { sameName } from "~/features/catalog/names";
 
@@ -9,7 +10,17 @@ import { sameName } from "~/features/catalog/names";
 export function artistRows(cat: Catalog, name: string) {
   const artist = cat.artists.findIndex((a) => sameName(a, name));
   if (artist < 0) return [];
-  return feedRows(cat, { lang: "both", sort: "new", cap: 0 }).filter((i) => cat.cards[i]?.artist === artist);
+  // A gallery can be the first visit to Explore. Sort only the matching
+  // printings instead of ranking every card just to discard most of them.
+  const dates = sanitizedDates(cat);
+  const rows: { index: number; set: number; date: string; number: number }[] = [];
+  cat.cards.forEach((card, index) => {
+    if (card.artist === artist) {
+      rows.push({ index, set: card.set, date: dates[card.set] ?? "", number: numberSortKey(card.number) });
+    }
+  });
+  rows.sort((a, b) => b.date.localeCompare(a.date) || a.set - b.set || b.number - a.number);
+  return rows.map((row) => row.index);
 }
 
 const key = (name: string, set: string, number: string, jp: boolean) =>

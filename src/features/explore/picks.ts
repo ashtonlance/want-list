@@ -109,20 +109,22 @@ export function withLive(p: PickCard, d: LiveCard | undefined): PickCard {
 
 const stripZeros = (s: string) => s.replace(/^0+/, "");
 
+const byPrinting = new WeakMap<readonly Card[], Map<string, Card>>();
+const printingKey = (c: Pick<Card, "lang" | "name" | "number" | "set">) =>
+  JSON.stringify([c.lang, c.name.toLowerCase(), stripZeros(c.number), c.set.toLowerCase()]);
+
 /** The card on the list with the pick's name, number, set and language, if any. */
 export function pickListCard(cards: readonly Card[], p: PickCard): Card | null {
-  const name = p.name.toLowerCase();
-  const set = p.set.toLowerCase();
-  const no = stripZeros(p.number);
-  return (
-    cards.find(
-      (c) =>
-        c.lang === p.lang &&
-        c.name.toLowerCase() === name &&
-        stripZeros(c.number) === no &&
-        c.set.toLowerCase() === set,
-    ) ?? null
-  );
+  let index = byPrinting.get(cards);
+  if (!index) {
+    index = new Map();
+    for (const c of cards) {
+      const key = printingKey(c);
+      if (!index.has(key)) index.set(key, c);
+    }
+    byPrinting.set(cards, index);
+  }
+  return index.get(printingKey(p)) ?? null;
 }
 
 /** Whether the list already has this card. */

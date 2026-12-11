@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import { WriteError, writeFailure, type Doc } from "~/data/docs";
 import { docKeys } from "~/data/keys";
 import { useDocsQuery, useDocWrite } from "~/data/useDocs";
@@ -8,7 +8,7 @@ import { slugify } from "~/lib/format";
 import type { JsonRecord } from "~/lib/json";
 import { useToast } from "~/ui/Toast";
 import { parseCard } from "./parse";
-import { usePrices } from "./prices";
+import { usePrices, type PriceFile } from "./prices";
 import { withPrices } from "./pricing";
 import type { Card, CardData, CardPatch } from "./types";
 
@@ -23,14 +23,24 @@ export interface CardsState {
   retry: () => void;
 }
 
+// All subscribers share TanStack Query's immutable snapshots. Parse and price a
+// snapshot once, even when a sheet or another screen subscribes later.
+const priced = new WeakMap<readonly Doc[], { prices: PriceFile | null | undefined; cards: Card[] }>();
+const emptyDocs: readonly Doc[] = [];
+
+function cardsFor(docs: readonly Doc[], prices: PriceFile | null | undefined) {
+  const cached = priced.get(docs);
+  if (cached && cached.prices === prices) return cached.cards;
+  const cards = docs.map((d) => withPrices(parseCard(d.id, d.data), prices));
+  priced.set(docs, { prices, cards });
+  return cards;
+}
+
 /** Every card on the list, with today's prices applied. */
 export function useCards(): CardsState {
   const docs = useDocsQuery("cards");
   const prices = usePrices();
-  const cards = useMemo(
-    () => (docs.data ?? []).map((d) => withPrices(parseCard(d.id, d.data), prices.data)),
-    [docs.data, prices.data],
-  );
+  const cards = cardsFor(docs.data ?? emptyDocs, prices.data);
   const { refetch } = docs;
   const retry = useCallback(() => void refetch(), [refetch]);
   return { cards, loaded: docs.data !== undefined, failed: docs.isError && docs.data === undefined, retry };

@@ -11,6 +11,7 @@ import { formatMoney, plural } from "~/lib/format";
 import { useScrollRestoration } from "~/lib/scroll";
 import { CardImage } from "~/ui/CardImage";
 import { usePhotoGrid } from "~/ui/Lightbox";
+import { VirtualGrid } from "~/ui/VirtualGrid";
 import { SkeletonGrid } from "~/ui/Skeleton";
 import { buyUrl, printingOf, sharedList } from "./share";
 
@@ -51,20 +52,26 @@ function Section({
   title,
   cards,
   photoOf,
+  scrollKey,
 }: {
   title: string;
+  scrollKey?: string;
   cards: readonly Card[];
   photoOf: (c: Card) => (() => void) | undefined;
 }) {
+  const renderTile = useCallback(
+    (c: Card) => <ShareTile key={c.id} card={c} onPhoto={photoOf(c)} />,
+    [photoOf],
+  );
   if (!cards.length) return null;
   return (
     <section className="share-sec" aria-label={title}>
       <h2 className="sec-title">{title}</h2>
-      <div className="list grid">
-        {cards.map((c) => (
-          <ShareTile key={c.id} card={c} onPhoto={photoOf(c)} />
-        ))}
-      </div>
+      {scrollKey && cards.length > 80 ? (
+        <VirtualGrid className="list grid" items={cards} scrollKey={scrollKey} renderItem={renderTile} />
+      ) : (
+        <div className="list grid">{cards.map(renderTile)}</div>
+      )}
     </section>
   );
 }
@@ -79,7 +86,8 @@ export function ShareView({ coll }: { coll: string | null }) {
     return src ? lightboxItem(c, src) : null;
   }, []);
   const photoOf = usePhotoGrid(rows, toPhoto);
-  useScrollRestoration(`share:${coll ?? ""}`, loaded);
+  const scrollKey = `share:${coll ?? ""}`;
+  useScrollRestoration(scrollKey, loaded);
 
   let body;
   if (!loaded && !failed) body = <SkeletonGrid className="list grid" count={9} />;
@@ -93,8 +101,18 @@ export function ShareView({ coll }: { coll: string | null }) {
   else
     body = (
       <>
-        <Section title="Most wanted" cards={list.top} photoOf={photoOf} />
-        <Section title={list.top.length ? "Also wanted" : "Wanted"} cards={list.rest} photoOf={photoOf} />
+        <Section
+          title="Most wanted"
+          cards={list.top}
+          photoOf={photoOf}
+          scrollKey={list.top.length > list.rest.length ? scrollKey : undefined}
+        />
+        <Section
+          title={list.top.length ? "Also wanted" : "Wanted"}
+          cards={list.rest}
+          photoOf={photoOf}
+          scrollKey={list.top.length <= list.rest.length ? scrollKey : undefined}
+        />
       </>
     );
 

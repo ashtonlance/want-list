@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { testCard } from "~/features/cards/testCard";
+import { feedRows } from "~/features/catalog/feed";
 import { parseCatalog } from "~/features/catalog/catalog";
 import { artistRows, galleryCards } from "./artists";
 
@@ -40,4 +41,23 @@ it("doesn't transfer a mark to another product with the same name, number and se
     testCard({ name: "A", set: "Forest", number: "1", tcgProduct: 12 }),
   ]);
   expect(gallery.wanted).toEqual([]);
+});
+
+it("keeps Browse order for date ties, promo sets and alternate printings", () => {
+  const catalog = parseCatalog({
+    sets: [
+      ["New", 0, "2026-02-02"],
+      ["Promo", 0, ""],
+      ["JP", 1, "2026-02-02"],
+    ],
+    artists: ["Artist"],
+    cards: [
+      [1, "A", 1, "100", 0, 0, 0],
+      [2, "B", 2, "4", 0, 0, 0],
+      [3, "C", 0, "7", 0, 0, 0],
+      [4, "D", 0, "8", 0, 0, 0],
+      [5, "E", 0, "8", 0, 0, 0],
+    ],
+  });
+  expect(artistRows(catalog, "Artist")).toEqual(feedRows(catalog, { lang: "both", sort: "new", cap: 0 }));
 });

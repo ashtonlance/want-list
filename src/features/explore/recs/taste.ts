@@ -28,6 +28,8 @@ interface Counts {
   /** The largest smoothed weight on each side, for distribution families; worked out once per taste. */
   topYes: number;
   topNo: number;
+  /** Cache the handful of possible values per tier, era or price band for this taste. */
+  affinity?: number[];
 }
 
 export interface Example {
@@ -190,8 +192,11 @@ export type KnownSpecies = ReadonlyMap<string, readonly string[]>;
 
 function speciesIndex(lists: Iterable<readonly string[]>): KnownSpecies {
   const out = new Map<string, string[]>();
+  const seen = new Set<string>();
   for (const list of lists)
     for (const s of list) {
+      if (seen.has(s)) continue;
+      seen.add(s);
       const key = words(s).join(" ");
       const at = out.get(key);
       if (!at) out.set(key, [s]);
@@ -319,11 +324,14 @@ function topOf(m: Map<string | number, number>): number {
 export function distributionAffinity(t: Taste, family: DistributionFamily, value: number): number {
   if (value < 0) return 0;
   const c = t.distribution[family];
+  const scores = (c.affinity ??= []);
+  const hit = scores[value];
+  if (hit !== undefined) return hit;
   const yes = c.topYes ? smoothed(c.yes, value) / c.topYes : 0;
   const no = c.topNo ? smoothed(c.no, value) / c.topNo : 0;
   // Passes count only where they're more typical than the adds (passing on cards of the collection's own
   // rarity or era says nothing against it), and by their share of the examples, so one pass among many
   // adds barely counts.
   const against = t.no / (t.no + t.yes);
-  return yes - against * Math.max(0, no - yes);
+  return (scores[value] = yes - against * Math.max(0, no - yes));
 }

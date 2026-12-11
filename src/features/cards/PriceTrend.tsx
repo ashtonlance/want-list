@@ -1,5 +1,5 @@
 import { formatMoney } from "~/lib/format";
-import { pricePoints, priceTrend, sharePct, usePriceDrop, usePriceHistory, type PricePoint } from "./history";
+import { pricePoints, priceTrend, sharePct, cardDrop, usePriceHistory, type PricePoint } from "./history";
 import type { Card } from "./types";
 
 const W = 300;
@@ -27,7 +27,7 @@ export function PriceTrend({ card: c }: { card: Card }) {
   const { data: hist } = usePriceHistory();
   const points = pricePoints(hist, c);
   const trend = priceTrend(points);
-  const drop = usePriceDrop(c);
+  const drop = cardDrop(hist, c, points);
   if (!hist || !trend) return null;
   const pct = Math.round(Math.abs(trend.change) * 100);
   const since = shortDay(trend.first.day);

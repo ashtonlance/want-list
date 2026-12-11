@@ -5,6 +5,8 @@ import { useOverlayNav } from "~/app/overlayNav";
 import { useAuth } from "~/features/auth/AuthProvider";
 import { SignInHint } from "~/features/auth/SignInHint";
 import { useCards, useCardWrites } from "~/features/cards/api";
+import { VirtualGrid } from "~/ui/VirtualGrid";
+import { usePriceHistory } from "~/features/cards/history";
 import { visibleCards } from "~/features/cards/filters";
 import type { Card } from "~/features/cards/types";
 import { useEnterAnimation } from "~/lib/motion";
@@ -64,7 +66,8 @@ export function ListView() {
   );
 
   useSelectingClass(ui.selecting);
-  useScrollRestoration(`list:${coll ?? ""}:${binder ? "binder" : "list"}`, loaded);
+  const scrollKey = `list:${coll ?? ""}:${binder ? "binder" : "list"}`;
+  useScrollRestoration(scrollKey, loaded);
   // A new collection, filter, sort or layout fades the cards in rather than swapping them.
   const grid = useRef<HTMLDivElement>(null);
   useEnterAnimation(grid, `${coll ?? ""}|${ui.status}|${String(ui.prio)}|${sort}|${layout}`);
@@ -75,6 +78,7 @@ export function ListView() {
   );
 
   const { save } = useCardWrites();
+  const setPriority = useCallback((card: Card, priority: boolean) => void save(card, { priority }), [save]);
   const toPhoto = useCallback(
     (c: Card) => {
       const src = cardImageSrc(c);
@@ -96,26 +100,42 @@ export function ListView() {
   const photoOf = usePhotoGrid(binder ? NO_CARDS : rows, toPhoto);
 
   const Item = layout === "rows" ? CardRow : CardTile;
+  const { data: history } = usePriceHistory(!binder && rows.some((c) => !isGot(c)));
+  const renderCard = useCallback(
+    (c: Card) => (
+      <Item
+        key={c.id}
+        card={c}
+        history={history}
+        selecting={ui.selecting}
+        selected={ui.selected.has(c.id)}
+        onPriority={canWrite ? setPriority : undefined}
+        onActivate={activate}
+        onPhoto={photoOf(c)}
+      />
+    ),
+    [Item, history, ui.selecting, ui.selected, canWrite, setPriority, activate, photoOf],
+  );
   let body;
   if (binder) body = <CollectionBinder cards={cards} coll={coll} pockets={pockets} canWrite={canWrite} />;
   else if (failed)
     body = <LoadError text="Couldn't load the list. Check your connection and try again." onRetry={retry} />;
   else if (!loaded) body = <SkeletonGrid className="list grid" count={9} />;
   else if (!rows.length) body = <Empty>{emptyText(cards.length > 0, coll, canWrite)}</Empty>;
+  else if (layout === "grid" && rows.length > 80)
+    body = (
+      <VirtualGrid
+        ref={grid}
+        className="list grid"
+        items={rows}
+        renderItem={renderCard}
+        scrollKey={scrollKey}
+      />
+    );
   else
     body = (
       <div className={"list " + layout} ref={grid}>
-        {rows.map((c) => (
-          <Item
-            key={c.id}
-            card={c}
-            selecting={ui.selecting}
-            selected={ui.selected.has(c.id)}
-            canWrite={canWrite}
-            onActivate={activate}
-            onPhoto={photoOf(c)}
-          />
-        ))}
+        {rows.map(renderCard)}
       </div>
     );
 
