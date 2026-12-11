@@ -1,3 +1,4 @@
+import { ArtistCredit } from "~/features/explore/ArtistCredit";
 import { Button } from "~/components/ui/button";
 import { CardImage } from "~/ui/CardImage";
 import { tcgProductUrl } from "~/features/cards/links";
@@ -46,6 +47,9 @@ export function PocketSheet({
         <div>
           <b>{info.name}</b>
           <div className="hint mt-0.5 mb-0">{info.sub}</div>
+          <div className="meta">
+            <ArtistCredit card={info.card} pid={web?.pid} />
+          </div>
           <div className="pd-status">{status(info)}</div>
         </div>
       </div>

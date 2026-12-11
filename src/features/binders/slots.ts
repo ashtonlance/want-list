@@ -16,6 +16,7 @@ export interface SlotInfo {
   price: number | null;
   /** Set when the card isn't on the list. */
   web: WebSlot | null;
+  card?: Card;
 }
 
 const subLine = (set: string, number: string): string =>
@@ -36,6 +37,7 @@ export function slotInfo(s: Slot | null | undefined, cardsById: ReadonlyMap<stri
   if (!c) return { name: "Removed card", sub: "", img: null, got: false, price: null, web: null };
   const got = isGot(c);
   return {
+    card: c,
     name: c.name,
     sub: subLine(c.set, c.number),
     img: cardImageSrc(c),

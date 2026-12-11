@@ -4,6 +4,7 @@ import { useOverlayNav } from "~/app/overlayNav";
 import { useAuth } from "~/features/auth/AuthProvider";
 import { useCards } from "~/features/cards/api";
 import { useAddCards } from "~/features/cards/create";
+import type { Card } from "~/features/cards/types";
 import { isGot } from "~/features/cards/pricing";
 import type { Catalog } from "~/features/catalog/catalog";
 import type { FeedLang } from "~/features/catalog/feed";
@@ -29,20 +30,35 @@ interface FeedProps {
   q?: string;
   /** True when look, rarity, price or era filters narrow the feed. */
   filtered?: boolean;
+  artistMarks?: ReadonlyMap<number, Card>;
 }
 
 /**
  * "Every card", or a search of it: the daily catalog, every row of it scrollable at once. Only the
  * rows near the screen are drawn (ui/VirtualGrid), so tens of thousands of cards scroll like a screenful.
  */
-export function EveryCardFeed({ cat, rows, lang, scrollKey, q = "", filtered = false }: FeedProps) {
+export function EveryCardFeed({
+  cat,
+  rows,
+  lang,
+  scrollKey,
+  artistMarks,
+  q = "",
+  filtered = false,
+}: FeedProps) {
   useScrollRestoration(scrollKey, true);
   // New filters or sort: the feed fades in afresh.
   const grid = useRef<HTMLDivElement>(null);
   useEnterAnimation(grid, rows);
 
   const { cards } = useCards();
-  const onList = useMemo(() => listLookup(cards), [cards]);
+  const onList = useMemo(
+    () =>
+      artistMarks
+        ? (d: { pid: number | null }) => (d.pid ? (artistMarks.get(d.pid) ?? null) : null)
+        : listLookup(cards),
+    [cards, artistMarks],
+  );
   const { canWrite } = useAuth();
   const addTo = useQuickAddTo();
   const { fromLive } = useAddCards();
@@ -68,11 +84,12 @@ export function EveryCardFeed({ cat, rows, lang, scrollKey, q = "", filtered = f
       if (!row) return null;
       const d = catalogLiveCard(cat, row);
       const have = onList(d);
+      const mark = artistMarks && have ? (isGot(have) ? "Owned" : "Wanted") : "";
       return (
         <ExCard
           key={d.id}
           sr={d.id}
-          label={`${d.name}, ${d.set}${d.market ? `, ${formatMoney(d.market)}` : ""}`}
+          label={`${d.name}, ${d.set}${mark ? `, ${mark}` : ""}${d.market ? `, ${formatMoney(d.market)}` : ""}`}
           img={d.img}
           name={d.name}
           meta={`${d.set} · #${d.number}`}
@@ -82,7 +99,17 @@ export function EveryCardFeed({ cat, rows, lang, scrollKey, q = "", filtered = f
           line={
             <>
               <PriceTag market={d.market} />
-              {have ? (
+              {mark ? (
+                <span
+                  className={
+                    mark === "Owned"
+                      ? "text-xs font-semibold text-foreground"
+                      : "text-xs font-semibold text-muted-foreground"
+                  }
+                >
+                  {mark === "Owned" ? "✓ Owned" : "♡ Wanted"}
+                </span>
+              ) : have ? (
                 <AddedMark have={isGot(have)} />
               ) : canWrite ? (
                 <QuickWant name={d.name} coll={addTo} onWant={() => fromLive(d, "want", addTo)} />
@@ -92,7 +119,7 @@ export function EveryCardFeed({ cat, rows, lang, scrollKey, q = "", filtered = f
         />
       );
     },
-    [cat, onList, lang, open, photoOf, canWrite, addTo, fromLive],
+    [cat, onList, artistMarks, lang, open, photoOf, canWrite, addTo, fromLive],
   );
 
   return (
@@ -108,8 +135,10 @@ export function EveryCardFeed({ cat, rows, lang, scrollKey, q = "", filtered = f
       )}
       {total ? <p className="hint lv-foot">That&apos;s all {total.toLocaleString()} cards.</p> : null}
       <p className="hint">
-        Every English and Japanese card from TCGplayer&apos;s catalog, refreshed daily. Prices are TCGplayer
-        market before shipping, as of {formatDate(cat.asOf)}.
+        {artistMarks
+          ? "English and Japanese cards with artist credits from TCGdex."
+          : "Every English and Japanese card from TCGplayer's catalog, refreshed daily."}{" "}
+        Prices are TCGplayer market before shipping, as of {formatDate(cat.asOf)}.
       </p>
     </>
   );
