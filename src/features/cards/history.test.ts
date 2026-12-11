@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  cardDrop,
   latestDay,
   parseHistory,
   priceDrop,
@@ -165,4 +166,17 @@ describe("priceTrend", () => {
   it("needs two days", () => {
     expect(priceTrend(days([10]))).toBeNull();
   });
+});
+
+it("shows the same market drop on the grid and the detail chart", () => {
+  const series = days([...Array<number>(24).fill(20), 10]);
+  const hist = parseHistory({
+    asOf: "2026-11-23",
+    days: series.map((p) => p.day),
+    items: { "7": { Normal: series.map((p) => p.price * 100) } },
+  });
+  const card = testCard({ tcg: { sub: "Normal", market: 10, low: null, productId: 7, asOf: "2026-11-23" } });
+  expect(cardDrop(hist, card)?.share).toBe(0.5);
+  expect(cardDrop(hist, card, pricePoints(hist, card))).toEqual(cardDrop(hist, card));
+  expect(cardDrop(null, card)).toBeNull();
 });

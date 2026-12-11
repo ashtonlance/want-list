@@ -112,18 +112,24 @@ export function catalogFeatures(cat: Catalog): CardFeatures[] {
   if (hit) return hit;
   const art = fullArtCards(cat);
   const tiers = rarityTiers(cat);
+  // Release dates belong to sets, and many printings share a name.
+  const eras = cat.sets.map((s) => eraOf(s.date, s.jp));
+  const species = new Map<string, string[]>();
   const out = cat.cards.map((c): CardFeatures => {
     const set = setOf(cat, c);
     const price = realPrice(c.market);
+    const name = cleanCatalogName(c.name);
+    let names = species.get(name);
+    if (!names) species.set(name, (names = speciesOf(c.name)));
     return {
       c,
-      name: cleanCatalogName(c.name),
-      species: speciesOf(c.name),
+      name,
+      species: names,
       rarity: rarityOf(cat, c),
       tier: tiers.get(c) ?? 0,
       fullArt: art.has(c),
       artist: artistOf(cat, c),
-      era: eraOf(set.date, set.jp),
+      era: eras[c.set] ?? -1,
       price,
       band: priceBand(price),
       jp: set.jp,

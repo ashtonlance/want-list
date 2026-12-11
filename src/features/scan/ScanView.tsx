@@ -58,7 +58,7 @@ export function ScanView() {
   const reviewScroll = useRef(0);
   const canScan = canWrite && !local;
   // Start loading the catalog now; reading needs it, and it's large.
-  const catalog = useCatalog();
+  const catalog = useCatalog(canScan);
 
   const blocker = useBlocker({
     shouldBlockFn: () => true,

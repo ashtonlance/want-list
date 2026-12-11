@@ -54,8 +54,8 @@ export const historyQuery = {
   staleTime: 60 * 60_000,
 } as const;
 
-export function usePriceHistory() {
-  return useQuery(historyQuery);
+export function usePriceHistory(enabled = true) {
+  return useQuery({ ...historyQuery, enabled });
 }
 
 /**
@@ -85,7 +85,16 @@ export function pricePoints(
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const dayNum = (d: string) => Date.parse(d + "T00:00:00Z") / DAY_MS;
+// Each printing shares the same daily timestamps. A bounded cache also covers release dates.
+const days = new Map<string, number>();
+function dayNum(d: string): number {
+  const hit = days.get(d);
+  if (hit !== undefined) return hit;
+  const value = Date.parse(d + "T00:00:00Z") / DAY_MS;
+  if (days.size >= 512) days.clear();
+  days.set(d, value);
+  return value;
+}
 
 /** A drop is flagged when the price is this far under its usual level… */
 export const DROP_SHARE = 0.15;
@@ -174,12 +183,19 @@ export function priceTrend(points: PricePoint[]): PriceTrend | null {
 }
 
 /** The card's drop, from the shared history query; null while it loads or when there's none. */
-export function usePriceDrop(c: Card): PriceDrop | null {
-  const { data } = usePriceHistory();
+export function cardDrop(
+  data: PriceHistory | null | undefined,
+  c: Card,
+  points?: PricePoint[],
+): PriceDrop | null {
   // No drop beside a price of zero, which would come from an older day than the price shown.
   if (!data || !((c.tcg?.market ?? 0) > 0)) return null;
   const pid = pidOf(c);
-  return priceDrop(pricePoints(data, c), latestDay(data, c), pid ? data.released[String(pid)] : undefined);
+  return priceDrop(
+    points ?? pricePoints(data, c),
+    latestDay(data, c),
+    pid ? data.released[String(pid)] : undefined,
+  );
 }
 
 /** The newest day either the history or the card's own price is from. */
