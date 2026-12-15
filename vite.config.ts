@@ -548,6 +548,27 @@ function baseArtworkMap(): Record<number, number> {
     98195: 92249, // Clefable, XY - Furious Fists 71
     98204: 92249, // Clefable, XY - Furious Fists 71
     98203: 89911, // Tierno, Kalos Starter Set 39
+    // Verified same illustrations for oversized variants.
+    191353: 180531, // White Kyurem GX - SM141, SM Promos SM141
+    537976: 537975, // Skeledirge ex - 081, Scarlet & Violet Promo Cards 81
+    537592: 272279, // Lucario V, Astral Radiance 78
+    537977: 537973, // Quaquaval ex - 084, Scarlet & Violet Promo Cards 84
+    537979: 537978, // Meowscarada ex - 078, Scarlet & Violet Promo Cards 78
+    664137: 660436, // Reshiram ex (Journey Together Stamped), Miscellaneous Cards & Products 30
+    664146: 567331, // Melmetal ex, Stellar Crown 105
+    664148: 589867, // Archaludon ex, Surging Sparks 130
+    663406: 610431, // Snorlax ex, Prismatic Evolutions 76
+    664142: 589874, // Black Kyurem ex, Surging Sparks 48
+    668961: 642480, // Kyurem ex, Black Bolt 28
+    // Verified corresponding Black & White promo year and illustration.
+    96571: 84162, // Champions Festival - BW95 (Worlds 13), Black and White Promos BW95
+    97089: 84162, // Champions Festival - BW95 (Worlds 13), Black and White Promos BW95
+    96877: 90049, // Tropical Beach - BW50 (Worlds 12), Black and White Promos BW50
+    96879: 90049, // Tropical Beach - BW50 (Worlds 12), Black and White Promos BW50
+    96873: 90048, // Tropical Beach - BW28 (Worlds 11), Black and White Promos BW28
+    // Verified Trainer Kit Pokémon Communication illustration.
+    88221: 88220, // Pokemon Communication, HeartGold SoulSilver 98
+    88222: 88220, // Pokemon Communication, HeartGold SoulSilver 98
     // Original illustrations for verified league and championship variants.
     180461: 170988, // Copycat, SM - Celestial Storm 127
     209911: 208511, // Quick Ball, Sword & Shield Base Set 179
