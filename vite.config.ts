@@ -101,7 +101,18 @@ function patternArtwork(): Record<number, number> {
     const linked = exact.get(JSON.stringify([set, number, base]));
     if (linked?.length === 1) result[pid] = linked[0];
   }
-  return result;
+  // CDN gaps found by the public audit. Each fallback is the same catalog
+  // set, collector number and base card, but does not show the parallel finish.
+  return Object.assign(result, {
+    676876: 675841, // Tepig, Friend Ball
+    676905: 675878, // Vikavolt, Quick Ball
+    676907: 675881, // Iono's Tadbulb, Poké Ball
+    676908: 675883, // Iono's Wattrel, Poké Ball
+    676909: 675884, // Iono's Kilowattrel, Poké Ball
+    676912: 675889, // Team Rocket's Exeggcute, Team Rocket parallel
+    676921: 675900, // Kirlia, Love Ball
+    637100: 636364, // Japanese Black Bolt Foongus, Master Ball
+  });
 }
 
 const supabase = readSupabaseConfig();
