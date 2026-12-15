@@ -37,6 +37,10 @@ async function enter(name: string, source = "") {
   fireEvent.change(screen.getByLabelText("Set name"), { target: { value: "New Set" } });
   fireEvent.change(screen.getByLabelText("Number (optional)"), { target: { value: "#12" } });
   fireEvent.change(screen.getByLabelText("Public source link (optional)"), { target: { value: source } });
+  fireEvent.change(screen.getByLabelText("Public image URL"), {
+    target: { value: "https://example.test/exact.jpg" },
+  });
+  fireEvent.click(screen.getByLabelText("This image shows the exact printing in the selected language"));
   const form = button.closest("form");
   if (!form) throw new Error("Missing upcoming card form");
   fireEvent.submit(form);
@@ -66,8 +70,9 @@ it("does not autopublish saved drafts and rejects invalid links", async () => {
   await enter("Pikachu", "javascript:alert(1)");
   expect(screen.getByRole("alert").textContent).toContain("HTTPS");
   expect(backend.docs.size).toBe(0);
-  fireEvent.click(screen.getByRole("button", { name: "Publish draft" }));
-  await waitFor(() => expect(backend.docs.size).toBe(1));
+  fireEvent.click(screen.getByRole("button", { name: "Review draft" }));
+  expect(screen.getByLabelText<HTMLInputElement>("Card name").value).toBe("Draft");
+  expect(backend.docs.size).toBe(0);
 });
 
 it("offers no write controls to a visitor", async () => {

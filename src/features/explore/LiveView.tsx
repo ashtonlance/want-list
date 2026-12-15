@@ -1,13 +1,14 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOverlayNav } from "~/app/overlayNav";
+import { Button } from "~/components/ui/button";
 import { useAuth } from "~/features/auth/AuthProvider";
 import { useCatalog } from "~/features/catalog/catalog";
+import { useCollections } from "~/features/cards/useCollections";
 import { FEED_ERA_OPTIONS } from "~/features/catalog/era";
 import {
   FEED_PRICE_OPTIONS,
   feedRows,
-  lookCounts,
   feedWarmUps,
   priceBand,
   rarityNames,
@@ -16,6 +17,10 @@ import {
 } from "~/features/catalog/feed";
 import { LOOK_OPTIONS } from "~/features/catalog/looks";
 import { sameName } from "~/features/catalog/names";
+import { feedUpcoming } from "~/features/upcoming/model";
+import { useUpcoming } from "~/features/upcoming/useUpcoming";
+import { idleSteps } from "~/lib/idle";
+import { useInSideBar } from "~/ui/sideSlot";
 import { Rail, RailAction, RailItem } from "~/ui/Rail";
 import {
   ActiveFilters,
@@ -29,228 +34,232 @@ import { Select } from "~/ui/Select";
 import { useFilterSheet } from "~/ui/useFilterSheet";
 import { useStuck } from "~/ui/useStuck";
 import { SkeletonGrid } from "~/ui/Skeleton";
+import { LoadError } from "~/ui/LoadError";
+import { SearchInput } from "~/ui/SearchInput";
 import { ComingSoon, SoonChip } from "./ComingSoon";
-import { idleSteps } from "~/lib/idle";
-import { forgetScroll } from "~/lib/scroll";
 import { ArtistGallery } from "./ArtistGallery";
 import { EveryCardFeed } from "./EveryCardFeed";
-import { LoadError } from "~/ui/LoadError";
-import { useTdSets } from "./live";
-import { LiveResults } from "./LiveResults";
-import { SearchInput } from "~/ui/SearchInput";
-import { CAP_OPTIONS, DEFAULT_LIVE_UI, patchLiveUi, useLiveUi, type LiveSort, type LiveUi } from "./state";
-import { useUpcoming } from "~/features/upcoming/useUpcoming";
-import { feedUpcoming } from "~/features/upcoming/model";
-import { useCollections } from "~/features/cards/useCollections";
+import { LanguageSwitch } from "./LanguageSwitch";
+import { browseSets, includesLanguage, isBrowseSetKey, legacyBrowseSet, type BrowseSet } from "./browseSets";
+import { browseParams, resolveBrowseUi, setAfterSwitch } from "./browseState";
+import { exactSetArtwork } from "./setArtwork";
+import { useTdSetArtwork, useTdSets } from "./live";
+import { validateLiveSearch, type LiveSearch } from "./search";
+import { DEFAULT_LIVE_UI, patchLiveUi, useLiveUi, type LiveUi } from "./state";
 
-// Searches run on the phone, so they can follow typing closely.
 const DEBOUNCE_MS = 300;
-/** How many of the newest sets get a chip. */
-const SET_CHIPS = 10;
-
+const SET_CHIPS = 7;
+const NO_SETS: ReadonlyMap<string, BrowseSet> = new Map();
 const LANG_WORD: Record<FeedLang, string> = { en: "English", jp: "Japanese", both: "English and Japanese" };
-
-/** Settings that change the Every card feed. */
-type FeedKey = "feedSort" | "look" | "feedPrice" | "era" | "rarity" | "lang";
-
-const LANG_OPTIONS: readonly { value: FeedLang; label: string }[] = [
-  { value: "en", label: "English" },
-  { value: "jp", label: "Japanese" },
-  { value: "both", label: "Both" },
-];
-
+type FeedKey = "feedSort" | "look" | "feedPrice" | "era" | "rarity";
 const FEED_SORTS: readonly { value: FeedSort; label: string }[] = [
   { value: "new", label: "Newest first" },
   { value: "old", label: "Oldest first" },
+  { value: "number", label: "Card number" },
   { value: "rare", label: "Rarest first" },
   { value: "high", label: "Price: high to low" },
   { value: "low", label: "Price: low to high" },
   { value: "name", label: "Name: A to Z" },
 ];
+const SECONDARY_DEFAULTS = { look: "any", rarity: "", feedPrice: "any", era: "any" } as const;
+const titleOf = <T,>(options: readonly { value: T; label: string }[], v: T) =>
+  options.find((o) => o.value === v)?.label ?? String(v);
 
-const SET_SORTS: readonly { value: LiveSort; label: string }[] = [
-  { value: "num", label: "Chase cards first" },
-  { value: "high", label: "Price: high to low" },
-  { value: "low", label: "Price: low to high" },
-];
-
-/** The start of the Every card feed's scroll keys; the rest names the language, order and filters. */
-const FEED_SCROLL = "live:all:";
-
-/** Explore's live tab: search any card, browse the newest sets, or scroll every card ever made. */
 export function LiveView() {
   const { artist } = useSearch({ from: "/explore/" });
   return artist ? <ArtistGallery key={artist} artist={artist} /> : <Browse />;
 }
 
 function Browse() {
-  const { q = "", set = "" } = useSearch({ from: "/explore/" });
+  const search = useSearch({
+    from: "/explore/",
+    select: (s) => validateLiveSearch({ ...s }),
+    structuralSharing: true,
+  });
+  const { q = "", set: requested = "" } = search;
   const navigate = useNavigate({ from: "/explore/" });
-  const all = !q && !set;
-  // Every card and searches both run over the daily catalog, with the same filters and sorts; a set
-  // chip lists that set live from TCGdex.
-  const feedMode = !set;
-  const ui = useLiveUi();
+  const saved = useLiveUi();
   const tools = useStuck();
+  const desktop = useInSideBar();
   const { canWrite } = useAuth();
   const { open } = useOverlayNav();
-  const sets = useTdSets();
-  const catalog = useCatalog(feedMode);
+  const catalog = useCatalog();
+  const oldLink = !!requested && !isBrowseSetKey(requested);
+  const legacySets = useTdSets(oldLink || requested.startsWith("en:"));
+  const sets = catalog.data ? browseSets(catalog.data) : NO_SETS;
+  const legacyName = oldLink ? legacySets.data?.sets.find((s) => s.id === requested)?.name : undefined;
+  const set: string = legacyName ? (legacyBrowseSet(sets, legacyName)?.key ?? requested) : requested;
+  const picked = sets.get(set);
+  const tdArtwork = useTdSetArtwork(
+    picked && !picked.jp && picked.released
+      ? legacySets.data?.sets.find((s) => sameName(s.name, picked.name))?.id
+      : undefined,
+  );
+  const alternateImages = useMemo(
+    () => (catalog.data && tdArtwork.data ? exactSetArtwork(catalog.data, set, tdArtwork.data) : undefined),
+    [catalog.data, set, tdArtwork.data],
+  );
+  const waitingLegacy = oldLink && legacySets.isPending;
+  const ui = useMemo(() => resolveBrowseUi(saved, search, set), [saved, search, set]);
+  const base = useMemo(
+    () => ({
+      lang: ui.lang,
+      sort: ui.feedSort,
+      ...priceBand(ui.feedPrice),
+      unpriced: ui.feedPrice === "unpriced",
+      rarity: ui.rarity,
+      look: ui.look,
+      era: ui.era,
+      q,
+      set,
+    }),
+    [ui.lang, ui.feedSort, ui.feedPrice, ui.rarity, ui.look, ui.era, q, set],
+  );
   const rows = useMemo(
-    () =>
-      feedMode && catalog.data
-        ? feedRows(catalog.data, {
-            lang: ui.lang,
-            sort: ui.feedSort,
-            ...priceBand(ui.feedPrice),
-            rarity: ui.rarity,
-            look: ui.look,
-            era: ui.era,
-            q,
-          })
-        : null,
-    [feedMode, catalog.data, ui.lang, ui.feedSort, ui.feedPrice, ui.rarity, ui.look, ui.era, q],
+    () => (catalog.data && !waitingLegacy ? feedRows(catalog.data, base) : null),
+    [catalog.data, base, waitingLegacy],
   );
   const previews = useUpcoming().feed;
   const unofficial = useMemo(
-    () => (feedMode ? feedUpcoming(previews, catalog.data, ui, q) : []),
-    [feedMode, previews, catalog.data, ui, q],
+    () => feedUpcoming(previews, catalog.data, ui, q, set),
+    [previews, catalog.data, ui, q, set],
   );
   const total = (rows?.length ?? 0) + unofficial.length;
-  const filtered = ui.look !== "any" || ui.rarity !== "" || ui.feedPrice !== "any" || ui.era !== "any";
-  // The filter sheet's counts and rarity list cover the whole catalog, so they're worked out in idle
-  // moments after the feed is on screen (along with the search index), not in the same pass.
-  const warmCat = feedMode ? catalog.data : undefined;
-  useEffect(() => (warmCat ? idleSteps(feedWarmUps(warmCat, ui.lang)) : undefined), [warmCat, ui.lang]);
-  // A saved rarity the catalog no longer lists would show an empty feed: drop it.
-  const rarity = (ui.rarity && catalog.data?.rarities.find((r) => sameName(r, ui.rarity))) || "";
-  const staleRarity = Boolean(catalog.data && ui.rarity && !rarity);
-  useEffect(() => {
-    if (staleRarity) patchLiveUi({ rarity: "" });
-  }, [staleRarity]);
-
-  // What's typed follows the address when it changes elsewhere (a chip, the back button), but a search
-  // that has just gone through keeps exactly what was typed.
-  const [typed, setTyped] = useState(q);
-  const [seenQ, setSeenQ] = useState(q);
-  if (q !== seenQ) {
-    setSeenQ(q);
-    if (typed.trim() !== q) setTyped(q);
-  }
-
-  const commit = useCallback(
-    (v: string) => {
-      if (v === q || (v && v.length < 2)) return;
-      // A search covers every card, so it leaves the set being shown.
-      void navigate({
-        search: (prev) => ({ ...prev, q: v || undefined, set: v ? undefined : prev.set }),
-        replace: true,
-      });
-    },
-    [q, navigate],
+  const qMatchesJapanese = useMemo(
+    () =>
+      !!q &&
+      !set &&
+      ui.lang === "en" &&
+      total === 0 &&
+      !!catalog.data &&
+      feedRows(catalog.data, { ...base, lang: "jp" }).length > 0,
+    [q, set, ui.lang, total, catalog.data, base],
   );
 
-  // Searches as you type once there are three letters, or when the box is cleared.
   useEffect(() => {
-    const v = typed.trim();
-    if (v && v.length < 3) return;
-    const t = setTimeout(() => commit(v), DEBOUNCE_MS);
+    if (!catalog.data) return;
+    return idleSteps(feedWarmUps(catalog.data, ui.lang));
+  }, [catalog.data, ui.lang]);
+
+  // Keep the URL authoritative, so a copied result doesn't depend on the recipient's saved filters.
+  const update = useCallback(
+    (delta: LiveSearch, replace = true) => {
+      void navigate({
+        search: (prev) => ({ ...prev, ...browseParams(ui), set: set || undefined, ...delta }),
+        replace,
+        resetScroll: false,
+      });
+    },
+    [navigate, set, ui],
+  );
+  const toTop = () => window.scrollTo({ top: 0 });
+  const chooseLanguage = (lang: FeedLang) => {
+    if (lang === ui.lang) return;
+    patchLiveUi({ lang });
+    const nextSet = setAfterSwitch(set, lang);
+    update({ lang, set: nextSet, order: set && !nextSet ? "new" : ui.feedSort }, false);
+    toTop();
+  };
+  const chooseSet = (key: string) => {
+    if (key === set) return;
+    update({ set: key || undefined, order: key ? "number" : "new" }, false);
+    toTop();
+  };
+  const feed =
+    <K extends FeedKey>(key: K) =>
+    (value: LiveUi[K]) => {
+      const next = { ...ui, [key]: value };
+      update(browseParams(next));
+      toTop();
+    };
+  const clearFilters = (includeSet: boolean, includeSort = false) => {
+    const next = {
+      ...ui,
+      ...SECONDARY_DEFAULTS,
+      feedSort: includeSort || includeSet ? (set && !includeSet ? "number" : "new") : ui.feedSort,
+    };
+    update({ ...browseParams(next), set: includeSet ? undefined : set || undefined });
+    toTop();
+  };
+
+  const input = useRef<HTMLInputElement>(null);
+  const [typed, setTyped] = useState(q);
+  const [seen, setSeen] = useState(q);
+  if (q !== seen) {
+    setSeen(q);
+    if (typed.trim() !== q) setTyped(q);
+  }
+  const commit = useCallback(
+    (s: string) => {
+      if (s !== q && (!s || s.length >= 2)) update({ q: s || undefined });
+    },
+    [q, update],
+  );
+  useEffect(() => {
+    const s = typed.trim();
+    if (s && s.length < 3) return;
+    const t = setTimeout(() => commit(s), DEBOUNCE_MS);
     return () => clearTimeout(t);
   }, [typed, commit]);
 
-  const input = useRef<HTMLInputElement>(null);
-  const showSet = (id: string) => {
-    setTyped("");
-    void navigate({ search: id ? { set: id } : {}, replace: true });
-  };
-
-  // The newest sets get chips; an older set picked from All sets gets one too while it's showing.
-  const chipSets = useMemo(() => {
-    const list = sets.data?.sets ?? [];
-    const newest = list.slice(0, SET_CHIPS);
-    const picked = set && !newest.some((s) => s.id === set) ? list.find((s) => s.id === set) : undefined;
-    return picked ? [...newest, picked] : newest;
-  }, [sets.data, set]);
-  const langWord = LANG_WORD[ui.lang];
-  // The count rides in the search box, and a search's result count gets one quiet line, so the cards
-  // start right under the tools.
-  const placeholder =
-    all && rows
-      ? `Search ${total.toLocaleString()} ${filtered ? "matching" : langWord} cards`
-      : "Search any card, like Gengar";
-  const resultLine =
-    q && rows
-      ? `${total.toLocaleString()} ${langWord} ${total === 1 ? "card matches" : "cards match"} “${q}”`
-      : "";
-  const soon = all && ui.era === "soon";
-
-  // A changed feed starts from the top, so no other feed's position is kept to come back to.
-  const toFeedTop = () => {
-    forgetScroll(FEED_SCROLL);
-    window.scrollTo({ top: 0 });
-  };
-  const { collections } = useCollections();
   const sheet = useFilterSheet();
-  // How many cards in the chosen language each look has, for its chip.
-  const looksCounted = sheet.open && feedMode && catalog.data ? lookCounts(catalog.data, ui.lang) : null;
+  const { collections } = useCollections();
+  const chipSets = useMemo(() => {
+    const result = [...sets.values()]
+      .filter((s) => s.released && includesLanguage(ui.lang, s.jp))
+      .slice(0, SET_CHIPS);
+    if (picked && !result.some((s) => s.key === picked.key)) result.push(picked);
+    return result;
+  }, [sets, ui.lang, picked]);
+  const rarity = (ui.rarity && catalog.data?.rarities.find((r) => sameName(r, ui.rarity))) || "";
   const rarityOptions = useMemo(
     () => [
       { value: "", label: "Any rarity" },
-      ...(sheet.open && catalog.data ? rarityNames(catalog.data) : []).map((name) => ({
+      ...(catalog.data && (desktop || sheet.open) ? rarityNames(catalog.data) : []).map((name) => ({
         value: name,
         label: name,
       })),
     ],
-    [sheet.open, catalog.data],
+    [catalog.data, desktop, sheet.open],
   );
-  /** A change to the Every card feed, which starts it again from the top. */
-  const feed =
-    <K extends FeedKey>(key: K) =>
-    (value: LiveUi[K]) => {
-      patchLiveUi({ [key]: value });
-      toFeedTop();
-    };
-
-  const label = <T,>(options: readonly { value: T; label: string }[], v: T) =>
-    options.find((o) => o.value === v)?.label ?? String(v);
-  const active: ActiveFilter[] = feedMode
-    ? [
-        ...(ui.look !== "any"
-          ? [{ key: "look", label: label(LOOK_OPTIONS, ui.look), clear: () => feed("look")("any") }]
-          : []),
-        ...(ui.feedPrice !== "any"
-          ? [
-              {
-                key: "price",
-                label: label(FEED_PRICE_OPTIONS, ui.feedPrice),
-                clear: () => feed("feedPrice")("any"),
-              },
-            ]
-          : []),
-        ...(ui.era !== "any"
-          ? [{ key: "era", label: label(FEED_ERA_OPTIONS, ui.era), clear: () => feed("era")("any") }]
-          : []),
-        ...(rarity ? [{ key: "rarity", label: rarity, clear: () => feed("rarity")("") }] : []),
-        ...(ui.lang !== "en"
-          ? [{ key: "lang", label: LANG_WORD[ui.lang], clear: () => feed("lang")("en") }]
-          : []),
-      ]
-    : ui.cap
-      ? [{ key: "cap", label: label(CAP_OPTIONS, ui.cap), clear: () => patchLiveUi({ cap: 0 }) }]
-      : [];
-  const sorted = feedMode ? ui.feedSort !== DEFAULT_LIVE_UI.feedSort : ui.sort !== DEFAULT_LIVE_UI.sort;
-  const clearFilters = () => {
-    patchLiveUi(
-      feedMode
-        ? { look: "any", rarity: "", feedPrice: "any", era: "any", lang: "en" }
-        : { cap: DEFAULT_LIVE_UI.cap },
-    );
-    if (feedMode) toFeedTop();
-  };
-  const resetAll = () => {
-    clearFilters();
-    patchLiveUi(feedMode ? { feedSort: DEFAULT_LIVE_UI.feedSort } : { sort: DEFAULT_LIVE_UI.sort });
-  };
+  const sorted = ui.feedSort !== (set ? "number" : DEFAULT_LIVE_UI.feedSort);
+  const active: ActiveFilter[] = [
+    ...(set
+      ? [{ key: "set", label: picked?.name ?? (legacyName || requested), clear: () => chooseSet("") }]
+      : []),
+    ...(ui.look !== "any"
+      ? [{ key: "look", label: titleOf(LOOK_OPTIONS, ui.look), clear: () => feed("look")("any") }]
+      : []),
+    ...(ui.feedPrice !== "any"
+      ? [
+          {
+            key: "price",
+            label: titleOf(FEED_PRICE_OPTIONS, ui.feedPrice),
+            clear: () => feed("feedPrice")("any"),
+          },
+        ]
+      : []),
+    ...(ui.era !== "any"
+      ? [{ key: "era", label: titleOf(FEED_ERA_OPTIONS, ui.era), clear: () => feed("era")("any") }]
+      : []),
+    ...(ui.rarity ? [{ key: "rarity", label: rarity || ui.rarity, clear: () => feed("rarity")("") }] : []),
+  ];
+  const soon = !set && ui.era === "soon";
+  const language = <LanguageSwitch value={ui.lang} onChange={chooseLanguage} />;
+  const filters = (
+    <div className="flex flex-col gap-2 px-3 pb-2">
+      <h2 className="side-head px-0">Filters</h2>
+      <Select aria-label="Set released" value={ui.era} options={FEED_ERA_OPTIONS} onChange={feed("era")} />
+      <Select aria-label="Rarity" value={rarity} options={rarityOptions} onChange={feed("rarity")} />
+      <Select aria-label="Card look" value={ui.look} options={LOOK_OPTIONS} onChange={feed("look")} />
+      <Select
+        aria-label="Price"
+        value={ui.feedPrice}
+        options={FEED_PRICE_OPTIONS}
+        onChange={feed("feedPrice")}
+      />
+    </div>
+  );
 
   return (
     <>
@@ -269,7 +278,7 @@ function Browse() {
             <SearchInput
               ref={input}
               wrapClassName="flex-1"
-              placeholder={placeholder}
+              placeholder={picked ? `Search ${picked.name}` : "Search cards, sets or numbers"}
               aria-label="Search live cards"
               enterKeyHint="search"
               value={typed}
@@ -278,13 +287,23 @@ function Browse() {
           </form>
           <FilterButton on={active.length > 0 || sorted} onClick={sheet.show} />
         </div>
-        <Rail label="Sets">
+        {!desktop ? language : null}
+        <Rail
+          label="Sets"
+          sideBefore={
+            <section className="px-3 pb-2">
+              <h2 className="side-head px-0">Language</h2>
+              {language}
+            </section>
+          }
+          sideAfter={filters}
+        >
           <RailItem
             label="Every card"
-            pressed={all && !soon}
+            pressed={!set && !soon}
             onPick={() => {
-              showSet("");
-              if (soon) feed("era")("any");
+              if (soon) update({ set: undefined, era: "any" });
+              else chooseSet("");
             }}
           />
           {catalog.data ? (
@@ -293,75 +312,55 @@ function Browse() {
               lang={ui.lang}
               on={soon}
               onClick={() => {
-                showSet("");
-                feed("era")(soon ? "any" : "soon");
+                update({ set: undefined, era: soon ? "any" : "soon" });
+                toTop();
               }}
             />
           ) : null}
           {chipSets.map((s) => (
-            <RailItem key={s.id} label={s.name} pressed={!q && set === s.id} onPick={() => showSet(s.id)} />
+            <RailItem
+              key={s.key}
+              label={s.name}
+              pressed={set === s.key}
+              onPick={() => chooseSet(s.key)}
+              sub={ui.lang === "both" ? (s.jp ? "JP" : "EN") : undefined}
+            />
           ))}
           <RailAction onClick={() => open({ panel: "sets" })}>All sets</RailAction>
         </Rail>
-        <ActiveFilters items={active} onClearAll={clearFilters} />
-        {resultLine ? <p className="ex-meta">{resultLine}</p> : null}
+        <ActiveFilters items={active} onClearAll={() => clearFilters(true)} />
+        {(q || set) && rows ? (
+          <p className="ex-meta" aria-live="polite">
+            {total.toLocaleString()} {LANG_WORD[ui.lang]} {total === 1 ? "card" : "cards"}
+            {picked ? ` in ${picked.name}` : ""}
+            {q ? ` matching “${q}”` : ""}
+          </p>
+        ) : null}
       </div>
       {sheet.open ? (
         <FilterSheet
           onClose={sheet.hide}
-          onReset={resetAll}
-          changed={active.length > 0 || sorted}
-          showLabel={
-            feedMode && rows ? `Show ${total.toLocaleString()} ${total === 1 ? "card" : "cards"}` : "Done"
-          }
+          onReset={() => clearFilters(false, true)}
+          changed={active.some((f) => f.key !== "set") || sorted}
+          showLabel={rows ? `Show ${total.toLocaleString()} ${total === 1 ? "card" : "cards"}` : "Done"}
         >
-          {feedMode ? (
-            <>
-              <Choices label="Sort" value={ui.feedSort} options={FEED_SORTS} onChange={feed("feedSort")} />
-              <Choices
-                label="Card look"
-                value={ui.look}
-                options={LOOK_OPTIONS.map((l) => ({ ...l, count: looksCounted?.get(l.value) }))}
-                onChange={feed("look")}
-              />
-              <Choices
-                label="Price"
-                value={ui.feedPrice}
-                options={FEED_PRICE_OPTIONS}
-                onChange={feed("feedPrice")}
-              />
-              <Choices
-                label="Set released"
-                value={ui.era}
-                options={FEED_ERA_OPTIONS}
-                onChange={feed("era")}
-              />
-              <FilterSection label="Rarity">
-                <Select
-                  aria-label="Rarity"
-                  value={rarity}
-                  options={rarityOptions}
-                  onChange={feed("rarity")}
-                />
-              </FilterSection>
-              <Choices label="Language" value={ui.lang} options={LANG_OPTIONS} onChange={feed("lang")} />
-            </>
-          ) : (
-            <>
-              <Choices
-                label="Sort"
-                value={ui.sort}
-                options={SET_SORTS}
-                onChange={(sort) => patchLiveUi({ sort })}
-              />
-              <Choices
-                label="Price"
-                value={ui.cap}
-                options={CAP_OPTIONS}
-                onChange={(cap) => patchLiveUi({ cap })}
-              />
-            </>
-          )}
+          <Choices label="Sort" value={ui.feedSort} options={FEED_SORTS} onChange={feed("feedSort")} />
+          <Choices label="Card look" value={ui.look} options={LOOK_OPTIONS} onChange={feed("look")} />
+          <Choices
+            label="Price"
+            value={ui.feedPrice}
+            options={FEED_PRICE_OPTIONS}
+            onChange={feed("feedPrice")}
+          />
+          <Choices label="Set released" value={ui.era} options={FEED_ERA_OPTIONS} onChange={feed("era")} />
+          <FilterSection label="Rarity">
+            <Select
+              aria-label="Rarity in filter sheet"
+              value={rarity}
+              options={rarityOptions}
+              onChange={feed("rarity")}
+            />
+          </FilterSection>
           {canWrite ? (
             <FilterSection label="Quick add goes to">
               <Select
@@ -377,26 +376,39 @@ function Browse() {
           ) : null}
         </FilterSheet>
       ) : null}
-      {set ? (
-        <LiveResults key={set} set={set} />
-      ) : catalog.isError && !catalog.data ? (
+      {catalog.isError && !catalog.data ? (
         <LoadError
           text="Couldn't load every card. Check your connection and try again."
           onRetry={() => void catalog.refetch()}
         />
+      ) : oldLink && legacySets.isError ? (
+        <LoadError
+          text="Couldn't identify the set in this older link."
+          onRetry={() => void legacySets.refetch()}
+        />
       ) : rows && catalog.data ? (
         <>
-          {!q && ui.era === "soon" ? <ComingSoon cat={catalog.data} rows={rows} lang={ui.lang} /> : null}
+          {!q && (soon || (picked && !picked.released)) ? (
+            <ComingSoon cat={catalog.data} rows={rows} previews={unofficial} lang={ui.lang} set={set} />
+          ) : null}
           <EveryCardFeed
-            key={q}
+            key={`${set}:${q}`}
             cat={catalog.data}
             rows={rows}
+            alternateImages={alternateImages}
             lang={ui.lang}
             q={q}
-            filtered={filtered}
+            filtered={active.length > 0}
             upcoming={unofficial}
             sort={ui.feedSort}
-            scrollKey={`${FEED_SCROLL}${q ? `q:${q}:` : ""}${ui.lang}:${ui.feedSort}:${ui.feedPrice}:${ui.look}:${ui.era}:${ui.rarity}`}
+            emptyAction={
+              qMatchesJapanese ? (
+                <Button variant="outline" size="sm" onClick={() => chooseLanguage("jp")}>
+                  Show Japanese results
+                </Button>
+              ) : undefined
+            }
+            scrollKey={`live:all:${JSON.stringify([q, set, browseParams(ui)])}`}
           />
         </>
       ) : (

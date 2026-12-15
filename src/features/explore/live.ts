@@ -35,8 +35,8 @@ export function catalogLiveCard(cat: Catalog, c: CatalogCard): LiveCard {
   };
 }
 
-export function useTdSets() {
-  return useQuery({ queryKey: queryKeys.tdSets, queryFn: fetchTdSets, staleTime: 6 * HOUR });
+export function useTdSets(enabled = true) {
+  return useQuery({ queryKey: queryKeys.tdSets, queryFn: fetchTdSets, staleTime: 6 * HOUR, enabled });
 }
 
 const liveCardQuery = (id: string) => ({
@@ -92,6 +92,16 @@ export function useTdSetCards(set: string) {
     enabled: sets.data !== undefined,
     staleTime: HOUR,
     queryFn: () => fetchTdSetCards(set),
+  });
+}
+
+/** Reuse the previous set art source without making a second grid or changing which card opens. */
+export function useTdSetArtwork(setId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.tdList("set:" + (setId ?? "")),
+    enabled: Boolean(setId),
+    staleTime: HOUR,
+    queryFn: () => fetchTdSetCards(setId ?? ""),
   });
 }
 

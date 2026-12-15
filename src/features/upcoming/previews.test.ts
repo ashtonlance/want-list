@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { hasMatchingPreviewImage } from "./model";
 import { publishedPreviews } from "./previews";
 
 it("uses a distinct matched Japanese scan for every English Flowing Fists preview", () => {
@@ -19,4 +20,19 @@ it("uses a distinct matched Japanese scan for every English Flowing Fists previe
     expect(row.lang).toBe("EN");
     expect(row.artworkPrint).toEqual({ lang: "JP", set: "Aura Seeker", number });
   }
+});
+
+it("does not show a Japanese reference as an English preview printing", () => {
+  expect(publishedPreviews.filter((row) => hasMatchingPreviewImage(row))).toEqual([]);
+  const [preview] = publishedPreviews;
+  if (!preview) throw new Error("Expected a seed preview");
+  const exact = {
+    ...preview,
+    artworkPrint: undefined,
+    imageLang: "EN" as const,
+    image: "https://example.test/verified.jpg",
+  };
+  expect(hasMatchingPreviewImage(exact)).toBe(true);
+  expect(hasMatchingPreviewImage({ ...exact, imageLang: "JP" })).toBe(false);
+  expect(hasMatchingPreviewImage({ ...exact, image: "" })).toBe(false);
 });

@@ -1,5 +1,6 @@
 import type { Doc } from "~/data/docs";
-import type { Catalog } from "~/features/catalog/catalog";
+import { browseSetKey, type Catalog } from "~/features/catalog/catalog";
+import { numberSortKey } from "~/lib/format";
 import type { LiveUi } from "~/features/explore/state";
 
 export const UPCOMING_PREFIX = "meta:upcoming:";
@@ -11,6 +12,8 @@ export interface UpcomingCard {
   number: string;
   source: string;
   image: string;
+  /** Editor confirms the image is the same printing and language. */
+  imageLang?: "EN" | "JP";
   lang: "EN" | "JP";
 }
 export interface UpcomingRow extends UpcomingCard {
@@ -39,7 +42,16 @@ export function normalizeUpcoming(data: Record<string, unknown>): UpcomingCard |
   const source = publicLink(field("source"));
   const image = publicLink(field("image"));
   if (!name || !set || source === null || image === null) return null;
-  return { name, set, number, source, image, lang: data.lang === "JP" ? "JP" : "EN" };
+  const imageLang = data.imageLang === "JP" || data.imageLang === "EN" ? data.imageLang : undefined;
+  return {
+    name,
+    set,
+    number,
+    source,
+    image,
+    lang: data.lang === "JP" ? "JP" : "EN",
+    ...(imageLang ? { imageLang } : {}),
+  };
 }
 
 const fold = (s: string) => s.normalize("NFKC").toLowerCase();
@@ -50,6 +62,23 @@ const num = (s: string) =>
 export const upcomingId = (card: UpcomingCard) =>
   UPCOMING_PREFIX +
   encodeURIComponent(JSON.stringify([card.lang, fold(card.set), fold(card.name), num(card.number)]));
+
+/** A different-language reference can help verify a leak, but cannot represent that printing in Explore. */
+export function hasMatchingPreviewImage(row: UpcomingRow, cat?: Catalog) {
+  if (!row.image || row.imageLang !== row.lang || row.artworkPrint) return false;
+  const pid = /^https:\/\/tcgplayer-cdn\.tcgplayer\.com\/product\/(\d+)(?:_[^/?]+)?\.jpg(?:\?|$)/.exec(
+    row.image,
+  )?.[1];
+  const imageCard = pid ? cat?.byPid.get(Number(pid)) : undefined;
+  if (!imageCard) return true;
+  const set = cat?.sets[imageCard.set];
+  return (
+    !!set &&
+    browseSetKey(set.name, set.jp) === browseSetKey(row.set, row.lang === "JP") &&
+    fold(imageCard.name) === fold(row.name) &&
+    num(imageCard.number) === num(row.number)
+  );
+}
 
 export function parseUpcoming(docs: readonly Doc[]): UpcomingRow[] {
   return docs.flatMap((d) => {
@@ -77,11 +106,23 @@ export function readLocalDrafts(): UpcomingCard[] {
 }
 
 const alpha = new Intl.Collator("en", { sensitivity: "base", numeric: true });
-export function feedUpcoming(cards: readonly UpcomingRow[], cat: Catalog | undefined, ui: LiveUi, q: string) {
-  if (ui.look !== "any" || ui.rarity || ui.feedPrice !== "any" || (ui.era !== "any" && ui.era !== "soon"))
+export function feedUpcoming(
+  cards: readonly UpcomingRow[],
+  cat: Catalog | undefined,
+  ui: LiveUi,
+  q: string,
+  set = "",
+) {
+  if (
+    ui.look !== "any" ||
+    ui.rarity ||
+    (ui.feedPrice !== "any" && ui.feedPrice !== "unpriced") ||
+    (ui.era !== "any" && ui.era !== "soon")
+  )
     return [];
   const words = fold(q).split(/\s+/).filter(Boolean);
   const eligible = cards.filter((c) => {
+    if (set && browseSetKey(c.set, c.lang === "JP") !== set) return false;
     if (ui.lang !== "both" && (ui.lang === "jp") !== (c.lang === "JP")) return false;
     const hay = fold(
       [c.name, c.set, c.number, c.number ? "#" + c.number : "", "unofficial upcoming"].join(" "),
@@ -119,6 +160,11 @@ export function combineFeed(
 ): readonly ExploreRow[] {
   if (!upcoming.length) return official;
   if (sort === "new") return [...upcoming, ...official];
+  if (sort === "number") {
+    const number = (row: ExploreRow) =>
+      numberSortKey(typeof row === "number" ? (cat.cards[row]?.number ?? "") : row.number);
+    return [...official, ...upcoming].sort((a, b) => number(a) - number(b));
+  }
   if (sort !== "name") return [...official, ...upcoming];
   // Official rows are already sorted. Merge the short unofficial list rather than resorting the catalog.
   const pending = [...upcoming].sort((a, b) => alpha.compare(sortName(a.name), sortName(b.name)));

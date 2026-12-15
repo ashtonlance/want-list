@@ -1,7 +1,7 @@
 import { today } from "~/lib/format";
 
 /** When a set came out: a decade, 2025 on for the current sets, or not out yet. */
-export type Era = "any" | "soon" | "now" | "2020s" | "2010s" | "2000s" | "1990s";
+export type Era = "any" | "released" | "soon" | "now" | "2020s" | "2010s" | "2000s" | "1990s";
 
 export const ERA_OPTIONS: readonly { value: Era; label: string }[] = [
   { value: "any", label: "Any year" },
@@ -15,6 +15,7 @@ export const ERA_OPTIONS: readonly { value: Era; label: string }[] = [
 /** The same, with sets that aren't out yet. */
 export const FEED_ERA_OPTIONS: readonly { value: Era; label: string }[] = [
   { value: "any", label: "Any year" },
+  { value: "released", label: "Released" },
   { value: "soon", label: "Not out yet" },
   ...ERA_OPTIONS.slice(1),
 ];
@@ -23,6 +24,7 @@ export const FEED_ERA_OPTIONS: readonly { value: Era; label: string }[] = [
 export function inEra(date: string, era: Era, now: string = today()): boolean {
   if (era === "any") return true;
   if (era === "soon") return date > now;
+  if (era === "released") return Boolean(date) && date <= now;
   const year = Number(date.slice(0, 4));
   if (!year) return false;
   if (era === "now") return year >= 2025;

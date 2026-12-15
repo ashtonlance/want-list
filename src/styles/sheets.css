@@ -93,28 +93,15 @@
   white-space: nowrap;
 }
 
-/* ---------- desktop details pane ----------
- * A card's details dock at the right of the window on a desktop (ui/Sheet.tsx's `dock`), and the content
- * makes room for them: --pane-w is 0 until a pane is open.
- */
+/* ---------- desktop details pane ---------- */
 :root {
-  --pane-w: 0px;
-}
-body {
-  padding-right: var(--pane-w);
+  --pane-w: clamp(340px, 30vw, 440px);
 }
 @media (min-width: 1024px) {
-  /* A sheet's scroll lock (Radix) clears the body's padding; keep room for the side bar and the pane. */
+  /* The pane overlays the right side instead of changing the grid's available width. */
   body[data-scroll-locked] {
     padding-left: var(--side-w) !important;
-    padding-right: var(--pane-w) !important;
   }
-}
-@media (min-width: 1024px) {
-  :root:has(.pane) {
-    --pane-w: clamp(340px, 30vw, 440px);
-  }
-  /* The tile the arrow keys land on clears the top bar and the search bar pinned under it. */
   main [data-sr] {
     scroll-margin: calc(var(--topbar-h) + 12px + var(--tools-h, 0px)) 0 16px;
   }

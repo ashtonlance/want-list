@@ -5,7 +5,6 @@ import { Button } from "~/components/ui/button";
 import { Sheet as SheetRoot, SheetContent, SheetHeader, SheetPane, SheetTitle } from "~/components/ui/sheet";
 import { isInToaster } from "~/components/ui/sonner";
 import { isTransitioning } from "~/lib/motion";
-import { holdPlace } from "~/lib/scroll";
 import { useDesktop } from "~/lib/useMediaQuery";
 import { returnFocus, takeOpener } from "./focusReturn";
 
@@ -16,7 +15,7 @@ interface SheetProps {
   /** Changing this scrolls the sheet back to the top, for a sheet that shows something else. */
   contentKey?: string;
   /**
-   * A card's details: on a desktop it docks beside the grid instead of covering it, and `contentKey`
+   * A card's details: on a desktop it overlays the right edge of the grid, and `contentKey`
    * is the card's tile anchor (lib/scroll.ts), so the pane can step to the cards around it.
    */
   dock?: boolean;
@@ -97,7 +96,6 @@ function Pane({ label, onClose, children, contentKey }: SheetProps) {
   useLayoutEffect(() => {
     box.current?.scrollTo({ top: 0 });
   }, [contentKey]);
-  useHoldTile(contentKey);
 
   return (
     <SheetRoot
@@ -136,33 +134,6 @@ function Pane({ label, onClose, children, contentKey }: SheetProps) {
 const WITH_STEPS = { steps: true };
 const NO_STEPS = { steps: false };
 const FIELDS = "input, textarea, select, [contenteditable='true']";
-
-/**
- * The pane narrows the grid as it opens and widens it again as it goes, which regroups the grid's
- * rows: this keeps the card it shows where it was on screen through both, however the pane opens or
- * closes (a click, Escape, the browser's back button).
- */
-function useHoldTile(id: string | undefined): void {
-  // Read while rendering, before the pane is in the page and the grid has narrowed.
-  const [opened] = useState(() => (id ? holdPlace(id) : null));
-  useLayoutEffect(() => {
-    void opened?.();
-  }, [opened]);
-  const shown = useRef(id);
-  useLayoutEffect(() => {
-    shown.current = id;
-  });
-  useLayoutEffect(() => {
-    const current = shown;
-    return () => {
-      // Runs as the pane leaves, while it's still in the page: the grid widens once it's gone.
-      const last = current.current;
-      if (!last) return;
-      const settle = holdPlace(last);
-      setTimeout(() => void settle());
-    };
-  }, []);
-}
 
 export function SheetHead({ title }: { title: string }) {
   const pane = useContext(InPane);

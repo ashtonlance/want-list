@@ -1,0 +1,110 @@
+import { expect, it } from "vitest";
+import { browseSetKey, parseCatalog } from "~/features/catalog/catalog";
+import { feedRows } from "~/features/catalog/feed";
+import { feedUpcoming, hasMatchingPreviewImage, type UpcomingRow } from "~/features/upcoming/model";
+import { browseSets, legacyBrowseSet } from "./browseSets";
+import { browseParams, resolveBrowseUi, setAfterSwitch } from "./browseState";
+import { exactSetArtwork } from "./setArtwork";
+import { validateLiveSearch } from "./search";
+import { DEFAULT_LIVE_UI } from "./state";
+
+const aura = browseSetKey("Aura Seeker", true);
+const fists = browseSetKey("Flowing Fists", false);
+const catalog = parseCatalog({
+  sets: [
+    ["English set", 0, "2025-01-03"],
+    ["Aura Seeker", 1, "2026-11-27"],
+    ["Japanese promos", 1, ""],
+  ],
+  cards: [
+    [123, "Blastoise", 0, "1", 0, 2],
+    [234, "Blastoise", 1, "081", 0, 0],
+    [345, "Blastoise", 1, "016", 0, 2],
+    [456, "Blastoise", 2, "081", 0, 5],
+  ],
+  rarities: ["Illustration Rare"],
+  upcoming: [["Flowing Fists", 0, "2099-02-06"]],
+});
+
+it("browses released Japanese sets alongside announced English sets without losing set identity", () => {
+  const sets = browseSets(catalog);
+  expect(sets.get(aura)).toMatchObject({ name: "Aura Seeker", count: 2, jp: true, released: true });
+  expect(sets.get(fists)).toMatchObject({ count: 0, jp: false, released: false });
+  expect(legacyBrowseSet(sets, "English set")?.key).toBe("en:english set");
+  expect(legacyBrowseSet(sets, "Aura Seeker")).toBeUndefined();
+});
+
+it("layers search, set, language, sort and price in the same feed", () => {
+  const base = { lang: "jp", sort: "number", cap: 0, q: "Blastoise", set: aura } as const;
+  expect(feedRows(catalog, base)).toEqual([2, 1]);
+  expect(feedRows(catalog, { ...base, cap: 3 })).toEqual([2]);
+  expect(feedRows(catalog, { ...base, unpriced: true })).toEqual([1]);
+  expect(feedRows(catalog, { ...base, lang: "en" })).toEqual([]);
+  expect(feedRows(catalog, { ...base, set: "jp:japanese promos" })).toEqual([3]);
+  expect(feedRows(catalog, { ...base, q: "Ninetales" })).toEqual([]);
+});
+
+it("reopens a copy of a view independently of saved language and filters", () => {
+  const params = validateLiveSearch({
+    set: aura,
+    lang: "jp",
+    q: "Blastoise",
+    order: "number",
+    era: "released",
+    price: "unpriced",
+    look: "any",
+    rarity: "",
+  });
+  const saved = { ...DEFAULT_LIVE_UI, rarity: "Promo", feedPrice: "u5" as const };
+  const opened = resolveBrowseUi(saved, params, aura);
+  expect(browseParams(opened)).toMatchObject({
+    lang: "jp",
+    rarity: "",
+    order: "number",
+    price: "unpriced",
+    era: "released",
+  });
+  expect(resolveBrowseUi(saved, { set: aura }, aura).lang).toBe("jp");
+  expect(setAfterSwitch(aura, "both")).toBe(aura);
+  expect(setAfterSwitch(aura, "en")).toBeUndefined();
+});
+
+it("keeps labeled upcoming cards under their own set and unpriced status", () => {
+  const preview: UpcomingRow = {
+    id: "test",
+    published: "",
+    name: "Regigigas",
+    set: "Flowing Fists",
+    lang: "EN",
+    number: "091/080",
+    image: "",
+    source: "",
+  };
+  const ui = { ...DEFAULT_LIVE_UI, feedPrice: "unpriced" as const };
+  expect(feedUpcoming([preview], catalog, ui, "Regigigas", fists)).toEqual([preview]);
+  expect(feedUpcoming([preview], catalog, { ...ui, feedPrice: "u5" }, "Regigigas", fists)).toEqual([]);
+  expect(feedUpcoming([preview], catalog, ui, "Regigigas", aura)).toEqual([]);
+});
+
+it("retains exact former set artwork without assigning it across languages or foil variants", () => {
+  const image = "https://assets.tcgdex.net/en/test/card";
+  const briefs = [{ id: "test-1", localId: "001", name: "Blastoise", image }];
+  expect([...exactSetArtwork(catalog, "en:english set", briefs)]).toEqual([[123, image + "/low.webp"]]);
+  expect(exactSetArtwork(catalog, aura, briefs).size).toBe(0);
+  expect(exactSetArtwork(catalog, "en:english set", [...briefs, ...briefs]).size).toBe(0);
+});
+
+it("rejects a Japanese catalog scan even if it was entered as English", () => {
+  const row: UpcomingRow = {
+    id: "trial",
+    published: "",
+    name: "Blastoise",
+    set: "Flowing Fists",
+    number: "083/080",
+    lang: "EN",
+    imageLang: "EN",
+    image: "https://tcgplayer-cdn.tcgplayer.com/product/234_400w.jpg",
+    source: "",
+  };
+  expect(hasMatchingPreviewImage(row, catalog)).toBe(false);
+});

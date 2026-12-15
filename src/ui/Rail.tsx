@@ -11,7 +11,17 @@ const InSide = createContext(false);
  * A screen's set of choices (collections, sets, binders): a row of chips that scrolls sideways on a
  * phone, a list in the side bar on a desktop. Its items are RailItem and RailAction.
  */
-export function Rail({ label, children }: { label: string; children: ReactNode }) {
+export function Rail({
+  label,
+  children,
+  sideBefore,
+  sideAfter,
+}: {
+  label: string;
+  children: ReactNode;
+  sideBefore?: ReactNode;
+  sideAfter?: ReactNode;
+}) {
   const slot = useContext(SideSlot);
   const head = useId();
   if (!slot)
@@ -22,12 +32,14 @@ export function Rail({ label, children }: { label: string; children: ReactNode }
     );
   return createPortal(
     <InSide value={true}>
+      {sideBefore}
       <div className="side-rail" role="group" aria-labelledby={head}>
         <h2 className="side-head" id={head}>
           {label}
         </h2>
         {children}
       </div>
+      {sideAfter}
     </InSide>,
     slot,
   );

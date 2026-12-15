@@ -6,6 +6,7 @@ import { useDocWrite } from "~/data/useDocs";
 import { useAuth } from "~/features/auth/AuthProvider";
 import {
   LOCAL_KEY,
+  hasMatchingPreviewImage,
   normalizeUpcoming,
   readLocalDrafts,
   upcomingId,
@@ -18,13 +19,18 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
   const { cards, loading, failed } = useUpcoming();
   const { mutateAsync, isPending } = useDocWrite("layouts");
   const [drafts, setDrafts] = useState(readLocalDrafts);
+  const [review, setReview] = useState<UpcomingCard | null>(null);
   const [error, setError] = useState("");
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const busy = isPending || loading || failed;
-  const published = new Set(cards.map((c) => c.id));
+  const published = new Set(cards.filter((c) => hasMatchingPreviewImage(c)).map((c) => c.id));
 
   async function publish(card: UpcomingCard) {
     if (!canWrite || busy) return false;
+    if (!card.image || card.imageLang !== card.lang) {
+      setError("Add an image of this exact printing in the selected language.");
+      return false;
+    }
     const id = upcomingId(card);
     if (published.has(id)) {
       setError("That card is already in Explore.");
@@ -47,26 +53,26 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
   function add(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const card = normalizeUpcoming(Object.fromEntries(new FormData(form)));
+    const values = new FormData(form);
+    const card = normalizeUpcoming(Object.fromEntries(values));
     if (!card) {
       setError("Enter a card and set name, and use HTTPS for source and image links.");
       return;
     }
-    void publish(card).then((ok) => {
-      if (ok) form.reset();
+    void publish({ ...card, imageLang: values.get("exact") === "on" ? card.lang : undefined }).then((ok) => {
+      if (!ok) return;
+      form.reset();
+      if (review) {
+        const left = readLocalDrafts().filter((c) => upcomingId(c) !== upcomingId(review));
+        try {
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(left));
+        } catch {
+          // The shared copy is already saved.
+        }
+        setDrafts(left);
+        setReview(null);
+      }
     });
-  }
-
-  async function publishDraft(card: UpcomingCard) {
-    if (!(await publish(card))) return;
-    // Never publish previously device-only entries until their explicit Publish button is tapped.
-    const left = readLocalDrafts().filter((c) => upcomingId(c) !== upcomingId(card));
-    try {
-      localStorage.setItem(LOCAL_KEY, JSON.stringify(left));
-    } catch {
-      /* The shared copy is already saved. */
-    }
-    setDrafts(left);
   }
 
   async function remove(id: string) {
@@ -86,36 +92,54 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
         Back to card search
       </Button>
       <p className="hint">
-        Published cards are visible to anyone in Explore and marked Unofficial. Don’t include private links.
+        Only publish with a public image of the exact printing, in the card’s language. Published cards are
+        visible to anyone in Explore.
       </p>
       {canWrite ? (
-        <form className="confirm" onSubmit={add}>
+        <form key={review ? upcomingId(review) : "new"} className="confirm" onSubmit={add}>
           <Label className="wide">
             Card name
-            <Input name="name" required maxLength={100} />
+            <Input name="name" required maxLength={100} defaultValue={review?.name} />
           </Label>
           <Label className="wide">
             Set name
-            <Input name="set" required maxLength={100} />
+            <Input name="set" required maxLength={100} defaultValue={review?.set} />
           </Label>
           <Label>
             Number (optional)
-            <Input name="number" maxLength={40} />
+            <Input name="number" maxLength={40} defaultValue={review?.number} />
           </Label>
           <Label>
             Language
-            <select name="lang" className="rounded border p-2">
+            <select name="lang" defaultValue={review?.lang ?? "EN"} className="rounded border p-2">
               <option value="EN">English</option>
               <option value="JP">Japanese</option>
             </select>
           </Label>
           <Label className="full">
             Public source link (optional)
-            <Input name="source" type="url" maxLength={2048} placeholder="https://" />
+            <Input
+              name="source"
+              type="url"
+              maxLength={2048}
+              placeholder="https://"
+              defaultValue={review?.source}
+            />
           </Label>
           <Label className="full">
-            Public image URL (optional)
-            <Input name="image" type="url" maxLength={2048} placeholder="https://" />
+            Public image URL
+            <Input
+              name="image"
+              type="url"
+              required
+              maxLength={2048}
+              placeholder="https://"
+              defaultValue={review?.image}
+            />
+          </Label>
+          <Label className="full">
+            <input name="exact" type="checkbox" required />
+            This image shows the exact printing in the selected language
           </Label>
           <div className="actions">
             <Button type="submit" disabled={busy}>
@@ -135,8 +159,8 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
             .map((d) => (
               <li key={upcomingId(d)}>
                 {d.name} · {d.set}{" "}
-                <Button variant="link" disabled={busy} onClick={() => void publishDraft(d)}>
-                  Publish draft
+                <Button variant="link" disabled={busy} onClick={() => setReview(d)}>
+                  Review draft
                 </Button>
               </li>
             ))}
@@ -146,7 +170,10 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
         <ul aria-label="Published upcoming cards" className="space-y-3">
           {cards.map((card) => (
             <li key={card.id}>
-              <strong>{card.name}</strong> <span className="hint">Unofficial</span>
+              <strong>{card.name}</strong>{" "}
+              <span className="hint">
+                {hasMatchingPreviewImage(card) ? "Unofficial" : "Hidden · exact image needed"}
+              </span>
               <div>
                 {card.set}
                 {card.number ? " · #" + card.number : ""}
