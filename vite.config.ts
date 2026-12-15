@@ -453,6 +453,34 @@ function baseArtworkMap(): Record<number, number> {
     199336: 175064, // Champions Festival - SM148 (World Championships 2018), SM Promos SM148
     542053: 250313, // Zacian V, Celebrations 16
     // Same artwork as these deck, foil, and placement variants on their original English prints.
+    // Original illustrations for verified league and championship variants.
+    180461: 170988, // Copycat, SM - Celestial Storm 127
+    209911: 208511, // Quick Ball, Sword & Shield Base Set 179
+    209912: 208511, // Quick Ball, Sword & Shield Base Set 179
+    211978: 86347, // Jolteon, Dark Explorers 37
+    230533: 92186, // Blaziken, XY - Furious Fists 14
+    232886: 85091, // Eevee, Dark Explorers 84
+    233306: 111573, // Reverse Valley, XY - BREAKpoint 110
+    233829: 117521, // Chaos Tower, XY - Fates Collide 94
+    232885: 86347, // Jolteon, Dark Explorers 37
+    240132: 85522, // Flygon, EX Dragon 15
+    251201: 89130, // Shelgon, Dragon Vault 7
+    487432: 284085, // Colress's Experiment, Lost Origin 155
+    478939: 451812, // Serena, Silver Tempest 164
+    282413: 83459, // Accelgor, Noble Victories 12
+    282263: 272402, // Roxanne, Astral Radiance 150
+    489693: 90248, // Upper Energy, Rising Rivals 102
+    539120: 124103, // Double Colorless Energy, XY - Evolutions 90
+    539119: 124103, // Double Colorless Energy, XY - Evolutions 90
+    532633: 85121, // Electivire, Diamond and Pearl 3
+    617802: 590066, // Surfer, Surging Sparks 187
+    615010: 550189, // Carmine, Twilight Masquerade 145
+    617803: 590066, // Surfer, Surging Sparks 187
+    658744: 542659, // Buddy-Buddy Poffin, Temporal Forces 144
+    638138: 542659, // Buddy-Buddy Poffin, Temporal Forces 144
+    638139: 542659, // Buddy-Buddy Poffin, Temporal Forces 144
+    710547: 654470, // Ultra Ball, Mega Evolution 131
+    233830: 117521, // Chaos Tower, XY - Fates Collide 94
     130327: 126891, // Tsareena, SM Base Set 20
     131361: 88243, // Pokenav, EX Ruby and Sapphire 88
     131362: 89709, // Switch, EX Ruby and Sapphire 92

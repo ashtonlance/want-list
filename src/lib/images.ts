@@ -37,7 +37,7 @@ export function imageCandidates(src: string): string[] {
 declare const __PATTERN_BASE_ART__: Readonly<Partial<Record<string, number>>>;
 
 // These originals have verified full-size images but no usable display-size file in the audit.
-const LARGE_BASE_ART = new Set([283953, 283960, 284018, 284051, 488105, 497541, 497544, 497545]);
+const LARGE_BASE_ART = new Set([283953, 283960, 284018, 284051, 488105, 497541, 497544, 497545, 654470]);
 
 /** Original art for known alternate printings; callers label it as a substitute. */
 export function baseArtwork(src: string): string | undefined {

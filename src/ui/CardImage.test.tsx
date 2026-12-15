@@ -391,6 +391,32 @@ it.each([
   [657455, 654403],
   [664005, 662244],
   [664006, 662159],
+  [180461, 170988],
+  [209911, 208511],
+  [209912, 208511],
+  [211978, 86347],
+  [230533, 92186],
+  [232886, 85091],
+  [233306, 111573],
+  [233829, 117521],
+  [232885, 86347],
+  [240132, 85522],
+  [251201, 89130],
+  [487432, 284085],
+  [478939, 451812],
+  [282413, 83459],
+  [282263, 272402],
+  [489693, 90248],
+  [539120, 124103],
+  [539119, 124103],
+  [532633, 85121],
+  [617802, 590066],
+  [615010, 550189],
+  [617803, 590066],
+  [658744, 542659],
+  [638138, 542659],
+  [638139, 542659],
+  [233830, 117521],
 ])("labels verified base art for public product %i after all exact URLs fail", (product, base) => {
   const view = render(<CardImage name="Parallel card" src={tcgImage(product)} alt="card" />);
   expect(view.queryByText("Base art")).toBeNull();
@@ -443,6 +469,7 @@ it.each([
   [637566, 488105],
   [637574, 488105],
   [637589, 284051],
+  [710547, 654470],
 ])("uses labeled full-size base artwork for %i", (pid, basePid) => {
   const view = render(<CardImage name="Worlds card" src={tcgImage(pid)} alt="card" />);
   for (let i = 0; i < 5; i++) fireEvent.error(view.getByAltText("card"));
