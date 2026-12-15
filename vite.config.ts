@@ -137,6 +137,10 @@ function baseArtworkMap(): Record<number, number> {
     630284: 588800, // Japanese Potion SVM 130/175, same Ayaka Yoshida art in SVD 115/139
     630157: 567350, // Japanese Vileplume SVM 003/175, same Sekio art in SV4a 003/190
     692383: 566918, // Japanese Rika 128/SV-P, same GIDORA art in SV3a 060/062 without Gym stamp
+    477605: 84424, // Worlds 2006 Hiroki Yano Copycat, original Team Rocket Returns 83/109 art
+    479771: 84425, // Worlds 2008 Dylan Lefavour Copycat, original Dragon Frontiers 73/101 art
+    479965: 90013, // Worlds 2009 Tsubasa Nakamura Toxicroak G, original DP41 Promo (not Platinum 40)
+    480013: 83991, // Worlds 2010 Yuka Furusawa Broken Time-Space, original Platinum 104/127 art
   });
   return result;
 }
