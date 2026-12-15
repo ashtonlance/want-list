@@ -60,7 +60,7 @@ export const DEFAULT_LIVE_UI: LiveUi = {
 const values = <T>(options: readonly { value: T }[]): T[] => options.map((o) => o.value);
 
 export const liveUi = createSettingsStore<LiveUi>("wl-live-ui", DEFAULT_LIVE_UI, {
-  feedSort: ["new", "old", "rare", "high", "low", "name"],
+  feedSort: ["new", "old", "rare", "high", "low", "name", "number"],
   sort: ["num", "high", "low"],
   lang: ["en", "jp", "both"],
   cap: values(CAP_OPTIONS),

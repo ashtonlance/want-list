@@ -52,8 +52,7 @@ export function transitionTypes(info: {
     if (sectionOf(from.pathname) === sectionOf(to.pathname)) types.push("within");
     return types;
   }
-  // The desktop details pane slides away by itself (app/overlayNav.ts), and the grid it narrowed has to
-  // regroup its rows as it widens, which a transition would hold back until it ended.
+  // The desktop details pane has its own close animation.
   if (hasOverlay(from) && !hasOverlay(to)) return docked(from) ? false : ["sheet-close"];
   return false;
 }

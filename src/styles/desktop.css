@@ -50,7 +50,7 @@
     border-bottom: 0.5px solid transparent;
     transition: border-color 0.2s;
   }
-  /* The root spans the space between the sidebar and any open detail pane.
+  /* The root spans the space beside the sidebar.
      Extend the glass to both edges while the controls stay on the grid. */
   @supports (width: 1cqw) {
     #root {

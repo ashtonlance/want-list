@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import type { Catalog } from "~/features/catalog/catalog";
+import { browseSetKey, type Catalog } from "~/features/catalog/catalog";
+import type { UpcomingRow } from "~/features/upcoming/model";
 import type { FeedLang } from "~/features/catalog/feed";
 import { RailItem } from "~/ui/Rail";
 import { useInSideBar } from "~/ui/sideSlot";
@@ -10,6 +11,8 @@ interface Props {
   /** The feed's rows, to count the cards each upcoming set has so far. */
   rows: readonly number[];
   lang: FeedLang;
+  previews?: readonly UpcomingRow[];
+  set?: string;
 }
 
 const upcoming = (cat: Catalog, lang: FeedLang) => {
@@ -65,7 +68,9 @@ export function SoonChip({
 }
 
 /** The sets that aren't out yet, above their cards while the feed shows only those. */
-export function ComingSoon({ cat, rows, lang }: Props) {
+const NO_PREVIEWS: readonly UpcomingRow[] = [];
+
+export function ComingSoon({ cat, rows, lang, previews = NO_PREVIEWS, set = "" }: Props) {
   const sets = useMemo(() => {
     const now = today();
     const counts = new Map<string, number>();
@@ -77,11 +82,19 @@ export function ComingSoon({ cat, rows, lang }: Props) {
         counts.set(k, (counts.get(k) ?? 0) + 1);
       }
     }
-    return upcoming(cat, lang).map((s) => ({
-      ...s,
-      cards: counts.get(`${s.jp ? 1 : 0}|${s.name.toLowerCase()}`) ?? 0,
-    }));
-  }, [cat, rows, lang]);
+    const early = new Map<string, number>();
+    for (const row of previews) {
+      const key = browseSetKey(row.set, row.lang === "JP");
+      early.set(key, (early.get(key) ?? 0) + 1);
+    }
+    return upcoming(cat, lang)
+      .filter((s) => !set || browseSetKey(s.name, s.jp) === set)
+      .map((s) => ({
+        ...s,
+        previews: early.get(browseSetKey(s.name, s.jp)) ?? 0,
+        cards: counts.get(`${s.jp ? 1 : 0}|${s.name.toLowerCase()}`) ?? 0,
+      }));
+  }, [cat, rows, lang, previews, set]);
 
   return (
     <div className="panel soon">
@@ -94,7 +107,11 @@ export function ComingSoon({ cat, rows, lang }: Props) {
               {lang === "both" || s.jp ? <span className="soon-tag">{s.jp ? "JP" : "EN"}</span> : null}
               <small>
                 Out {when(s.date)} ·{" "}
-                {s.cards ? plural(s.cards, "card") + " listed so far" : "card list not out yet"}
+                {s.cards
+                  ? plural(s.cards, "card") + " listed so far"
+                  : s.previews
+                    ? plural(s.previews, "unofficial preview")
+                    : "card list not out yet"}
               </small>
             </li>
           ))}
@@ -103,8 +120,8 @@ export function ComingSoon({ cat, rows, lang }: Props) {
         <p className="hint">No announced sets in this language right now.</p>
       )}
       <p className="hint">
-        Cards show up below as TCGplayer lists them, usually in the weeks before release. Names and rarities
-        can still change until then.
+        Official listings and labeled unofficial previews appear below. Preview details can change before
+        release.
       </p>
     </div>
   );

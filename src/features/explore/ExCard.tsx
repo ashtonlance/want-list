@@ -11,6 +11,7 @@ interface ExCardProps {
   sr: string;
   label: string;
   img: string | null | undefined;
+  alternateImg?: string;
   name: string;
   meta: string;
   /** The price, or "No price yet", and what follows it on the bottom line. */
@@ -35,6 +36,7 @@ export function ExCard({
   sr,
   label,
   img,
+  alternateImg,
   name,
   meta,
   line,
@@ -49,7 +51,12 @@ export function ExCard({
     <article className={"ex-card" + (className ? " " + className : "")} data-sr={sr}>
       <button className="card-open" type="button" aria-label={label} onClick={onOpen} />
       <div className="tile-img">
-        <CardImage src={img} name={name} referrerPolicy={privateImageRequest ? "no-referrer" : undefined} />
+        <CardImage
+          src={img}
+          alternateSrc={alternateImg}
+          name={name}
+          referrerPolicy={privateImageRequest ? "no-referrer" : undefined}
+        />
         {badge ? <span className="tile-badge">{badge}</span> : null}
         {onPhoto ? (
           <button

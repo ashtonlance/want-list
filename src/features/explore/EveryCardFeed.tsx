@@ -1,5 +1,6 @@
+import type { ReactNode } from "react";
 import { Empty } from "~/components/ui/empty";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { useOverlayNav } from "~/app/overlayNav";
 import { useAuth } from "~/features/auth/AuthProvider";
 import { useCards } from "~/features/cards/api";
@@ -8,8 +9,6 @@ import type { Card } from "~/features/cards/types";
 import { isGot } from "~/features/cards/pricing";
 import type { Catalog } from "~/features/catalog/catalog";
 import { combineFeed, type ExploreRow, type UpcomingRow } from "~/features/upcoming/model";
-import { CardImage } from "~/ui/CardImage";
-import { Sheet, SheetHead } from "~/ui/Sheet";
 import type { FeedLang, FeedSort } from "~/features/catalog/feed";
 import { formatDate, formatMoney } from "~/lib/format";
 import { usePhotoFeed } from "~/ui/Lightbox";
@@ -35,6 +34,8 @@ interface FeedProps {
   filtered?: boolean;
   upcoming?: readonly UpcomingRow[];
   sort?: FeedSort;
+  emptyAction?: ReactNode;
+  alternateImages?: ReadonlyMap<number, string>;
   artistMarks?: ReadonlyMap<number, Card>;
 }
 
@@ -54,12 +55,13 @@ export function EveryCardFeed({
   filtered = false,
   upcoming = NO_PREVIEWS,
   sort = "new",
+  emptyAction,
+  alternateImages,
 }: FeedProps) {
   useScrollRestoration(scrollKey, true);
   // New filters or sort: the feed fades in afresh.
   const grid = useRef<HTMLDivElement>(null);
   const feedRows = useMemo(() => combineFeed(cat, rows, upcoming, sort), [cat, rows, upcoming, sort]);
-  const [selected, setSelected] = useState<UpcomingRow | null>(null);
   useEnterAnimation(grid, feedRows);
 
   const { cards } = useCards();
@@ -103,8 +105,10 @@ export function EveryCardFeed({
             meta={i.set + (i.number ? " · #" + i.number : "")}
             privateImageRequest
             badge="Unofficial"
-            line={<span className="ex-meta">{i.artworkPrint ? "Japanese artwork" : "Upcoming · No price"}</span>}
-            onOpen={() => setSelected(i)}
+            line={
+              <span className="ex-meta">{i.artworkPrint ? "Japanese artwork" : "Upcoming · No price"}</span>
+            }
+            onOpen={() => open({ live: i.id }, i.id)}
           />
         );
       const row = cat.cards[i];
@@ -118,6 +122,7 @@ export function EveryCardFeed({
           sr={d.id}
           label={`${d.name}, ${d.set}${mark ? `, ${mark}` : ""}${d.market ? `, ${formatMoney(d.market)}` : ""}`}
           img={d.img}
+          alternateImg={alternateImages?.get(row.pid)}
           name={d.name}
           meta={`${d.set} · #${d.number}`}
           badge={d.jp && lang !== "jp" ? "JP" : undefined}
@@ -146,7 +151,7 @@ export function EveryCardFeed({
         />
       );
     },
-    [cat, onList, artistMarks, lang, open, photoOf, canWrite, addTo, fromLive],
+    [cat, onList, artistMarks, lang, open, photoOf, canWrite, addTo, fromLive, alternateImages],
   );
 
   return (
@@ -164,35 +169,9 @@ export function EveryCardFeed({
           {q
             ? `No ${lang === "en" ? "English " : lang === "jp" ? "Japanese " : ""}cards match “${q}”.${filtered ? ` Try clearing filters${lang === "both" ? "" : " or another language"} under Filter and sort.` : lang === "both" ? "" : " Try another language under Filter and sort."}`
             : "No cards match these filters."}
+          {emptyAction ? <div className="mt-3">{emptyAction}</div> : null}
         </Empty>
       )}
-      {selected ? (
-        <Sheet label="Unofficial card" onClose={() => setSelected(null)}>
-          <SheetHead title={selected.name} />
-          <p>
-            {selected.set}
-            {selected.number ? " · #" + selected.number : ""}
-          </p>
-          <p className="hint">Unofficial preview. Details may change before release.</p>
-          {selected.artworkPrint ? (
-            <p className="hint">
-              Pictured: Japanese {selected.artworkPrint.set} #{selected.artworkPrint.number}. The English printing is not shown.
-            </p>
-          ) : null}
-          {selected.image ? (
-            <div className="pd-img">
-              <CardImage src={selected.image} name={selected.name} referrerPolicy="no-referrer" />
-            </div>
-          ) : null}
-          {selected.source ? (
-            <p>
-              <a href={selected.source} target="_blank" rel="noopener noreferrer">
-                View source
-              </a>
-            </p>
-          ) : null}
-        </Sheet>
-      ) : null}
       {total ? <p className="hint lv-foot">That&apos;s all {total.toLocaleString()} cards.</p> : null}
       <p className="hint">
         {artistMarks

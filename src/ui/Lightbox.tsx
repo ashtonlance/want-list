@@ -35,6 +35,7 @@ export interface LightboxItem {
   /** Tells apart two cards that share a picture, like two printings. */
   id?: string;
   src: string;
+  referrerPolicy?: "no-referrer";
   name: string;
   /** The line under the name: set, number, price. */
   caption: string;
@@ -520,6 +521,7 @@ function Photo({ item, ref, className }: PhotoProps) {
     <img
       key={src}
       src={src}
+      referrerPolicy={item.referrerPolicy}
       alt=""
       decoding="async"
       draggable={false}

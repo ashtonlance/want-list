@@ -48,7 +48,6 @@ it("labels base artwork when a White Flare Master Ball photo has no working size
   expect(view.getByText("Base art").getAttribute("title")).toBe("Exact version not shown");
 });
 
-
 it.each([
   [676876, 675841],
   [676905, 675878],
@@ -75,4 +74,14 @@ it.each([
   for (let i = 0; i < 5; i++) fireEvent.error(view.getByAltText("card"));
   expect(view.getByAltText("card").getAttribute("src")).toBe(tcgImage(base));
   expect(view.getByText("Base art").getAttribute("title")).toBe("Exact version not shown");
+});
+
+it("tries exact alternate-provider art before showing a labeled base printing", () => {
+  const alternate = "https://assets.tcgdex.net/en/sv/test/001/low.webp";
+  const view = render(
+    <CardImage name="Vullaby" src={tcgImage(642681)} alternateSrc={alternate} alt="card" />,
+  );
+  for (let i = 0; i < 5; i++) fireEvent.error(view.getByAltText("card"));
+  expect(view.getByAltText("card").getAttribute("src")).toBe(alternate);
+  expect(view.queryByText("Base art")).toBeNull();
 });

@@ -10,7 +10,7 @@ import { useCards } from "~/features/cards/api";
 import { findOnList, useAddCards, type WantOrGot } from "~/features/cards/create";
 import { isGot } from "~/features/cards/pricing";
 import { formatDate, formatMoney } from "~/lib/format";
-import { HeroImage } from "~/ui/CardImage";
+import { CardImage, HeroImage } from "~/ui/CardImage";
 import { useLightbox } from "~/ui/Lightbox";
 import { LoadError } from "~/ui/LoadError";
 import { Sheet, SheetHead } from "~/ui/Sheet";
@@ -21,9 +21,74 @@ import { ShopLinks } from "./ShopLinks";
 import { useQuickAddTo } from "./quickAdd";
 import type { LiveCard } from "./tcgdex";
 import { useCollections } from "~/features/cards/useCollections";
+import { UPCOMING_PREFIX } from "~/features/upcoming/model";
+import { useUpcoming } from "~/features/upcoming/useUpcoming";
 
 /** A card from Explore's live data or the daily catalog: picture, today's price, and adding it. */
 export function LiveSheet({ id, onClose }: { id: string; onClose: () => void }) {
+  return id.startsWith(UPCOMING_PREFIX) ? (
+    <UpcomingDetailSheet id={id} onClose={onClose} />
+  ) : (
+    <CatalogDetailSheet id={id} onClose={onClose} />
+  );
+}
+
+function UpcomingDetailSheet({ id, onClose }: { id: string; onClose: () => void }) {
+  const { feed, loading } = useUpcoming();
+  const card = feed.find((c) => c.id === id);
+  const showPhoto = useLightbox();
+  return (
+    <Sheet label="Card details" onClose={onClose} contentKey={id} dock>
+      <SheetHead title="Card" />
+      {card ? (
+        <>
+          <div className="detail-hero">
+            <button
+              className="detail-img"
+              type="button"
+              aria-label={`Show ${card.name} full screen`}
+              onClick={() =>
+                showPhoto({
+                  ...exploreLightbox({ ...card, market: null }, card.image, "Unofficial"),
+                  referrerPolicy: "no-referrer",
+                })
+              }
+            >
+              <CardImage
+                src={card.image}
+                name={card.name}
+                alt={`${card.name} card`}
+                referrerPolicy="no-referrer"
+              />
+            </button>
+            <div className="detail-info">
+              <div className="name">{card.name}</div>
+              <div className="meta">
+                <span>{card.set}</span>
+                {card.number ? <span className="num">#{card.number}</span> : null}
+                <span>{card.lang === "JP" ? "Japanese" : "English"}</span>
+              </div>
+              <div className="none">Unofficial preview · No TCGplayer price yet</div>
+            </div>
+          </div>
+          {card.source ? (
+            <p className="detail-note">
+              <a href={card.source} target="_blank" rel="noopener noreferrer">
+                View source
+              </a>
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <p className="hint">
+          {loading ? "Loading card…" : "No verified image of this printing is available."}
+        </p>
+      )}
+    </Sheet>
+  );
+}
+
+function CatalogDetailSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const { card, failed, missing, retry } = useLiveCard(id);
   useCloseWhen(missing, onClose);
   return (

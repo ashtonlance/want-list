@@ -8,6 +8,8 @@ interface CardImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, "src"
   /** Shown in place of the picture when there isn't one or it fails to load. */
   name: string;
   alt?: string;
+  /** Another provider’s image of the same identified card, not base or placeholder artwork. */
+  alternateSrc?: string;
 }
 
 /** Track failures per printing. A recycled pocket must start fresh when its card changes. */
@@ -22,14 +24,18 @@ function Picture({
   alt = "",
   className,
   preferred = src,
+  alternateSrc,
   ...rest
 }: CardImageProps & { src: string; preferred?: string }) {
   const [failed, setFailed] = useState<readonly string[]>([]);
   // Some thumbnails fail even though the full-size image for the same printing is available.
   const artwork = baseArtwork(src);
-  const shown = [preferred, ...imageCandidates(src), artwork].find(
-    (candidate) => candidate && !failed.includes(candidate),
-  );
+  const shown = [
+    preferred,
+    ...imageCandidates(src),
+    ...(alternateSrc ? imageCandidates(alternateSrc) : []),
+    artwork,
+  ].find((candidate) => candidate && !failed.includes(candidate));
   useEffect(() => {
     if (shown) return;
     const retry = () => setFailed([]);

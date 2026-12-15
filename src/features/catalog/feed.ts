@@ -1,5 +1,5 @@
 import { numberSortKey, today } from "~/lib/format";
-import { realPrice, type Catalog } from "./catalog";
+import { browseSetKey, realPrice, type Catalog } from "./catalog";
 import { inEra, type Era } from "./era";
 import { textMatcher } from "~/lib/textSearch";
 import { LOOK_OPTIONS, lookCards, rarityTiers, type Look } from "./looks";
@@ -7,13 +7,14 @@ import { sameName } from "./names";
 import { hayOf, nameStartsWith } from "./search";
 
 export type FeedLang = "en" | "jp" | "both";
-export type FeedSort = "new" | "old" | "rare" | "high" | "low" | "name";
+export type FeedSort = "new" | "old" | "rare" | "high" | "low" | "name" | "number";
 
 /** The feed's price filter: under a cap, or at or over a floor. */
-export type FeedPrice = "any" | "u5" | "u25" | "u100" | "o25" | "o100" | "o500";
+export type FeedPrice = "any" | "unpriced" | "u5" | "u25" | "u100" | "o25" | "o100" | "o500";
 
 export const FEED_PRICE_OPTIONS: readonly { value: FeedPrice; label: string }[] = [
   { value: "any", label: "Any price" },
+  { value: "unpriced", label: "No price yet" },
   { value: "u5", label: "Under $5" },
   { value: "u25", label: "Under $25" },
   { value: "u100", label: "Under $100" },
@@ -35,12 +36,15 @@ export interface FeedOptions {
   cap: number;
   /** Only cards priced at or over this, or 0 for any price. */
   floor?: number;
+  unpriced?: boolean;
   /** A rarity name, or "" for any. */
   rarity?: string;
   look?: Look;
   era?: Era;
   /** Only cards whose name, set and number hold every word of this search. */
   q?: string;
+  /** Stable language + set name key, independent of the daily catalog order. */
+  set?: string;
 }
 
 /**
@@ -138,12 +142,14 @@ export function feedRows(cat: Catalog, options: FeedOptions): readonly number[] 
     options.sort,
     options.cap,
     options.floor ?? 0,
+    options.unpriced ?? false,
     options.rarity ?? "",
     options.look ?? "any",
     options.era ?? "any",
     options.q ?? "",
+    options.set ?? "",
     // "Not out yet" depends on the day, so a list kept from yesterday isn't reused.
-    options.era === "soon" ? today() : "",
+    options.era === "soon" || options.era === "released" ? today() : "",
   ]);
   let feeds = feedCache.get(cat);
   if (!feeds) feedCache.set(cat, (feeds = new Map<string, readonly number[]>()));
@@ -162,13 +168,25 @@ export function feedRows(cat: Catalog, options: FeedOptions): readonly number[] 
 
 function computeFeed(
   cat: Catalog,
-  { lang, sort, cap, floor = 0, rarity = "", look = "any", era = "any", q = "" }: FeedOptions,
+  {
+    lang,
+    sort,
+    cap,
+    floor = 0,
+    unpriced = false,
+    rarity = "",
+    look = "any",
+    era = "any",
+    q = "",
+    set = "",
+  }: FeedOptions,
 ): number[] {
   const want = lang === "en" ? false : lang === "jp" ? true : null;
   const cs = cat.cards;
   const dates = sanitizedDates(cat);
   const rarityIdx = rarity ? cat.rarities.findIndex((r) => sameName(r, rarity)) : -1;
   const setInEra = cat.sets.map((s, i) => inEra(era === "soon" ? s.date : (dates[i] ?? ""), era));
+  const setMatches = set ? cat.sets.map((s) => browseSetKey(s.name, s.jp) === set) : null;
   const looks = lookCards(cat, look);
   const match = textMatcher(q);
   const hay = match ? hayOf(cat) : null;
@@ -177,11 +195,13 @@ function computeFeed(
     const jp = cat.sets[c.set]?.jp ?? false;
     if (
       (want === null || jp === want) &&
+      (!unpriced || realPrice(c.market) === 0) &&
       (!cap || (realPrice(c.market) && c.market <= cap)) &&
       (!floor || realPrice(c.market) >= floor) &&
       (!rarity || c.rarity === rarityIdx) &&
       (!looks || looks.has(c)) &&
       setInEra[c.set] &&
+      (!setMatches || setMatches[c.set]) &&
       (!match || match(hay?.[i] ?? ""))
     )
       idx.push(i);
@@ -189,6 +209,10 @@ function computeFeed(
   const price = (i: number) => realPrice(cs[i]?.market ?? 0);
   if (sort === "high") return idx.sort((a, b) => price(b) - price(a));
   if (sort === "low") return idx.sort((a, b) => (price(a) || Infinity) - (price(b) || Infinity));
+  if (sort === "number") {
+    const nums = new Map(idx.map((i) => [i, numberSortKey(cs[i]?.number ?? "")]));
+    return idx.sort((a, b) => (nums.get(a) ?? 0) - (nums.get(b) ?? 0));
+  }
   if (sort === "name") {
     const rank = nameRanks(cat);
     return idx.sort((a, b) => (rank[a] ?? 0) - (rank[b] ?? 0) || price(b) - price(a));

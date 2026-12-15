@@ -132,3 +132,14 @@
   font-weight: 600;
   color: var(--muted);
 }
+
+/* Keep the existing controls within reach on browse, including language on a phone. */
+@media (max-width: 1023px) {
+  .ex-tools:has([aria-label="Card language"]) {
+    position: sticky;
+    top: var(--topbar-h);
+    z-index: 20;
+    padding-block: 8px;
+    background: var(--bg);
+  }
+}

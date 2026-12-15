@@ -108,6 +108,9 @@ export function useCatalog(enabled = true) {
   return useQuery({ ...catalogQuery, enabled });
 }
 
+export const browseSetKey = (name: string, jp: boolean) =>
+  `${jp ? "jp" : "en"}:${name.normalize("NFKC").trim().toLowerCase()}`;
+
 export const setOf = (cat: Catalog, c: CatalogCard): CatalogSet =>
   cat.sets[c.set] ?? { name: "", jp: false, date: "" };
 export const rarityOf = (cat: Catalog, c: CatalogCard): string => cat.rarities[c.rarity] ?? "";
