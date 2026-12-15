@@ -127,6 +127,7 @@ function baseArtworkMap(): Record<number, number> {
     198364: 198360, // Champions Festival SM231, 2019
     96484: 96390, // Champions Festival XY27, 2014
     199321: 199330, // Champions Festival XY176, 2016
+    607999: 475428, // SVE Basic Lightning Energy 004, without the Pikachu #7 deck stamp
   });
   return result;
 }
