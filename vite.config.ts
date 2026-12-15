@@ -122,6 +122,11 @@ function baseArtworkMap(): Record<number, number> {
     485083: 263857, // Choice Belt, Brilliant Stars 135/172
     637454: 263859, // Collapsed Stadium, Brilliant Stars 137/172
     637532: 272388, // Canceling Cologne, Astral Radiance 136/189
+    // Same promo number and year, without the placement stamp.
+    179435: 179429, // Champions Festival SM78, 2017
+    198364: 198360, // Champions Festival SM231, 2019
+    96484: 96390, // Champions Festival XY27, 2014
+    199321: 199330, // Champions Festival XY176, 2016
   });
   return result;
 }
