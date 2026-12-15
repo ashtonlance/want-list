@@ -128,6 +128,8 @@ function baseArtworkMap(): Record<number, number> {
     96484: 96390, // Champions Festival XY27, 2014
     199321: 199330, // Champions Festival XY176, 2016
     607999: 475428, // SVE Basic Lightning Energy 004, without the Pikachu #7 deck stamp
+    152839: 126938, // Makuhita, same illustration and attacks as Sun & Moon 67/149
+    98170: 84881, // Doublade, same illustration and attack as XY 84/146
   });
   return result;
 }
