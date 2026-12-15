@@ -16,6 +16,7 @@ export interface UpcomingCard {
 export interface UpcomingRow extends UpcomingCard {
   id: string;
   published: string;
+  artworkPrint?: { set: string; lang: "JP"; number: string };
 }
 
 function publicLink(raw: string): string | null {
