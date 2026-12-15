@@ -1,7 +1,12 @@
 import { expect, it } from "vitest";
 import { browseSetKey, parseCatalog } from "~/features/catalog/catalog";
 import { feedRows } from "~/features/catalog/feed";
-import { feedUpcoming, hasMatchingPreviewImage, type UpcomingRow } from "~/features/upcoming/model";
+import {
+  combineFeed,
+  feedUpcoming,
+  hasMatchingPreviewImage,
+  type UpcomingRow,
+} from "~/features/upcoming/model";
 import { browseSets, legacyBrowseSet } from "./browseSets";
 import { browseParams, resolveBrowseUi, setAfterSwitch } from "./browseState";
 import { exactSetArtwork } from "./setArtwork";
@@ -36,7 +41,8 @@ it("browses released Japanese sets alongside announced English sets without losi
 
 it("layers search, set, language, sort and price in the same feed", () => {
   const base = { lang: "jp", sort: "number", cap: 0, q: "Blastoise", set: aura } as const;
-  expect(feedRows(catalog, base)).toEqual([2, 1]);
+  expect(feedRows(catalog, base)).toEqual([1, 2]);
+  expect(feedRows(catalog, { ...base, sort: "number-asc" })).toEqual([2, 1]);
   expect(feedRows(catalog, { ...base, cap: 3 })).toEqual([2]);
   expect(feedRows(catalog, { ...base, unpriced: true })).toEqual([1]);
   expect(feedRows(catalog, { ...base, lang: "en" })).toEqual([]);
@@ -64,7 +70,10 @@ it("reopens a copy of a view independently of saved language and filters", () =>
     price: "unpriced",
     era: "released",
   });
-  expect(resolveBrowseUi(saved, { set: aura }, aura).lang).toBe("jp");
+  expect(resolveBrowseUi(saved, { set: aura }, aura)).toMatchObject({ lang: "jp", feedSort: "number" });
+  expect(resolveBrowseUi(saved, validateLiveSearch({ set: aura, order: "number-asc" }), aura).feedSort).toBe(
+    "number-asc",
+  );
   expect(setAfterSwitch(aura, "both")).toBe(aura);
   expect(setAfterSwitch(aura, "en")).toBeUndefined();
 });
@@ -133,4 +142,19 @@ it("interleaves real English and Japanese releases and sends placeholder dates t
     ["EX Trainer Kit", ""],
     ["Japanese promos", ""],
   ]);
+});
+
+it("uses the same collector-number order for official cards and eligible previews", () => {
+  const preview: UpcomingRow = {
+    id: "preview",
+    published: "",
+    name: "Sample",
+    set: "Aura Seeker",
+    number: "070/078",
+    lang: "JP",
+    image: "",
+    source: "",
+  };
+  expect(combineFeed(catalog, [1, 2], [preview], "number")).toEqual([1, preview, 2]);
+  expect(combineFeed(catalog, [2, 1], [preview], "number-asc")).toEqual([2, preview, 1]);
 });

@@ -55,7 +55,8 @@ type FeedKey = "feedSort" | "look" | "feedPrice" | "era" | "rarity";
 const FEED_SORTS: readonly { value: FeedSort; label: string }[] = [
   { value: "new", label: "Newest first" },
   { value: "old", label: "Oldest first" },
-  { value: "number", label: "Card number" },
+  { value: "number", label: "Card number: high to low" },
+  { value: "number-asc", label: "Card number: low to high" },
   { value: "rare", label: "Rarest first" },
   { value: "high", label: "Price: high to low" },
   { value: "low", label: "Price: low to high" },

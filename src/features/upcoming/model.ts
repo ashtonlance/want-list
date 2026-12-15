@@ -160,10 +160,11 @@ export function combineFeed(
 ): readonly ExploreRow[] {
   if (!upcoming.length) return official;
   if (sort === "new") return [...upcoming, ...official];
-  if (sort === "number") {
+  if (sort === "number" || sort === "number-asc") {
     const number = (row: ExploreRow) =>
       numberSortKey(typeof row === "number" ? (cat.cards[row]?.number ?? "") : row.number);
-    return [...official, ...upcoming].sort((a, b) => number(a) - number(b));
+    const direction = sort === "number" ? -1 : 1;
+    return [...official, ...upcoming].sort((a, b) => direction * (number(a) - number(b)));
   }
   if (sort !== "name") return [...official, ...upcoming];
   // Official rows are already sorted. Merge the short unofficial list rather than resorting the catalog.
