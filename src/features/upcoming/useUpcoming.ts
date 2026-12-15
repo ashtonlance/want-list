@@ -1,18 +1,7 @@
 import { useMemo } from "react";
 import { useDocsQuery } from "~/data/useDocs";
-import { parseUpcoming, upcomingId, type UpcomingRow } from "./model";
-import flowingFists from "./flowing-fists.json";
-
-const publishedPreviews = flowingFists.map((entry): UpcomingRow => {
-  const card = {
-    ...entry,
-    set: "Flowing Fists",
-    lang: "EN" as const,
-    image: "",
-    source: entry.source ?? "https://pixel-binder.com/en/blog/pokemon-tcg-flowing-fists-leaks/",
-  };
-  return { ...card, id: upcomingId(card), published: "2026-12-14" };
-});
+import { parseUpcoming } from "./model";
+import { publishedPreviews } from "./previews";
 
 // Layout metadata is already a public-read, editor-write feed with live invalidation.
 // The reserved "meta:" namespace keeps records out of binder and recommendation lists.

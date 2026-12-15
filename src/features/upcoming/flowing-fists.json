@@ -1,31 +1,45 @@
 [
   {
     "name": "Ninetales",
-    "number": "082/080"
+    "number": "082/080",
+    "jpImagePid": 735469,
+    "jpNumber": "080/078"
   },
   {
     "name": "Blastoise",
-    "number": "083/080"
+    "number": "083/080",
+    "jpImagePid": 735351,
+    "jpNumber": "081/078"
   },
   {
     "name": "Hawlucha",
-    "number": "087/080"
+    "number": "087/080",
+    "jpImagePid": 735352,
+    "jpNumber": "086/078"
   },
   {
     "name": "Mega Lucario Z ex",
-    "number": "092/080"
+    "number": "092/080",
+    "jpImagePid": 735482,
+    "jpNumber": "096/078"
   },
   {
     "name": "Mega Lucario Z ex",
-    "number": "111/080"
+    "number": "111/080",
+    "jpImagePid": 735353,
+    "jpNumber": "110/078"
   },
   {
     "name": "Mega Garchomp Z ex",
-    "number": "112/080"
+    "number": "112/080",
+    "jpImagePid": 735496,
+    "jpNumber": "111/078"
   },
   {
     "name": "Regigigas",
     "number": "091/080",
-    "source": "https://pullaxy.com/en/blog/flowing-fists-leak"
+    "source": "https://pullaxy.com/en/blog/flowing-fists-leak",
+    "jpImagePid": 735476,
+    "jpNumber": "090/078"
   }
 ]

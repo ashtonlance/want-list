@@ -97,13 +97,13 @@ export function EveryCardFeed({
           <ExCard
             key={i.id}
             sr={i.id}
-            label={`${i.name}, ${i.set}, Unofficial`}
+            label={`${i.name}, ${i.set}, Unofficial${i.artworkPrint ? ", Japanese artwork" : ""}`}
             img={i.image || null}
             name={i.name}
             meta={i.set + (i.number ? " · #" + i.number : "")}
             privateImageRequest
             badge="Unofficial"
-            line={<span className="ex-meta">Upcoming · No price</span>}
+            line={<span className="ex-meta">{i.artworkPrint ? "Japanese artwork" : "Upcoming · No price"}</span>}
             onOpen={() => setSelected(i)}
           />
         );
@@ -174,6 +174,11 @@ export function EveryCardFeed({
             {selected.number ? " · #" + selected.number : ""}
           </p>
           <p className="hint">Unofficial preview. Details may change before release.</p>
+          {selected.artworkPrint ? (
+            <p className="hint">
+              Pictured: Japanese {selected.artworkPrint.set} #{selected.artworkPrint.number}. The English printing is not shown.
+            </p>
+          ) : null}
           {selected.image ? (
             <div className="pd-img">
               <CardImage src={selected.image} name={selected.name} referrerPolicy="no-referrer" />
