@@ -141,6 +141,8 @@ function baseArtworkMap(): Record<number, number> {
     479771: 84425, // Worlds 2008 Dylan Lefavour Copycat, original Dragon Frontiers 73/101 art
     479965: 90013, // Worlds 2009 Tsubasa Nakamura Toxicroak G, original DP41 Promo (not Platinum 40)
     480013: 83991, // Worlds 2010 Yuka Furusawa Broken Time-Space, original Platinum 104/127 art
+    480704: 86436, // Worlds 2013 Jason Klaczynski Keldeo EX, original Boundaries Crossed 49/149 art
+    480930: 87658, // Worlds 2014 Andrew Estrada Muscle Band, original XY 121/146 art
   });
   return result;
 }
