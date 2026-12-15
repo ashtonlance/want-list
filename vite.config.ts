@@ -86,7 +86,11 @@ function spaFallback(): Plugin {
 /** Only finish variants with one base printing of the same name, set and number. */
 function patternArtwork(): Record<number, number> {
   type ArtRow = [number, string, number, string];
-  const { cards } = JSON.parse(readFileSync(resolve(root, "catalog.json"), "utf8")) as { cards: ArtRow[] };
+  type ArtSet = [name: string, language: number];
+  const { cards, sets } = JSON.parse(readFileSync(resolve(root, "catalog.json"), "utf8")) as {
+    cards: ArtRow[];
+    sets: ArtSet[];
+  };
   const exact = new Map<string, number[]>();
   for (const [pid, name, set, number] of cards) {
     const key = JSON.stringify([set, number, name]);
@@ -96,23 +100,24 @@ function patternArtwork(): Record<number, number> {
   }
   const result: Record<number, number> = {};
   for (const [pid, name, set, number] of cards) {
-    const base = name.replace(/ \((?:master ball|pok[eé] ball)(?: pattern)?\)$/i, "");
-    if (base === name) continue;
+    const [setName, language] = sets[set];
+    const isAscendedHeroes = setName === "Ascended Heroes" && language === 0;
+    const ballPattern = / \((?:master ball|pok[eé] ball)(?: pattern)?\)$/i;
+    const ascendedPattern = / \((?:pok[eé] ball|friend ball|quick ball|dusk ball|love ball|team rocket|energy symbol pattern)\)$/i;
+    const withoutFinish = name.replace(isAscendedHeroes ? ascendedPattern : ballPattern, "");
+    if (withoutFinish === name) continue;
+
+    // Some variants repeat their collector number in the title. Remove it only
+    // if it matches this row, so a misleading title cannot choose another card.
+    const embeddedNumber = / - (\d+)\/\d+$/.exec(withoutFinish);
+    const base =
+      embeddedNumber && /^\d+$/.test(number) && Number(embeddedNumber[1]) === Number(number)
+        ? withoutFinish.slice(0, embeddedNumber.index)
+        : withoutFinish;
     const linked = exact.get(JSON.stringify([set, number, base]));
     if (linked?.length === 1) result[pid] = linked[0];
   }
-  // CDN gaps found by the public audit. Each fallback is the same catalog
-  // set, collector number and base card, but does not show the parallel finish.
-  return Object.assign(result, {
-    676876: 675841, // Tepig, Friend Ball
-    676905: 675878, // Vikavolt, Quick Ball
-    676907: 675881, // Iono's Tadbulb, Poké Ball
-    676908: 675883, // Iono's Wattrel, Poké Ball
-    676909: 675884, // Iono's Kilowattrel, Poké Ball
-    676912: 675889, // Team Rocket's Exeggcute, Team Rocket parallel
-    676921: 675900, // Kirlia, Love Ball
-    637100: 636364, // Japanese Black Bolt Foongus, Master Ball
-  });
+  return result;
 }
 
 const supabase = readSupabaseConfig();
