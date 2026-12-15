@@ -12,7 +12,7 @@ import {
   type Ref,
   type SyntheticEvent,
 } from "react";
-import { bigImage } from "~/lib/images";
+import { baseArtwork, bigImage, imageCandidates } from "~/lib/images";
 import {
   canTransition,
   EASE_IN,
@@ -508,8 +508,17 @@ function Photo({ item, ref, className }: PhotoProps) {
   const big = bigImage(item.src);
   const [smallFailed, setSmallFailed] = useState(false);
   const [bigFailed, setBigFailed] = useState(false);
+  const [failedFallbacks, setFailedFallbacks] = useState<string[]>([]);
+  const needsFallback = smallFailed && (bigFailed || big === item.src);
+  const artwork = baseArtwork(item.src);
+  const fallback = needsFallback
+    ? [...imageCandidates(item.src), artwork].find(
+        (url) => url && url !== item.src && url !== big && !failedFallbacks.includes(url),
+      )
+    : undefined;
   const pic = (src: string, onError: () => void) => (
     <img
+      key={src}
       src={src}
       alt=""
       decoding="async"
@@ -529,7 +538,11 @@ function Photo({ item, ref, className }: PhotoProps) {
     >
       {smallFailed ? null : pic(item.src, () => setSmallFailed(true))}
       {big !== item.src && !bigFailed ? pic(big, () => setBigFailed(true)) : null}
-      {smallFailed && (bigFailed || big === item.src) ? <span className="noimg">{item.name}</span> : null}
+      {fallback ? pic(fallback, () => setFailedFallbacks((prev) => [...prev, fallback])) : null}
+      {fallback && fallback === artwork ? (
+        <span className="base-art-label">Base artwork · finish not shown</span>
+      ) : null}
+      {needsFallback && !fallback ? <span className="noimg">{item.name}</span> : null}
     </div>
   );
 }

@@ -5,7 +5,43 @@ export function tcgImage(productId: number | string, big = false): string {
 
 /** The large version of a small TCGplayer or TCGdex image, or the same URL when there isn't one. */
 export function bigImage(src: string): string {
-  if (src.endsWith("_400w.jpg")) return src.slice(0, -"_400w.jpg".length) + "_in_1000x1000.jpg";
+  if (/^https:\/\/tcgplayer-cdn\.tcgplayer\.com\/product\/\d+_(?:200|400)w\.jpg$/.test(src))
+    return src.replace(/_(?:200|400)w\.jpg$/, "_in_1000x1000.jpg");
   if (/assets\.tcgdex\.net\/.+\/low\.webp$/.test(src)) return src.replace(/low\.webp$/, "high.webp");
   return src;
+}
+
+/** Try other assets for the exact same product, never a different printing. */
+export function imageCandidates(src: string): string[] {
+  const tcg =
+    /^https:\/\/tcgplayer-cdn\.tcgplayer\.com\/product\/(\d+)(?:_400w|_200w|_in_1000x1000)?\.jpg$/.exec(src);
+  const big = bigImage(src);
+  const pid = tcg?.[1];
+  const td = /^https:\/\/assets\.tcgdex\.net\/.+\/(?:low|high)\.webp$/.test(src);
+  const variants = pid
+    ? [
+        tcgImage(pid),
+        tcgImage(pid, true),
+        src.replace(/\/product\/.+$/, "/product/" + pid + "_200w.jpg"),
+        src.replace(/\/product\/.+$/, "/product/" + pid + ".jpg"),
+      ]
+    : td
+      ? [src.replace(/high\.webp$/, "low.webp"), big]
+      : [big];
+  // A cross-origin 403 is opaque to the service worker and can get cached as if it
+  // were a picture. Give supported CDN URLs one recovery path outside that cache.
+  const cdn = pid || td;
+  return Array.from(new Set([src, big, ...variants, ...(cdn ? [src + "?image-retry=1"] : [])]));
+}
+
+declare const __PATTERN_BASE_ART__: Readonly<Partial<Record<string, number>>>;
+
+/** Same illustration for missing ball-pattern variants; callers label that the finish isn't shown. */
+export function baseArtwork(src: string): string | undefined {
+  const pid =
+    /^https:\/\/tcgplayer-cdn\.tcgplayer\.com\/product\/(\d+)(?:_400w|_200w|_in_1000x1000)?\.jpg$/.exec(
+      src,
+    )?.[1];
+  const base = pid ? __PATTERN_BASE_ART__[pid] : undefined;
+  return base ? tcgImage(base) : undefined;
 }

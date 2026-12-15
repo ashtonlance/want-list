@@ -1,5 +1,5 @@
 import { useEffect, useState, type ImgHTMLAttributes } from "react";
-import { bigImage } from "~/lib/images";
+import { baseArtwork, imageCandidates } from "~/lib/images";
 import { markReady, onArrive } from "./fadeIn";
 import { useProgressiveSrc } from "./useProgressiveSrc";
 
@@ -26,9 +26,10 @@ function Picture({
 }: CardImageProps & { src: string; preferred?: string }) {
   const [failed, setFailed] = useState<readonly string[]>([]);
   // Some thumbnails fail even though the full-size image for the same printing is available.
-  const shown = failed.includes(preferred)
-    ? [src, bigImage(src)].find((candidate) => !failed.includes(candidate))
-    : preferred;
+  const artwork = baseArtwork(src);
+  const shown = [preferred, ...imageCandidates(src), artwork].find(
+    (candidate) => candidate && !failed.includes(candidate),
+  );
   useEffect(() => {
     if (shown) return;
     const retry = () => setFailed([]);
@@ -37,17 +38,31 @@ function Picture({
   }, [shown]);
   if (!shown) return <span className="noimg">{name}</span>;
   return (
-    <img
-      src={shown}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-      className={"fade-img" + (className ? " " + className : "")}
-      ref={markReady}
-      onLoad={onArrive}
-      onError={() => setFailed((prev) => [...prev, shown])}
-      {...rest}
-    />
+    <>
+      <img
+        key={shown}
+        {...rest}
+        src={shown}
+        alt={alt}
+        loading={rest.loading ?? "lazy"}
+        decoding={rest.decoding ?? "async"}
+        className={"fade-img" + (className ? " " + className : "")}
+        ref={markReady}
+        onLoad={(event) => {
+          onArrive(event);
+          rest.onLoad?.(event);
+        }}
+        onError={(event) => {
+          setFailed((prev) => [...prev, shown]);
+          rest.onError?.(event);
+        }}
+      />
+      {shown === artwork ? (
+        <span className="base-art-label" title="Exact finish not shown">
+          Base art
+        </span>
+      ) : null}
+    </>
   );
 }
 

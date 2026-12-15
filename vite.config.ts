@@ -83,6 +83,27 @@ function spaFallback(): Plugin {
   };
 }
 
+/** Only finish variants with one base printing of the same name, set and number. */
+function patternArtwork(): Record<number, number> {
+  type ArtRow = [number, string, number, string];
+  const { cards } = JSON.parse(readFileSync(resolve(root, "catalog.json"), "utf8")) as { cards: ArtRow[] };
+  const exact = new Map<string, number[]>();
+  for (const [pid, name, set, number] of cards) {
+    const key = JSON.stringify([set, number, name]);
+    const values = exact.get(key) ?? [];
+    values.push(pid);
+    exact.set(key, values);
+  }
+  const result: Record<number, number> = {};
+  for (const [pid, name, set, number] of cards) {
+    const base = name.replace(/ \((?:master ball|pok[eé] ball)(?: pattern)?\)$/i, "");
+    if (base === name) continue;
+    const linked = exact.get(JSON.stringify([set, number, base]));
+    if (linked?.length === 1 && linked[0] !== undefined) result[pid] = linked[0];
+  }
+  return result;
+}
+
 const supabase = readSupabaseConfig();
 
 const DAY = 24 * 60 * 60;
@@ -141,6 +162,14 @@ const offline = VitePWA({
         },
       },
       {
+        // An image retry must bypass caches that may hold a failed opaque CDN reply.
+        urlPattern: ({ url }) =>
+          (url.origin === "https://tcgplayer-cdn.tcgplayer.com" ||
+            url.origin === "https://assets.tcgdex.net") &&
+          url.search === "?image-retry=1",
+        handler: "NetworkOnly",
+      },
+      {
         // Full-size pictures for the photo view: fewer kept, since each is larger.
         urlPattern: ({ url }) =>
           (url.origin === "https://tcgplayer-cdn.tcgplayer.com" && url.pathname.includes("_in_1000x1000")) ||
@@ -172,6 +201,7 @@ export default defineConfig({
   base: process.env.BASE_PATH ?? "/want-list/",
   resolve: { alias: { "~": resolve(root, "src") } },
   define: {
+    __PATTERN_BASE_ART__: JSON.stringify(patternArtwork()),
     "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(supabase.url),
     "import.meta.env.VITE_SUPABASE_ANON_KEY": JSON.stringify(supabase.anonKey),
   },

@@ -5,11 +5,17 @@ import { CardImage, HeroImage } from "./CardImage";
 
 afterEach(cleanup);
 
-it("recovers the same printing, stops after both sizes fail and retries on reconnect", () => {
+it("recovers the same printing, stops after all known formats fail and retries on reconnect", () => {
   const view = render(<CardImage name="Pikachu" src={tcgImage(42)} alt="card" />);
   const image = () => view.getByAltText("card");
   fireEvent.error(image());
   expect(image().getAttribute("src")).toBe(tcgImage(42, true));
+  fireEvent.error(image());
+  expect(image().getAttribute("src")).toContain("/42_200w.jpg");
+  fireEvent.error(image());
+  expect(image().getAttribute("src")).toContain("/42.jpg");
+  fireEvent.error(image());
+  expect(image().getAttribute("src")).toBe(tcgImage(42) + "?image-retry=1");
   fireEvent.error(image());
   expect(view.queryByAltText("card")).toBeNull();
   expect(view.getByText("Pikachu")).toBeTruthy();
@@ -22,9 +28,9 @@ it("uses the high-resolution TCGdex image when the detail thumbnail fails", () =
   const view = render(<HeroImage src={url + "low.webp"} name="Sprigatito" />);
   const image = view.getByAltText("Sprigatito card");
   fireEvent.error(image);
-  expect(image.getAttribute("src")).toBe(url + "high.webp");
-  fireEvent.load(image);
-  expect(image.classList.contains("ready")).toBe(true);
+  expect(view.getByAltText("Sprigatito card").getAttribute("src")).toBe(url + "high.webp");
+  fireEvent.load(view.getByAltText("Sprigatito card"));
+  expect(view.getByAltText("Sprigatito card").classList.contains("ready")).toBe(true);
 });
 
 it("does not guess an alternate for a custom photo or carry an error to another card", () => {
@@ -33,4 +39,11 @@ it("does not guess an alternate for a custom photo or carry an error to another 
   expect(view.getByText("A")).toBeTruthy();
   view.rerender(<CardImage src={tcgImage(11)} name="B" alt="photo" />);
   expect(view.getByAltText("photo").getAttribute("src")).toBe(tcgImage(11));
+});
+
+it("labels base artwork when a White Flare Master Ball photo has no working size", () => {
+  const view = render(<CardImage name="Vullaby (Master Ball Pattern)" src={tcgImage(642681)} alt="card" />);
+  for (let i = 0; i < 5; i++) fireEvent.error(view.getByAltText("card"));
+  expect(view.getByAltText("card").getAttribute("src")).toBe(tcgImage(642512));
+  expect(view.getByText("Base art").getAttribute("title")).toBe("Exact finish not shown");
 });
