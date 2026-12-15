@@ -141,7 +141,9 @@ export function pickMark(cards: readonly Card[], p: PickCard): string | undefine
 }
 
 export const pickImage = (p: PickCard, live: LiveCard | undefined): string | null =>
-  p.tcgProduct ? tcgImage(p.tcgProduct) : (live?.img ?? null);
+  (p.img?.startsWith("https://") ? p.img : null) ??
+  live?.img ??
+  (p.tcgProduct ? tcgImage(p.tcgProduct) : null);
 
 /** A pick's reason without the " · rarity" it ends in, however that rarity is spelled. */
 export function reasonWithoutRarity(reason: string, rarity: string): string {

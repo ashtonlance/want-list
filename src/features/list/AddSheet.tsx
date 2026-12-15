@@ -26,6 +26,7 @@ import { Seg } from "~/ui/Seg";
 import { Sheet, SheetHead } from "~/ui/Sheet";
 import { CameraIcon } from "~/ui/icons";
 import { useToast } from "~/ui/Toast";
+import { UpcomingCards } from "./UpcomingCards";
 import { CatalogTiles } from "./CatalogTiles";
 import { COLL_LIST, SET_LIST } from "./Datalists";
 import { SearchInput } from "~/ui/SearchInput";
@@ -109,6 +110,7 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const [addAs, setAddAs] = useState<WantOrGot>("want");
+  const [upcoming, setUpcoming] = useState(false);
   const [scanning, setScanning] = useState(false);
   const quickForm = useRef<HTMLFormElement>(null);
   const query = useDeferredValue(quick);
@@ -187,8 +189,10 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <Sheet label="Add a card" onClose={onClose}>
-      <SheetHead title="Add a card" />
-      {scanning ? (
+      <SheetHead title={upcoming ? "Upcoming cards" : "Add a card"} />
+      {upcoming ? (
+        <UpcomingCards onBack={() => setUpcoming(false)} />
+      ) : scanning ? (
         <section>
           <div className="add-bar">
             <Seg label="Add as" value={addAs} options={ADD_AS} onChange={setAddAs} />
@@ -245,6 +249,11 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
               <CameraIcon />
             </Button>
           </form>
+          {!draft ? (
+            <Button variant="link" onClick={() => setUpcoming(true)}>
+              Add or manage upcoming cards
+            </Button>
+          ) : null}
           {searching ? (
             <>
               <div className="add-bar">
