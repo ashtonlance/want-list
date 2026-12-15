@@ -2,71 +2,44 @@ import { useState, type SubmitEvent } from "react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-
-const KEY = "poke-cards.upcoming.v1";
-
-interface UpcomingCard {
-  name: string;
-  set: string;
-  number: string;
-  source: string;
-}
-
-function normalizeUpcoming(card: UpcomingCard): UpcomingCard | null {
-  const name = card.name.trim().slice(0, 100);
-  const set = card.set.trim().slice(0, 100);
-  const number = card.number.trim().replace(/^#\s*/, "").slice(0, 40);
-  const source = card.source.trim();
-  if (!name || !set || source.length > 2048) return null;
-  if (source) {
-    try {
-      const url = new URL(source);
-      if (url.protocol !== "https:" || url.username || url.password) return null;
-    } catch {
-      return null;
-    }
-  }
-  return { name, set, number, source };
-}
-
-function readCards(): UpcomingCard[] | null {
-  try {
-    const data: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    if (!Array.isArray(data)) return null;
-    return data.flatMap((card: unknown) => {
-      if (!card || typeof card !== "object") return [];
-      const value = card as Record<string, unknown>;
-      const { name, set, number, source } = value;
-      if (
-        typeof name !== "string" ||
-        typeof set !== "string" ||
-        typeof number !== "string" ||
-        typeof source !== "string"
-      )
-        return [];
-      return normalizeUpcoming({ name, set, number, source }) ?? [];
-    });
-  } catch {
-    return null;
-  }
-}
-
-const identity = ({ name, set, number }: UpcomingCard) =>
-  JSON.stringify([name, set, number].map((s) => s.toLocaleLowerCase()));
+import { useDocWrite } from "~/data/useDocs";
+import { useAuth } from "~/features/auth/AuthProvider";
+import {
+  LOCAL_KEY,
+  normalizeUpcoming,
+  readLocalDrafts,
+  upcomingId,
+  type UpcomingCard,
+} from "~/features/upcoming/model";
+import { useUpcoming } from "~/features/upcoming/useUpcoming";
 
 export function UpcomingCards({ onBack }: { onBack: () => void }) {
-  const [cards, setCards] = useState(readCards);
+  const { canWrite } = useAuth();
+  const { cards, loading, failed } = useUpcoming();
+  const { mutateAsync, isPending } = useDocWrite("layouts");
+  const [drafts, setDrafts] = useState(readLocalDrafts);
   const [error, setError] = useState("");
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const busy = isPending || loading || failed;
+  const published = new Set(cards.map((c) => c.id));
 
-  function write(next: UpcomingCard[]) {
+  async function publish(card: UpcomingCard) {
+    if (!canWrite || busy) return false;
+    const id = upcomingId(card);
+    if (published.has(id)) {
+      setError("That card is already in Explore.");
+      return false;
+    }
     try {
-      localStorage.setItem(KEY, JSON.stringify(next));
-      setCards(next);
+      await mutateAsync({
+        kind: "set",
+        id,
+        data: { ...card, kind: "upcoming-card", published: new Date().toISOString() },
+      });
       setError("");
       return true;
     } catch {
-      setError("Couldn't save on this device. Your list is unchanged.");
+      setError("Couldn't publish the card. Check your connection or sign in as an editor.");
       return false;
     }
   }
@@ -74,43 +47,48 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
   function add(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const fields = new FormData(form);
-    const readField = (key: string) => {
-      const value = fields.get(key);
-      return typeof value === "string" ? value : "";
-    };
-    const card = normalizeUpcoming({
-      name: readField("name"),
-      set: readField("set"),
-      number: readField("number"),
-      source: readField("source"),
-    });
+    const card = normalizeUpcoming(Object.fromEntries(new FormData(form)));
     if (!card) {
-      setError("Enter a card and set name, and use an HTTPS link if you include a source.");
+      setError("Enter a card and set name, and use HTTPS for source and image links.");
       return;
     }
-    const latest = readCards();
-    if (!latest) {
-      setError("Couldn't read the saved list on this device.");
-      return;
+    void publish(card).then((ok) => {
+      if (ok) form.reset();
+    });
+  }
+
+  async function publishDraft(card: UpcomingCard) {
+    if (!(await publish(card))) return;
+    // Never publish previously device-only entries until their explicit Publish button is tapped.
+    const left = readLocalDrafts().filter((c) => upcomingId(c) !== upcomingId(card));
+    try {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(left));
+    } catch {
+      /* The shared copy is already saved. */
     }
-    if (latest.some((item) => identity(item) === identity(card))) {
-      setError("That card is already on your upcoming list.");
-      return;
+    setDrafts(left);
+  }
+
+  async function remove(id: string) {
+    if (!canWrite || busy) return;
+    try {
+      await mutateAsync({ kind: "delete", id });
+      setConfirmRemove(null);
+      setError("");
+    } catch {
+      setError("Couldn't remove the card. Try again.");
     }
-    if (write([...latest, card])) form.reset();
   }
 
   return (
-    <section aria-label="Upcoming card want list">
+    <section aria-label="Upcoming cards in Explore">
       <Button variant="link" onClick={onBack}>
         Back to card search
       </Button>
       <p className="hint">
-        Keep a want list for cards not yet in the catalog. Entries are unofficial and saved only on this
-        device and browser. They won’t sync, appear in shared lists or binders, or show prices.
+        Published cards are visible to anyone in Explore and marked Unofficial. Don’t include private links.
       </p>
-      {cards ? (
+      {canWrite ? (
         <form className="confirm" onSubmit={add}>
           <Label className="wide">
             Card name
@@ -124,45 +102,64 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
             Number (optional)
             <Input name="number" maxLength={40} />
           </Label>
+          <Label>
+            Language
+            <select name="lang" className="rounded border p-2">
+              <option value="EN">English</option>
+              <option value="JP">Japanese</option>
+            </select>
+          </Label>
           <Label className="full">
-            Source or image link (optional)
+            Public source link (optional)
             <Input name="source" type="url" maxLength={2048} placeholder="https://" />
           </Label>
+          <Label className="full">
+            Public image URL (optional)
+            <Input name="image" type="url" maxLength={2048} placeholder="https://" />
+          </Label>
           <div className="actions">
-            <Button type="submit">Save upcoming card</Button>
+            <Button type="submit" disabled={busy}>
+              Publish to Explore
+            </Button>
           </div>
         </form>
       ) : (
-        <p role="alert">Couldn't read the upcoming list on this device.</p>
+        <p className="hint">Sign in as an editor to publish.</p>
       )}
+      {failed ? <p role="alert">Couldn’t load the published cards.</p> : null}
       {error ? <p role="alert">{error}</p> : null}
-      {cards?.length ? (
-        <ul aria-label="Saved upcoming cards" className="space-y-3">
-          {cards.map((card) => {
-            const key = identity(card);
-            return (
-              <li key={key}>
-                <strong>{card.name}</strong> <span className="hint">Unofficial</span>
-                <div>
-                  {card.set}
-                  {card.number ? " · #" + card.number : ""}
-                </div>
-                {card.source ? (
-                  <a href={card.source} target="_blank" rel="noopener noreferrer">
-                    Open source
-                  </a>
-                ) : null}
-                {confirmRemove === key ? (
+      {canWrite && drafts.some((d) => !published.has(upcomingId(d))) ? (
+        <ul aria-label="Device-only drafts">
+          {drafts
+            .filter((d) => !published.has(upcomingId(d)))
+            .map((d) => (
+              <li key={upcomingId(d)}>
+                {d.name} · {d.set}{" "}
+                <Button variant="link" disabled={busy} onClick={() => void publishDraft(d)}>
+                  Publish draft
+                </Button>
+              </li>
+            ))}
+        </ul>
+      ) : null}
+      {cards.length ? (
+        <ul aria-label="Published upcoming cards" className="space-y-3">
+          {cards.map((card) => (
+            <li key={card.id}>
+              <strong>{card.name}</strong> <span className="hint">Unofficial</span>
+              <div>
+                {card.set}
+                {card.number ? " · #" + card.number : ""}
+              </div>
+              {card.source ? (
+                <a href={card.source} target="_blank" rel="noopener noreferrer">
+                  Open source
+                </a>
+              ) : null}
+              {canWrite &&
+                (confirmRemove === card.id ? (
                   <>
-                    <Button
-                      variant="link"
-                      onClick={() => {
-                        const latest = readCards();
-                        if (latest && write(latest.filter((item) => identity(item) !== key)))
-                          setConfirmRemove(null);
-                        else if (!latest) setError("Couldn't read the saved list on this device.");
-                      }}
-                    >
+                    <Button variant="link" disabled={busy} onClick={() => void remove(card.id)}>
                       Confirm remove
                     </Button>
                     <Button variant="link" onClick={() => setConfirmRemove(null)}>
@@ -173,14 +170,13 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
                   <Button
                     variant="link"
                     aria-label={`Remove ${card.name}`}
-                    onClick={() => setConfirmRemove(key)}
+                    onClick={() => setConfirmRemove(card.id)}
                   >
                     Remove
                   </Button>
-                )}
-              </li>
-            );
-          })}
+                ))}
+            </li>
+          ))}
         </ul>
       ) : null}
     </section>

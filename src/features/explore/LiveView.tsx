@@ -39,6 +39,8 @@ import { useTdSets } from "./live";
 import { LiveResults } from "./LiveResults";
 import { SearchInput } from "~/ui/SearchInput";
 import { CAP_OPTIONS, DEFAULT_LIVE_UI, patchLiveUi, useLiveUi, type LiveSort, type LiveUi } from "./state";
+import { useUpcoming } from "~/features/upcoming/useUpcoming";
+import { feedUpcoming } from "~/features/upcoming/model";
 import { useCollections } from "~/features/cards/useCollections";
 
 // Searches run on the phone, so they can follow typing closely.
@@ -109,6 +111,12 @@ function Browse() {
         : null,
     [feedMode, catalog.data, ui.lang, ui.feedSort, ui.feedPrice, ui.rarity, ui.look, ui.era, q],
   );
+  const previews = useUpcoming().feed;
+  const unofficial = useMemo(
+    () => (feedMode ? feedUpcoming(previews, catalog.data, ui, q) : []),
+    [feedMode, previews, catalog.data, ui, q],
+  );
+  const total = (rows?.length ?? 0) + unofficial.length;
   const filtered = ui.look !== "any" || ui.rarity !== "" || ui.feedPrice !== "any" || ui.era !== "any";
   // The filter sheet's counts and rarity list cover the whole catalog, so they're worked out in idle
   // moments after the feed is on screen (along with the search index), not in the same pass.
@@ -168,11 +176,11 @@ function Browse() {
   // start right under the tools.
   const placeholder =
     all && rows
-      ? `Search ${rows.length.toLocaleString()} ${filtered ? "matching" : langWord} cards`
+      ? `Search ${total.toLocaleString()} ${filtered ? "matching" : langWord} cards`
       : "Search any card, like Gengar";
   const resultLine =
     q && rows
-      ? `${rows.length.toLocaleString()} ${langWord} ${rows.length === 1 ? "card matches" : "cards match"} “${q}”, newest sets first`
+      ? `${total.toLocaleString()} ${langWord} ${total === 1 ? "card matches" : "cards match"} “${q}”`
       : "";
   const soon = all && ui.era === "soon";
 
@@ -304,9 +312,7 @@ function Browse() {
           onReset={resetAll}
           changed={active.length > 0 || sorted}
           showLabel={
-            feedMode && rows
-              ? `Show ${rows.length.toLocaleString()} ${rows.length === 1 ? "card" : "cards"}`
-              : "Done"
+            feedMode && rows ? `Show ${total.toLocaleString()} ${total === 1 ? "card" : "cards"}` : "Done"
           }
         >
           {feedMode ? (
@@ -388,6 +394,8 @@ function Browse() {
             lang={ui.lang}
             q={q}
             filtered={filtered}
+            upcoming={unofficial}
+            sort={ui.feedSort}
             scrollKey={`${FEED_SCROLL}${q ? `q:${q}:` : ""}${ui.lang}:${ui.feedSort}:${ui.feedPrice}:${ui.look}:${ui.era}:${ui.rarity}`}
           />
         </>

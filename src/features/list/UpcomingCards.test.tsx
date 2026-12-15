@@ -1,48 +1,80 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import type { Doc } from "~/data/docs";
+import { LOCAL_KEY } from "~/features/upcoming/model";
 import { UpcomingCards } from "./UpcomingCards";
+
+const backend = vi.hoisted(() => ({ docs: new Map<string, Doc>(), canWrite: true }));
+vi.mock("~/features/auth/AuthProvider", () => ({ useAuth: () => ({ canWrite: backend.canWrite }) }));
+vi.mock("~/data/docs", () => ({
+  fetchDocs: () => Promise.resolve([...backend.docs.values()]),
+  setDoc: (_: string, id: string, data: Doc["data"]) => {
+    backend.docs.set(id, { id, data });
+    return Promise.resolve();
+  },
+  deleteDoc: (_: string, id: string) => {
+    backend.docs.delete(id);
+    return Promise.resolve();
+  },
+}));
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  backend.docs.clear();
+  backend.canWrite = true;
 });
 
-function enter(name: string, source = "") {
+function start(children = <UpcomingCards onBack={vi.fn()} />) {
+  return render(<QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>);
+}
+
+async function enter(name: string, source = "") {
+  const button = screen.getByRole<HTMLButtonElement>("button", { name: "Publish to Explore" });
+  await waitFor(() => expect(button.disabled).toBe(false));
   fireEvent.change(screen.getByLabelText("Card name"), { target: { value: name } });
   fireEvent.change(screen.getByLabelText("Set name"), { target: { value: "New Set" } });
   fireEvent.change(screen.getByLabelText("Number (optional)"), { target: { value: "#12" } });
-  fireEvent.change(screen.getByLabelText("Source or image link (optional)"), { target: { value: source } });
-  const form = screen.getByRole("button", { name: "Save upcoming card" }).closest("form");
+  fireEvent.change(screen.getByLabelText("Public source link (optional)"), { target: { value: source } });
+  const form = button.closest("form");
   if (!form) throw new Error("Missing upcoming card form");
   fireEvent.submit(form);
 }
 
-it("saves an unofficial card, persists it after reopening, and only removes after confirmation", () => {
-  const view = render(<UpcomingCards onBack={vi.fn()} />);
-  enter("Pikachu", "https://example.test/reveal");
-  view.unmount();
-  render(<UpcomingCards onBack={vi.fn()} />);
-  expect(screen.getByText("Pikachu")).toBeTruthy();
+it("publishes for other browsers to read and only removes after confirmation", async () => {
+  const first = start();
+  await enter("Pikachu", "https://example.test/reveal");
+  await waitFor(() => expect(backend.docs.size).toBe(1));
+  first.unmount();
+  const second = start();
+  expect(await screen.findByText("Pikachu")).toBeTruthy();
   expect(screen.getByText("Unofficial")).toBeTruthy();
   expect(screen.getByText("New Set · #12")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Open source" }).getAttribute("href")).toBe(
-    "https://example.test/reveal",
-  );
   fireEvent.click(screen.getByRole("button", { name: "Remove Pikachu" }));
-  expect(screen.getByText("Pikachu")).toBeTruthy();
+  expect(backend.docs.size).toBe(1);
   fireEvent.click(screen.getByRole("button", { name: "Confirm remove" }));
-  expect(screen.queryByText("Pikachu")).toBeNull();
+  await waitFor(() => expect(backend.docs.size).toBe(0));
+  second.unmount();
 });
 
-it("rejects unsafe URLs and case-insensitive duplicates", () => {
-  render(<UpcomingCards onBack={vi.fn()} />);
-  enter("Pikachu", "javascript:alert(1)");
+it("does not autopublish saved drafts and rejects invalid links", async () => {
+  localStorage.setItem(LOCAL_KEY, JSON.stringify([{ name: "Draft", set: "Next", number: "", source: "" }]));
+  start();
+  expect(screen.getByText("Draft · Next")).toBeTruthy();
+  expect(backend.docs.size).toBe(0);
+  await enter("Pikachu", "javascript:alert(1)");
   expect(screen.getByRole("alert").textContent).toContain("HTTPS");
-  expect(screen.queryByText("Pikachu")).toBeNull();
-  enter("Pikachu");
-  enter("PIKACHU");
-  expect(screen.getByRole("alert").textContent).toContain("already");
-  expect(screen.getAllByText("Unofficial")).toHaveLength(1);
+  expect(backend.docs.size).toBe(0);
+  fireEvent.click(screen.getByRole("button", { name: "Publish draft" }));
+  await waitFor(() => expect(backend.docs.size).toBe(1));
+});
+
+it("offers no write controls to a visitor", async () => {
+  backend.canWrite = false;
+  start();
+  expect(await screen.findByText("Sign in as an editor to publish.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Publish to Explore" })).toBeNull();
 });
 
 vi.mock("~/features/cards/api", () => ({
@@ -59,13 +91,13 @@ vi.mock("~/ui/Sheet", () => ({
   SheetHead: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
 
-it("opens through the Add sheet, saves a card, and returns to catalog search", async () => {
+it("opens the shared publisher through the Add sheet", async () => {
   const { AddSheet } = await import("./AddSheet");
-  render(<AddSheet onClose={vi.fn()} />);
+  start(<AddSheet onClose={vi.fn()} />);
   fireEvent.click(screen.getByRole("button", { name: "Add or manage upcoming cards" }));
   expect(screen.getByRole("heading", { name: "Upcoming cards" })).toBeTruthy();
-  enter("Pikachu");
-  expect(screen.getByText("Pikachu")).toBeTruthy();
+  await enter("Pikachu");
+  expect(await screen.findByText("Pikachu")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Back to card search" }));
   expect(screen.getByRole("heading", { name: "Add a card" })).toBeTruthy();
 });
