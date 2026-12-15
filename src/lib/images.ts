@@ -36,7 +36,7 @@ export function imageCandidates(src: string): string[] {
 
 declare const __PATTERN_BASE_ART__: Readonly<Partial<Record<string, number>>>;
 
-/** Same illustration for missing ball-pattern variants; callers label that the finish isn't shown. */
+/** Original art for known alternate printings; callers label it as a substitute. */
 export function baseArtwork(src: string): string | undefined {
   const pid =
     /^https:\/\/tcgplayer-cdn\.tcgplayer\.com\/product\/(\d+)(?:_400w|_200w|_in_1000x1000)?\.jpg$/.exec(

@@ -58,7 +58,7 @@ function Picture({
         }}
       />
       {shown === artwork ? (
-        <span className="base-art-label" title="Exact finish not shown">
+        <span className="base-art-label" title="Exact version not shown">
           Base art
         </span>
       ) : null}

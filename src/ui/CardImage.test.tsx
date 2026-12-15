@@ -45,7 +45,7 @@ it("labels base artwork when a White Flare Master Ball photo has no working size
   const view = render(<CardImage name="Vullaby (Master Ball Pattern)" src={tcgImage(642681)} alt="card" />);
   for (let i = 0; i < 5; i++) fireEvent.error(view.getByAltText("card"));
   expect(view.getByAltText("card").getAttribute("src")).toBe(tcgImage(642512));
-  expect(view.getByText("Base art").getAttribute("title")).toBe("Exact finish not shown");
+  expect(view.getByText("Base art").getAttribute("title")).toBe("Exact version not shown");
 });
 
 
@@ -62,10 +62,13 @@ it.each([
   [676965, 675956],
   [677001, 675824],
   [677069, 675909],
+  [485083, 263857],
+  [637454, 263859],
+  [637532, 272388],
 ])("labels verified base art for public product %i after all exact URLs fail", (product, base) => {
   const view = render(<CardImage name="Parallel card" src={tcgImage(product)} alt="card" />);
   expect(view.queryByText("Base art")).toBeNull();
   for (let i = 0; i < 5; i++) fireEvent.error(view.getByAltText("card"));
   expect(view.getByAltText("card").getAttribute("src")).toBe(tcgImage(base));
-  expect(view.getByText("Base art").getAttribute("title")).toBe("Exact finish not shown");
+  expect(view.getByText("Base art").getAttribute("title")).toBe("Exact version not shown");
 });
