@@ -83,8 +83,8 @@ function spaFallback(): Plugin {
   };
 }
 
-/** Only finish variants with one base printing of the same name, set and number. */
-function patternArtwork(): Record<number, number> {
+/** Base artwork for known alternate printings; exact images are still tried first. */
+function baseArtworkMap(): Record<number, number> {
   type ArtRow = [number, string, number, string];
   type ArtSet = [name: string, language: number];
   const { cards, sets } = JSON.parse(readFileSync(resolve(root, "catalog.json"), "utf8")) as {
@@ -117,6 +117,12 @@ function patternArtwork(): Record<number, number> {
     const linked = exact.get(JSON.stringify([set, number, base]));
     if (linked?.length === 1) result[pid] = linked[0];
   }
+  // Verified replicas from Worlds decks, with original-set artwork only.
+  Object.assign(result, {
+    485083: 263857, // Choice Belt, Brilliant Stars 135/172
+    637454: 263859, // Collapsed Stadium, Brilliant Stars 137/172
+    637532: 272388, // Canceling Cologne, Astral Radiance 136/189
+  });
   return result;
 }
 
@@ -217,7 +223,7 @@ export default defineConfig({
   base: process.env.BASE_PATH ?? "/want-list/",
   resolve: { alias: { "~": resolve(root, "src") } },
   define: {
-    __PATTERN_BASE_ART__: JSON.stringify(patternArtwork()),
+    __PATTERN_BASE_ART__: JSON.stringify(baseArtworkMap()),
     "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(supabase.url),
     "import.meta.env.VITE_SUPABASE_ANON_KEY": JSON.stringify(supabase.anonKey),
   },

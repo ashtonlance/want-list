@@ -540,7 +540,7 @@ function Photo({ item, ref, className }: PhotoProps) {
       {big !== item.src && !bigFailed ? pic(big, () => setBigFailed(true)) : null}
       {fallback ? pic(fallback, () => setFailedFallbacks((prev) => [...prev, fallback])) : null}
       {fallback && fallback === artwork ? (
-        <span className="base-art-label">Base artwork · finish not shown</span>
+        <span className="base-art-label">Base artwork · exact version not shown</span>
       ) : null}
       {needsFallback && !fallback ? <span className="noimg">{item.name}</span> : null}
     </div>
