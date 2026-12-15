@@ -75,6 +75,9 @@ it.each([
   [680245, 285254],
   [607368, 285257],
   [637299, 636622],
+  [630284, 588800],
+  [630157, 567350],
+  [692383, 566918],
 ])("labels verified base art for public product %i after all exact URLs fail", (product, base) => {
   const view = render(<CardImage name="Parallel card" src={tcgImage(product)} alt="card" />);
   expect(view.queryByText("Base art")).toBeNull();
@@ -91,4 +94,23 @@ it("tries exact alternate-provider art before showing a labeled base printing", 
   for (let i = 0; i < 5; i++) fireEvent.error(view.getByAltText("card"));
   expect(view.getByAltText("card").getAttribute("src")).toBe(alternate);
   expect(view.queryByText("Base art")).toBeNull();
+});
+
+it("uses four exact Morpeko pieces in artwork order only after the combined scan fails", () => {
+  const view = render(<CardImage name="Morpeko V-UNION" src={tcgImage(495215)} alt="card" />);
+  expect(view.queryByRole("img", { name: "Morpeko V-UNION, four individual cards" })).toBeNull();
+  for (let i = 0; i < 5; i++) fireEvent.error(view.getByAltText("card"));
+  const bundle = view.getByRole("img", { name: "Morpeko V-UNION, four individual cards" });
+  const pieces = [...bundle.querySelectorAll("img")];
+  expect(pieces.map((node) => node.getAttribute("src"))).toEqual(
+    [477065, 477066, 477067, 477068].map((id) => tcgImage(id)),
+  );
+  const first = pieces[0];
+  if (!first) throw new Error("Expected the first bundle piece");
+  fireEvent.error(first);
+  expect(bundle.querySelector("img")?.getAttribute("src")).toBe(tcgImage(477065, true));
+  expect(view.queryByText("Base art")).toBeNull();
+  view.rerender(<CardImage name="Morpeko piece" src={tcgImage(477065)} alt="card" />);
+  expect(view.getByAltText("card").getAttribute("src")).toBe(tcgImage(477065));
+  expect(view.queryByRole("img", { name: "Morpeko V-UNION, four individual cards" })).toBeNull();
 });

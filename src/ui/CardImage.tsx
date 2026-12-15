@@ -1,5 +1,5 @@
 import { useEffect, useState, type ImgHTMLAttributes } from "react";
-import { baseArtwork, imageCandidates } from "~/lib/images";
+import { baseArtwork, bundleArtwork, imageCandidates } from "~/lib/images";
 import { markReady, onArrive } from "./fadeIn";
 import { useProgressiveSrc } from "./useProgressiveSrc";
 
@@ -42,7 +42,14 @@ function Picture({
     window.addEventListener("online", retry);
     return () => window.removeEventListener("online", retry);
   }, [shown]);
-  if (!shown) return <span className="noimg">{name}</span>;
+  if (!shown) {
+    const pieces = bundleArtwork(src);
+    return pieces ? (
+      <CardBundleImage name={name} pieces={pieces} loading={rest.loading} />
+    ) : (
+      <span className="noimg">{name}</span>
+    );
+  };
   return (
     <>
       <img
@@ -77,5 +84,26 @@ export function HeroImage({ src, name }: { src: string; name: string }) {
   const preferred = useProgressiveSrc(src);
   return (
     <Picture key={src} src={src} preferred={preferred} name={name} alt={name + " card"} loading="eager" />
+  );
+}
+
+/** Keep the card frame's dimensions, showing each exact piece with regular image recovery. */
+export function CardBundleImage({
+  name,
+  pieces,
+  loading,
+}: {
+  name: string;
+  pieces: readonly string[];
+  loading?: ImgHTMLAttributes<HTMLImageElement>["loading"];
+}) {
+  return (
+    <span className="card-bundle-art" role="img" aria-label={`${name}, four individual cards`}>
+      {pieces.map((piece, index) => (
+        <span className="card-bundle-piece" key={piece} aria-hidden="true">
+          <CardImage src={piece} name={`Part ${index + 1}`} loading={loading} draggable={false} />
+        </span>
+      ))}
+    </span>
   );
 }

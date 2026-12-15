@@ -45,3 +45,10 @@ export function baseArtwork(src: string): string | undefined {
   const base = pid ? __PATTERN_BASE_ART__[pid] : undefined;
   return base ? tcgImage(base) : undefined;
 }
+
+/** The bundle has no standalone photo. These are the four exact SWSH287–290 scans in artwork order. */
+export function bundleArtwork(src: string): readonly string[] | undefined {
+  return /^https:\/\/tcgplayer-cdn\.tcgplayer\.com\/product\/495215(?:_400w|_200w|_in_1000x1000)?\.jpg$/.test(src)
+    ? [477065, 477066, 477067, 477068].map((id) => tcgImage(id))
+    : undefined;
+}
