@@ -452,6 +452,25 @@ function baseArtworkMap(): Record<number, number> {
     199335: 175064, // Champions Festival - SM148 (World Championships 2018), SM Promos SM148
     199336: 175064, // Champions Festival - SM148 (World Championships 2018), SM Promos SM148
     542053: 250313, // Zacian V, Celebrations 16
+    // Same artwork as these deck, foil, and placement variants on their original English prints.
+    130327: 126891, // Tsareena, SM Base Set 20
+    131361: 88243, // Pokenav, EX Ruby and Sapphire 88
+    131362: 89709, // Switch, EX Ruby and Sapphire 92
+    173065: 170818, // Sceptile, SM - Celestial Storm 10
+    196720: 195041, // Necrozma, SM - Unified Minds 101
+    196722: 195214, // Silvally, SM - Unified Minds 184
+    282144: 131001, // Solgaleo, SM - Guardians Rising 87
+    527882: 451804, // Forest Seal Stone, Silver Tempest 156
+    546428: 487860, // Arboliva, Scarlet & Violet Base Set 23
+    551683: 550155, // Okidogi, Twilight Masquerade 111
+    551685: 550097, // Froslass, Twilight Masquerade 53
+    551686: 550139, // Munkidori, Twilight Masquerade 95
+    552442: 550140, // Fezandipiti, Twilight Masquerade 96
+    594318: 130971, // Lunala, SM - Guardians Rising 61
+    657454: 654349, // Meganium, Mega Evolution 10
+    657455: 654403, // Xerneas, Mega Evolution 64
+    664005: 662244, // Zacian, Phantasmal Flames 45
+    664006: 662159, // Flygon, Phantasmal Flames 53
   });
   return result;
 }
