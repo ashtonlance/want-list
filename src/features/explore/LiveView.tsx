@@ -206,7 +206,7 @@ function Browse() {
   const { collections } = useCollections();
   const chipSets = useMemo(() => {
     const result = [...sets.values()]
-      .filter((s) => s.released && includesLanguage(ui.lang, s.jp))
+      .filter((s) => s.released && s.date && includesLanguage(ui.lang, s.jp))
       .slice(0, SET_CHIPS);
     if (picked && !result.some((s) => s.key === picked.key)) result.push(picked);
     return result;
