@@ -143,6 +143,72 @@ function baseArtworkMap(): Record<number, number> {
     480013: 83991, // Worlds 2010 Yuka Furusawa Broken Time-Space, original Platinum 104/127 art
     480704: 86436, // Worlds 2013 Jason Klaczynski Keldeo EX, original Boundaries Crossed 49/149 art
     480930: 87658, // Worlds 2014 Andrew Estrada Muscle Band, original XY 121/146 art
+    // 2022 Worlds replicas retain their original English set/collector number. Never substitute another signature.
+    484974: 234268, // Rapid Strike Urshifu VMAX, Battle Styles 88
+    484975: 234267, // Rapid Strike Urshifu V, Battle Styles 87
+    484976: 208355, // Inteleon (058), Sword & Shield Base Set 58
+    484977: 241696, // Inteleon (043), Chilling Reign 43
+    484978: 208353, // Drizzile, Sword & Shield Base Set 56
+    484979: 241694, // Sobble, Chilling Reign 41
+    484980: 234172, // Octillery, Battle Styles 37
+    484981: 234168, // Remoraid, Battle Styles 36
+    484982: 263741, // Manaphy, Brilliant Stars 41
+    484983: 246705, // Medicham V, Evolving Skies 83
+    484984: 234147, // Rapid Strike Energy, Battle Styles 140
+    484989: 263855, // Boss's Orders [Cyrus], Brilliant Stars 132
+    484992: 234145, // Tower of Waters, Battle Styles 138
+    484993: 213272, // Scoop Up Net, Rebel Clash 165
+    484994: 208489, // Evolution Incense, Sword & Shield Base Set 163
+    485001: 272398, // Hisuian Heavy Ball, Astral Radiance 146
+    485002: 208500, // Ordinary Rod, Sword & Shield Base Set 171
+    485005: 234143, // Tool Jammer, Battle Styles 136
+    485008: 272240, // Origin Forme Palkia VSTAR, Astral Radiance 40
+    485010: 272239, // Origin Forme Palkia V, Astral Radiance 39
+    485012: 208355, // Inteleon (058), Sword & Shield Base Set 58
+    485013: 208353, // Drizzile, Sword & Shield Base Set 56
+    485014: 241694, // Sobble, Chilling Reign 41
+    485015: 241701, // Ice Rider Calyrex VMAX, Chilling Reign 46
+    485016: 241698, // Ice Rider Calyrex V, Chilling Reign 45
+    485018: 263741, // Manaphy, Brilliant Stars 41
+    485023: 263855, // Boss's Orders (Cyrus), Brilliant Stars 132
+    485029: 241851, // Path to the Peak, Chilling Reign 148
+    485030: 213280, // Training Court, Rebel Clash 169
+    485031: 208489, // Evolution Incense, Sword & Shield Base Set 163
+    485035: 213259, // Capacious Bucket, Rebel Clash 156
+    485036: 263857, // Choice Belt, Brilliant Stars 135
+    485037: 213272, // Scoop Up Net, Rebel Clash 165
+    485039: 253091, // Battle VIP Pass, Fusion Strike 225
+    485044: 257279, // Arceus VSTAR, Brilliant Stars 123
+    485045: 257275, // Arceus V, Brilliant Stars 122
+    485046: 250305, // Flying Pikachu VMAX, Celebrations 7
+    485047: 250304, // Flying Pikachu V, Celebrations 6
+    485048: 272285, // Hisuian Decidueye VSTAR, Astral Radiance 84
+    485049: 263846, // Bibarel, Brilliant Stars 121
+    485050: 263845, // Bidoof, Brilliant Stars 120
+    485051: 219406, // Crobat V, Darkness Ablaze 104
+    485052: 263740, // Lumineon V, Brilliant Stars 40
+    485053: 246857, // Pumpkaboo, Evolving Skies 76
+    485054: 257307, // Double Turbo Energy, Brilliant Stars 151
+    485057: 213282, // Capture Energy, Rebel Clash 171
+    485058: 263855, // Boss's Orders (Cyrus), Brilliant Stars 132
+    485062: 241851, // Path to the Peak, Chilling Reign 148
+    485065: 208489, // Evolution Incense, Sword & Shield Base Set 163
+    485066: 208516, // Switch, Sword & Shield Base Set 183
+    485067: 253275, // Mew VMAX, Fusion Strike 114
+    485068: 253274, // Mew V, Fusion Strike 113
+    485069: 253333, // Genesect V, Fusion Strike 185
+    485070: 253308, // Meloetta, Fusion Strike 124
+    485071: 246857, // Pumpkaboo, Evolving Skies 76
+    485072: 253127, // Fusion Strike Energy, Fusion Strike 244
+    485073: 257307, // Double Turbo Energy, Brilliant Stars 151
+    485074: 263855, // Boss's Orders (Cyrus), Brilliant Stars 132
+    485076: 219285, // Rose Tower, Darkness Ablaze 169
+    485077: 253091, // Battle VIP Pass, Fusion Strike 225
+    485078: 253100, // Cram-o-matic, Fusion Strike 229
+    485079: 253111, // Power Tablet, Fusion Strike 236
+    485081: 223064, // Rotom Phone, Champion's Path 64
+    485085: 208516, // Switch, Sword & Shield Base Set 183
+    485086: 241828, // Echoing Horn, Chilling Reign 136
   });
   return result;
 }
