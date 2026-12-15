@@ -453,6 +453,101 @@ function baseArtworkMap(): Record<number, number> {
     199336: 175064, // Champions Festival - SM148 (World Championships 2018), SM Promos SM148
     542053: 250313, // Zacian V, Celebrations 16
     // Same artwork as these deck, foil, and placement variants on their original English prints.
+    // Matching XY promo art without staff or placement overprints.
+    96479: 96390, // Champions Festival - XY27 (2014), XY Promos XY27
+    96480: 96390, // Champions Festival - XY27 (2014), XY Promos XY27
+    96482: 96390, // Champions Festival - XY27 (2014), XY Promos XY27
+    96481: 96390, // Champions Festival - XY27 (2014), XY Promos XY27
+    96485: 96390, // Champions Festival - XY27 (2014), XY Promos XY27
+    96483: 96390, // Champions Festival - XY27 (2014), XY Promos XY27
+    129375: 129374, // Yanmega (XY Steam Siege Prerelease), XY Promos XY144
+    129379: 129378, // Clawitzer (XY Steam Siege Prerelease), XY Promos XY146
+    129381: 129380, // Hoopa (XY Steam Siege Prerelease), XY Promos XY147
+    129377: 129376, // Volcanion (XY Steam Siege Prerelease), XY Promos XY145
+    199315: 199311, // Champions Festival (2015), XY Promos XY91
+    199312: 199311, // Champions Festival (2015), XY Promos XY91
+    199314: 199311, // Champions Festival (2015), XY Promos XY91
+    199322: 199330, // Champions Festival (2016), XY Promos XY176
+    199319: 199311, // Champions Festival (2015), XY Promos XY91
+    199320: 199311, // Champions Festival (2015), XY Promos XY91
+    199318: 199311, // Champions Festival (2015), XY Promos XY91
+    199317: 199311, // Champions Festival (2015), XY Promos XY91
+    199324: 199330, // Champions Festival (2016), XY Promos XY176
+    199328: 199330, // Champions Festival (2016), XY Promos XY176
+    199325: 199330, // Champions Festival (2016), XY Promos XY176
+    199327: 199330, // Champions Festival (2016), XY Promos XY176
+    199329: 199330, // Champions Festival (2016), XY Promos XY176
+    // Original art for Latias and Latios kit prints, plus Great Ball kit variants.
+    98329: 94657, // Fletchling, XY - Phantom Forces 89
+    98333: 95889, // Tangrowth, XY - Primal Clash 5
+    98334: 95888, // Tangela, XY - Primal Clash 4
+    98336: 95897, // Surskit, XY - Primal Clash 13
+    98337: 95891, // Grovyle, XY - Primal Clash 7
+    98331: 95890, // Treecko, XY - Primal Clash 6
+    98339: 95895, // Lombre, XY - Primal Clash 11
+    98330: 95895, // Lombre, XY - Primal Clash 11
+    98332: 95894, // Lotad, XY - Primal Clash 10
+    98342: 95889, // Tangrowth, XY - Primal Clash 5
+    98341: 95890, // Treecko, XY - Primal Clash 6
+    98340: 95894, // Lotad, XY - Primal Clash 10
+    98344: 95891, // Grovyle, XY - Primal Clash 7
+    98349: 95973, // Rhydon, XY - Primal Clash 75
+    98348: 96011, // Skitty, XY - Primal Clash 113
+    98347: 96011, // Skitty, XY - Primal Clash 113
+    98343: 95888, // Tangela, XY - Primal Clash 4
+    98350: 95973, // Rhydon, XY - Primal Clash 75
+    98363: 92221, // Machop, XY - Furious Fists 44
+    98365: 95981, // Solrock, XY - Primal Clash 83
+    98366: 95981, // Solrock, XY - Primal Clash 83
+    98364: 92221, // Machop, XY - Furious Fists 44
+    98369: 92222, // Machoke, XY - Furious Fists 45
+    98372: 95972, // Rhyhorn, XY - Primal Clash 74
+    98376: 88349, // Potion, Kalos Starter Set 37
+    98374: 96012, // Delcatty, XY - Primal Clash 114
+    98371: 95972, // Rhyhorn, XY - Primal Clash 74
+    98370: 92222, // Machoke, XY - Furious Fists 45
+    98373: 96012, // Delcatty, XY - Primal Clash 114
+    98400: 88349, // Potion, Kalos Starter Set 37
+    98335: 98346, // Latias (#30 Holo), XY Trainer Kit: Latias & Latios 30
+    98367: 98368, // Latios (#30 Holo), XY Trainer Kit: Latias & Latios 30
+    152844: 126991, // Great Ball, SM Base Set 119
+    152845: 126991, // Great Ball, SM Base Set 119
+    // Original art for Bisharp and Wigglytuff kit reprints.
+    98147: 85507, // Fletchling, XY Base Set 113
+    98159: 92262, // Vigoroth, XY - Furious Fists 82
+    98175: 92262, // Vigoroth, XY - Furious Fists 82
+    98160: 86166, // Honedge, XY Base Set 83
+    98174: 86166, // Honedge, XY Base Set 83
+    98161: 83830, // Bidoof, XY Base Set 106
+    98162: 87973, // Pawniard, Kalos Starter Set 19
+    98169: 87973, // Pawniard, Kalos Starter Set 19
+    98163: 84881, // Doublade, XY Base Set 84
+    98164: 92261, // Slakoth, XY - Furious Fists 81
+    98173: 92261, // Slakoth, XY - Furious Fists 81
+    98165: 83847, // Bisharp, Kalos Starter Set 20
+    98176: 83847, // Bisharp, Kalos Starter Set 20
+    98166: 92264, // Patrat, XY - Furious Fists 84
+    98167: 89911, // Tierno, Kalos Starter Set 39
+    98171: 88349, // Potion, Kalos Starter Set 37
+    98172: 88349, // Potion, Kalos Starter Set 37
+    98177: 89708, // Swirlix, Kalos Starter Set 24
+    98198: 89708, // Swirlix, Kalos Starter Set 24
+    98178: 91213, // Pidgeotto, XY - Flashfire 76
+    98200: 91213, // Pidgeotto, XY - Flashfire 76
+    98190: 91218, // Sentret, XY - Flashfire 81
+    98191: 91212, // Pidgey, XY - Flashfire 75
+    98205: 91212, // Pidgey, XY - Flashfire 75
+    98192: 86322, // Jigglypuff, XY Base Set 87
+    98202: 86322, // Jigglypuff, XY Base Set 87
+    98193: 92247, // Clefairy, XY - Furious Fists 69
+    98199: 92247, // Clefairy, XY - Furious Fists 69
+    98194: 90602, // Wigglytuff, XY Base Set 90
+    98206: 90602, // Wigglytuff, XY Base Set 90
+    98196: 88349, // Potion, Kalos Starter Set 37
+    98197: 88349, // Potion, Kalos Starter Set 37
+    98195: 92249, // Clefable, XY - Furious Fists 71
+    98204: 92249, // Clefable, XY - Furious Fists 71
+    98203: 89911, // Tierno, Kalos Starter Set 39
     // Original illustrations for verified league and championship variants.
     180461: 170988, // Copycat, SM - Celestial Storm 127
     209911: 208511, // Quick Ball, Sword & Shield Base Set 179
