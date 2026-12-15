@@ -8,7 +8,7 @@ import { useCatalog } from "~/features/catalog/catalog";
 import { formatDate } from "~/lib/format";
 import { browseSets, includesLanguage } from "./browseSets";
 import { LanguageSwitch } from "./LanguageSwitch";
-import { browseParams, resolveBrowseUi } from "./browseState";
+import { browseParams, resolveBrowseUi, setSelection } from "./browseState";
 import { validateLiveSearch } from "./search";
 import { patchLiveUi, useLiveUi } from "./state";
 
@@ -63,7 +63,7 @@ export function SetsSheet({ onClose }: { onClose: () => void }) {
                     void navigate({
                       to: "/explore",
                       replace: true,
-                      search: { ...search, ...browseParams(ui), set: s.key, lang, order: "number" },
+                      search: { ...search, ...browseParams(ui), ...setSelection(s.key, ui.era), lang },
                       state: (prev) => ({ ...prev, overlay: undefined }),
                     });
                   }}

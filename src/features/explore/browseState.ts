@@ -25,6 +25,13 @@ export const browseParams = (ui: LiveUi): LiveSearch => ({
   rarity: ui.rarity,
 });
 
+/** Selecting a set leaves the upcoming-only rail without dropping other filters. */
+export const setSelection = (key: string | undefined, era: LiveUi["era"]): LiveSearch => ({
+  set: key || undefined,
+  order: key ? "number" : "new",
+  era: era === "soon" ? "any" : era,
+});
+
 export const setAfterSwitch = (set: string, lang: FeedLang) => {
   const current = setLang(set);
   return current && includesLanguage(lang, current === "jp") ? set : undefined;
