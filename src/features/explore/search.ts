@@ -30,7 +30,7 @@ export const validateLiveSearch = (s: Record<string, unknown>): LiveSearch => ({
   q: str(s.q) || undefined,
   set: str(s.set) || undefined,
   lang: oneOf(s.lang, ["en", "jp", "both"]),
-  order: oneOf(s.order, ["new", "old", "rare", "high", "low", "name", "number"]),
+  order: oneOf(s.order, ["new", "old", "rare", "high", "low", "name", "number", "number-asc"]),
   era: oneOf(
     s.era,
     FEED_ERA_OPTIONS.map((o) => o.value),

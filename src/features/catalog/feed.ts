@@ -7,7 +7,7 @@ import { sameName } from "./names";
 import { hayOf, nameStartsWith } from "./search";
 
 export type FeedLang = "en" | "jp" | "both";
-export type FeedSort = "new" | "old" | "rare" | "high" | "low" | "name" | "number";
+export type FeedSort = "new" | "old" | "rare" | "high" | "low" | "name" | "number" | "number-asc";
 
 /** The feed's price filter: under a cap, or at or over a floor. */
 export type FeedPrice = "any" | "unpriced" | "u5" | "u25" | "u100" | "o25" | "o100" | "o500";
@@ -209,9 +209,10 @@ function computeFeed(
   const price = (i: number) => realPrice(cs[i]?.market ?? 0);
   if (sort === "high") return idx.sort((a, b) => price(b) - price(a));
   if (sort === "low") return idx.sort((a, b) => (price(a) || Infinity) - (price(b) || Infinity));
-  if (sort === "number") {
+  if (sort === "number" || sort === "number-asc") {
     const nums = new Map(idx.map((i) => [i, numberSortKey(cs[i]?.number ?? "")]));
-    return idx.sort((a, b) => (nums.get(a) ?? 0) - (nums.get(b) ?? 0));
+    const direction = sort === "number" ? -1 : 1;
+    return idx.sort((a, b) => direction * ((nums.get(a) ?? 0) - (nums.get(b) ?? 0)));
   }
   if (sort === "name") {
     const rank = nameRanks(cat);
