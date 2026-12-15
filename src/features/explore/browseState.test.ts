@@ -108,3 +108,29 @@ it("rejects a Japanese catalog scan even if it was entered as English", () => {
   };
   expect(hasMatchingPreviewImage(row, catalog)).toBe(false);
 });
+
+it("interleaves real English and Japanese releases and sends placeholder dates to the end", () => {
+  const sets = browseSets(
+    parseCatalog({
+      sets: [
+        ["Delta Reign", 0, "2026-11-06"],
+        ["30th Celebration", 0, "2026-09-16"],
+        ["Alternate Art Promos", 0, "2026-11-21"],
+        ["EX Trainer Kit", 0, "2026-11-21"],
+        ["Aura Seeker", 1, "2026-11-27"],
+        ["Older Japanese set", 1, "2026-09-16"],
+        ["Japanese promos", 1, ""],
+      ],
+      cards: [],
+    }),
+  );
+  expect([...sets.values()].map((s) => [s.name, s.date])).toEqual([
+    ["Aura Seeker", "2026-11-27"],
+    ["Delta Reign", "2026-11-06"],
+    ["30th Celebration", "2026-09-16"],
+    ["Older Japanese set", "2026-09-16"],
+    ["Alternate Art Promos", ""],
+    ["EX Trainer Kit", ""],
+    ["Japanese promos", ""],
+  ]);
+});
