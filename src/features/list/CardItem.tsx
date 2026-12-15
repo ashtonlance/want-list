@@ -8,6 +8,7 @@ import { ownedBadge, ownedOf } from "~/features/cards/owned";
 import { isGot, shortPrice } from "~/features/cards/pricing";
 import type { Card } from "~/features/cards/types";
 import { formatDate } from "~/lib/format";
+import { CardTileIdentity, CardTilePrice } from "~/ui/CardTileCaption";
 import { CardImage } from "~/ui/CardImage";
 import { StarIcon, StarMark } from "~/ui/icons";
 import { showCollection } from "./state";
@@ -68,13 +69,6 @@ export function CardTile({ card: c, history, selecting, selected, onActivate, on
       <button className="card-open" type="button" aria-label={label} onClick={() => onActivate(c)} />
       <div className="tile-img">
         <CardImage src={cardImageSrc(c)} name={c.name} />
-        {got ? <span className="tile-badge have">{ownedBadge(ownedOf(c))}</span> : null}
-        {!got && sp?.amt ? (
-          <span className={"tile-badge" + (sp.deal ? " deal" : "")}>
-            {sp.amt}
-            {drop ? <span className="drop"> ↓{sharePct(drop.share)}</span> : null}
-          </span>
-        ) : null}
         {c.priority ? (
           <span className="tile-star" aria-hidden="true">
             <StarMark />
@@ -84,11 +78,12 @@ export function CardTile({ card: c, history, selecting, selected, onActivate, on
         {onPhoto && !selecting ? <PhotoButton name={c.name} onPhoto={onPhoto} /> : null}
       </div>
       <div className="tile-name">{c.name}</div>
-      <div className="tile-sub">
-        {[c.lang === "JP" ? "JP" : "", c.set, c.number ? `#${c.number}` : ""].filter(Boolean).join(" · ")}
+      <CardTileIdentity set={c.set} number={c.number} language={c.lang} printing={c.variant || c.tcg?.sub} />
+      <div className="ex-line">
+        {sp ? <CardTilePrice amount={sp.amt} label={sp.label} deal={sp.deal} /> : null}
+        {drop ? <span className="drop">↓{sharePct(drop.share)}</span> : null}
+        <span className="ex-added">{got ? ownedBadge(ownedOf(c)) : "Wanted"}</span>
       </div>
-      {/* Two printings of one card look alike in the grid; this tells them apart. */}
-      {c.variant ? <div className="tile-sub tile-variant">{c.variant}</div> : null}
     </article>
   );
 }

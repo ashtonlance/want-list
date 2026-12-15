@@ -194,11 +194,16 @@ export function BindersView() {
           <PlusIcon />
           New binder
         </RailAction>
-        {canScan ? <RailAction onClick={scan}>Scan pages</RailAction> : null}
       </Rail>
       {binder ? (
         <>
-          <BinderHead binder={binder} infos={infos} onOptions={() => openSheet({ kind: "options" })} />
+          <BinderHead
+            binder={binder}
+            infos={infos}
+            local={local}
+            onScan={canScan ? scan : undefined}
+            onOptions={() => openSheet({ kind: "options" })}
+          />
           {moving !== null ? (
             <div className="movebar" role="status">
               <span>Tap the pocket where it should go.</span>
@@ -274,22 +279,34 @@ export function BindersView() {
 interface BinderHeadProps {
   binder: Binder;
   infos: readonly (SlotInfo | null)[];
+  local: boolean;
+  onScan?: () => void;
   onOptions: () => void;
 }
 
-function BinderHead({ binder, infos, onOptions }: BinderHeadProps) {
+function BinderHead({ binder, infos, local, onScan, onOptions }: BinderHeadProps) {
   const filled = infos.flatMap((i) => (i ? [i] : []));
   const owned = filled.filter((i) => i.got).length;
   const cost = filled.reduce((sum, i) => sum + (i.got ? 0 : (i.price ?? 0)), 0);
   return (
     <div className="bhead">
-      <p className="bsum">
-        {filled.length} of {binder.slots.length} pockets filled · {owned} owned · {formatMoney(cost)} to
-        finish
-      </p>
-      <Button size="sm" onClick={onOptions}>
-        Binder options
-      </Button>
+      <div className="bsum">
+        <span className="b-storage">{local ? "Edits on this device" : "Shared binder"}</span>
+        <p className="m-0">
+          {filled.length} of {binder.slots.length} pockets filled · {owned} owned · {formatMoney(cost)} to
+          finish
+        </p>
+      </div>
+      <div className="row-btns">
+        {onScan ? (
+          <Button size="sm" onClick={onScan}>
+            Scan pages
+          </Button>
+        ) : null}
+        <Button size="sm" onClick={onOptions}>
+          Binder options
+        </Button>
+      </div>
     </div>
   );
 }

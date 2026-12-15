@@ -57,11 +57,13 @@ export function Stats({
     return <GotStats cards={coll ? cards.filter((c) => c.collections.includes(coll)) : cards} />;
   const want = cards.filter((c) => !isGot(c));
   const total = want.reduce((s, c) => s + (priceOf(c) ?? 0), 0);
+  const unpriced = want.filter((c) => priceOf(c) == null).length;
   const deals = want.filter((c) => c.deal?.total != null).length;
   return (
     <div className="stats">
       <Stat value={String(want.length)} label="wanted" />
-      <Stat value={dollars(total)} label="to buy them all" />
+      {want.length > unpriced ? <Stat value={dollars(total)} label="estimated for priced wants" /> : null}
+      {unpriced ? <Stat value={String(unpriced)} label="unpriced" /> : null}
       {deals ? <Stat value={String(deals)} label="shipped deals" /> : null}
       <Stat value={String(collCount)} label="collections" />
     </div>

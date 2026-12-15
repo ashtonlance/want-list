@@ -119,13 +119,21 @@ export function CollectionHead({ cards, coll, canWrite }: Props) {
   return (
     <div className="collhead">
       <div className="progress">
+        <div className="coll-progress-count">
+          <strong>
+            {got} of {inColl.length}
+          </strong>{" "}
+          collected
+        </div>
         <div className="bar" role="img" aria-label={`${pct}% collected`}>
           <i style={{ width: `${pct}%` }} />
         </div>
-        <small>
-          {got} of {inColl.length} collected · {formatMoney(cost)} to finish
-          {unpriced ? ` (${unpriced} without a price yet)` : ""}
-        </small>
+        {wanted.length ? (
+          <small>
+            {wanted.length > unpriced ? `${formatMoney(cost)} estimated for priced wants` : "No prices yet"}
+            {unpriced ? ` · ${unpriced} unpriced` : ""}
+          </small>
+        ) : null}
       </div>
       <div className="collops">
         <Seg label="View" value={view} options={VIEWS} onChange={(v) => prefs.view.set(v)} />

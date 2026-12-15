@@ -305,3 +305,10 @@ button.pocket {
     right: 2px;
   }
 }
+
+.b-storage {
+  display: block;
+  color: var(--ink-2);
+  font-weight: 650;
+  margin-bottom: 3px;
+}

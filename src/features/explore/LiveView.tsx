@@ -2,6 +2,8 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOverlayNav } from "~/app/overlayNav";
 import { Button } from "~/components/ui/button";
+import { Toggle } from "~/components/ui/toggle";
+import { formatDate } from "~/lib/format";
 import { useAuth } from "~/features/auth/AuthProvider";
 import { useCatalog } from "~/features/catalog/catalog";
 import { useCollections } from "~/features/cards/useCollections";
@@ -225,9 +227,7 @@ function Browse() {
   );
   const sorted = ui.feedSort !== (set ? "number" : DEFAULT_LIVE_UI.feedSort);
   const active: ActiveFilter[] = [
-    ...(set
-      ? [{ key: "set", label: picked?.name ?? (legacyName || requested), clear: () => chooseSet("") }]
-      : []),
+    ...(set && !picked ? [{ key: "set", label: legacyName || requested, clear: () => chooseSet("") }] : []),
     ...(ui.look !== "any"
       ? [{ key: "look", label: titleOf(LOOK_OPTIONS, ui.look), clear: () => feed("look")("any") }]
       : []),
@@ -322,15 +322,45 @@ function Browse() {
           ))}
           <RailAction onClick={() => open({ panel: "sets" })}>All sets</RailAction>
         </Rail>
-        <ActiveFilters items={active} onClearAll={() => clearFilters(true)} />
-        {(q || set) && rows ? (
+        <ActiveFilters items={active} onClearAll={() => clearFilters(!picked)} />
+        {(q || set) && !picked && rows ? (
           <p className="ex-meta" aria-live="polite">
             {total.toLocaleString()} {LANG_WORD[ui.lang]} {total === 1 ? "card" : "cards"}
-            {picked ? ` in ${picked.name}` : ""}
             {q ? ` matching “${q}”` : ""}
           </p>
         ) : null}
       </div>
+      {picked ? (
+        <section className="ex-set-head" aria-label="Selected set">
+          <div className="min-w-0">
+            <h2>{picked.name}</h2>
+            <p className="ex-meta">
+              {picked.jp ? "Japanese" : "English"}
+              {picked.released
+                ? ` · ${picked.count.toLocaleString()} ${picked.count === 1 ? "card" : "cards"}`
+                : ` · Upcoming · ${formatDate(picked.date)}`}
+            </p>
+            {rows && (q || active.length > 0) ? (
+              <p className="ex-meta" aria-live="polite">
+                {total.toLocaleString()} {total === 1 ? "result" : "results"}
+                {q ? ` matching “${q}”` : ""}
+              </p>
+            ) : null}
+          </div>
+          <div className="ex-set-actions">
+            <Toggle
+              size="sm"
+              pressed={ui.look === "fullart"}
+              onPressedChange={(on) => feed("look")(on ? "fullart" : "any")}
+            >
+              Full art
+            </Toggle>
+            <Button size="sm" variant="ghost" aria-label="Clear selected set" onClick={() => chooseSet("")}>
+              All cards
+            </Button>
+          </div>
+        </section>
+      ) : null}
       {sheet.open ? (
         <FilterSheet
           onClose={sheet.hide}

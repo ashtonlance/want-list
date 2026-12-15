@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Button } from "~/components/ui/button";
 import { formatMoney } from "~/lib/format";
 import { cn } from "~/lib/utils";
+import { CardTileIdentity, CardTilePrice } from "~/ui/CardTileCaption";
 import { CardImage } from "~/ui/CardImage";
 import { CrossIcon, PlusIcon, TickIcon } from "~/ui/icons";
 import { quickWantLabels } from "./display";
@@ -13,7 +14,11 @@ interface ExCardProps {
   img: string | null | undefined;
   alternateImg?: string;
   name: string;
-  meta: string;
+  set: string;
+  number?: string;
+  language?: "EN" | "JP";
+  printing?: string;
+  reason?: string;
   /** The price, or "No price yet", and what follows it on the bottom line. */
   line: ReactNode;
   onOpen: () => void;
@@ -38,7 +43,11 @@ export function ExCard({
   img,
   alternateImg,
   name,
-  meta,
+  set,
+  number,
+  language,
+  printing,
+  reason,
   line,
   onOpen,
   onPhoto,
@@ -69,7 +78,12 @@ export function ExCard({
       </div>
       {coll ? <div className="ex-coll">{coll}</div> : null}
       <div className="ex-name">{name}</div>
-      <div className="ex-meta">{meta}</div>
+      <CardTileIdentity set={set} number={number} language={language} printing={printing} />
+      {reason ? (
+        <div className="ex-reason" title={reason}>
+          {reason}
+        </div>
+      ) : null}
       <div className="ex-line">{line}</div>
     </article>
   );
@@ -77,7 +91,7 @@ export function ExCard({
 
 /** "✓ Got it" or "✓ On list" for a card already on the list. */
 export const AddedMark = ({ have }: { have: boolean }) => (
-  <span className="ex-added">{have ? "✓ Got it" : "✓ On list"}</span>
+  <span className="ex-added">{have ? "✓ Got it" : "Wanted"}</span>
 );
 
 /** The round quick actions on a tile's bottom line: 32px, sunken, a 16px icon. */
@@ -132,9 +146,9 @@ export const PassButton = ({ name, onPass }: { name: string; onPass: () => void 
 );
 
 /** A price on a tile, or "No price yet". */
-export const PriceTag = ({ market, prefix = "" }: { market: number | null; prefix?: string }) =>
-  market != null ? (
-    <span className="ex-price">{prefix + formatMoney(market)}</span>
-  ) : (
-    <span className="ex-meta">No price yet</span>
+export function PriceTag({ market }: { market: number | null }) {
+  const priced = market != null && Number.isFinite(market) && market > 0;
+  return (
+    <CardTilePrice amount={priced ? formatMoney(market) : null} label={priced ? "Market" : "No price yet"} />
   );
+}
