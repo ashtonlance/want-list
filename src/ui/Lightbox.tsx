@@ -12,7 +12,8 @@ import {
   type Ref,
   type SyntheticEvent,
 } from "react";
-import { baseArtwork, bigImage, imageCandidates } from "~/lib/images";
+import { baseArtwork, bigImage, bundleArtwork, imageCandidates } from "~/lib/images";
+import { CardBundleImage } from "./CardImage";
 import {
   canTransition,
   EASE_IN,
@@ -517,6 +518,7 @@ function Photo({ item, ref, className }: PhotoProps) {
         (url) => url && url !== item.src && url !== big && !failedFallbacks.includes(url),
       )
     : undefined;
+  const pieces = needsFallback && !fallback ? bundleArtwork(item.src) : undefined;
   const pic = (src: string, onError: () => void) => (
     <img
       key={src}
@@ -544,7 +546,8 @@ function Photo({ item, ref, className }: PhotoProps) {
       {fallback && fallback === artwork ? (
         <span className="base-art-label">Base artwork · exact version not shown</span>
       ) : null}
-      {needsFallback && !fallback ? <span className="noimg">{item.name}</span> : null}
+      {pieces ? <CardBundleImage name={item.name} pieces={pieces} loading="eager" /> : null}
+      {needsFallback && !fallback && !pieces ? <span className="noimg">{item.name}</span> : null}
     </div>
   );
 }

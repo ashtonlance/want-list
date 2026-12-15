@@ -106,3 +106,21 @@
   line-height: 1.2;
   pointer-events: none;
 }
+
+/* Four exact scans from a single V-UNION bundle, within the existing fixed card frame. */
+.card-bundle-art {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+}
+.card-bundle-piece {
+  position: relative;
+  overflow: hidden;
+}
+.card-bundle-piece > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

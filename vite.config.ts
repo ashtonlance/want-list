@@ -134,6 +134,9 @@ function baseArtworkMap(): Record<number, number> {
     680245: 285254, // Lost Origin Finneon SWSH240, without the staff stamp
     607368: 285257, // Lost Origin Gengar SWSH241, without the staff stamp
     637299: 636622, // Japanese White Flare Druddigon 069/086, without Master Ball foil
+    630284: 588800, // Japanese Potion SVM 130/175, same Ayaka Yoshida art in SVD 115/139
+    630157: 567350, // Japanese Vileplume SVM 003/175, same Sekio art in SV4a 003/190
+    692383: 566918, // Japanese Rika 128/SV-P, same GIDORA art in SV3a 060/062 without Gym stamp
   });
   return result;
 }
