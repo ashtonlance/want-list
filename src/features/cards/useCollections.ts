@@ -9,8 +9,7 @@ import { useCards, useCardWrites } from "./api";
 import { allCollections, removeFromCollection, renameInCard, type CollectionSummary } from "./collections";
 
 /**
- * The list of collections, in order, is a row of its own in the layouts table, so a collection can
- * exist before it has cards and keeps the order it was given.
+ * The list of collection names lives in a row of the layouts table so empty collections can exist.
  */
 export const COLLECTIONS_DOC = "meta:collections";
 
@@ -29,7 +28,7 @@ export interface CollectionsState {
   loaded: boolean;
 }
 
-/** Every collection, saved order first, with its progress. */
+/** Every collection A–Z, with its progress. */
 export function useCollections(): CollectionsState {
   const { cards, loaded } = useCards();
   const docs = useDocsQuery("layouts");
@@ -40,10 +39,8 @@ export function useCollections(): CollectionsState {
 
 export interface CollectionWrites {
   create: (name: string) => Promise<boolean>;
-  rename: (from: string, to: string) => Promise<void>;
+  rename: (from: string, to: string) => Promise<boolean>;
   remove: (name: string) => Promise<void>;
-  /** Saves the collections in this order. */
-  reorder: (names: readonly string[]) => Promise<void>;
 }
 
 export function useCollectionWrites(): CollectionWrites {
@@ -88,12 +85,17 @@ export function useCollectionWrites(): CollectionWrites {
 
   const rename = useCallback<CollectionWrites["rename"]>(
     async (from, to) => {
-      if (!to || to === from) return;
+      if (!to) return false;
+      if (to === from) return true;
+      if (!names.includes(from)) {
+        toast("That collection no longer exists.");
+        return false;
+      }
       if (names.includes(to)) {
         toast(`${to} already exists`);
-        return;
+        return false;
       }
-      if (!(await saveNames(names.map((n) => (n === from ? to : n))))) return;
+      if (!(await saveNames(names.map((n) => (n === from ? to : n))))) return false;
       if (prefs.coll.get() === from) prefs.coll.set(to);
       // Its picks follow it, so they stay on its tab in Explore.
       for (const d of picks.data ?? [])
@@ -103,6 +105,7 @@ export function useCollectionWrites(): CollectionWrites {
         cards.filter((c) => c.collections.includes(from)).map((c) => [c, renameInCard(c, from, to)] as const),
         `Renamed to ${to}`,
       );
+      return true;
     },
     [names, saveNames, picks.data, discover, saveMany, cards, toast],
   );
@@ -130,12 +133,5 @@ export function useCollectionWrites(): CollectionWrites {
     [names, saveNames, saveMany, cards],
   );
 
-  const reorder = useCallback<CollectionWrites["reorder"]>(
-    async (next) => {
-      await saveNames(next);
-    },
-    [saveNames],
-  );
-
-  return { create, rename, remove, reorder };
+  return { create, rename, remove };
 }

@@ -9,10 +9,11 @@ export interface CollectionSummary {
   cost: number;
 }
 
-/**
- * Every collection: the saved ones in their saved order (empty ones too), then any other collection a
- * card is in, by name.
- */
+const alphabetical = new Intl.Collator("en", { sensitivity: "base", numeric: true });
+export const compareCollectionNames = (a: string, b: string) =>
+  alphabetical.compare(a, b) || a.localeCompare(b);
+
+/** Every collection A–Z, including empty saved collections and names found on cards. */
 export function allCollections(cards: readonly Card[], saved: readonly string[] = []): CollectionSummary[] {
   const m = new Map<string, CollectionSummary>();
   for (const name of saved) m.set(name, { name, total: 0, got: 0, cost: 0 });
@@ -25,11 +26,7 @@ export function allCollections(cards: readonly Card[], saved: readonly string[] 
       m.set(name, v);
     }
   }
-  const rank = (n: string) => {
-    const i = saved.indexOf(n);
-    return i < 0 ? Infinity : i;
-  };
-  return [...m.values()].sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
+  return [...m.values()].sort((a, b) => compareCollectionNames(a.name, b.name));
 }
 
 /** A collection's cards in binder order. */

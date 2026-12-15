@@ -1,5 +1,6 @@
 import { CheckIcon } from "lucide-react";
 import { Toggle } from "~/components/ui/toggle";
+import { compareCollectionNames } from "~/features/cards/collections";
 import { CollChip } from "~/features/cards/CollChip";
 import { cardImageSrc } from "~/features/cards/image";
 import { cardDrop, sharePct, type PriceHistory, type PriceDrop } from "~/features/cards/history";
@@ -134,7 +135,7 @@ export function CardRow({
         {got || c.collections.length ? (
           <div className="flags">
             {got ? <span className="flag">{ownedBadge(ownedOf(c))}</span> : null}
-            {c.collections.map((n) => (
+            {[...c.collections].sort(compareCollectionNames).map((n) => (
               <CollChip key={n} name={n} onClick={() => showCollection(n)} />
             ))}
           </div>

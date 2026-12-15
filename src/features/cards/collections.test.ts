@@ -30,12 +30,12 @@ const card = (id: string, collections: string[]): Card => ({
 });
 
 describe("allCollections", () => {
-  it("keeps saved order, includes empty saved collections, and adds the rest by name", () => {
+  it("alphabetizes legacy saved names and card-only names together, including empty collections", () => {
     const got = allCollections([card("a", ["Zebra", "Spooky"]), card("b", ["Apple"])], ["Spooky", "Kids"]);
     expect(got.map((c) => [c.name, c.total])).toEqual([
-      ["Spooky", 1],
-      ["Kids", 0],
       ["Apple", 1],
+      ["Kids", 0],
+      ["Spooky", 1],
       ["Zebra", 1],
     ]);
   });

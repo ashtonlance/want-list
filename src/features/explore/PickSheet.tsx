@@ -1,8 +1,6 @@
 import { ArtistCredit } from "~/features/explore/ArtistCredit";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
-import { Label } from "~/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
 import { useAuth } from "~/features/auth/AuthProvider";
 import { SignInHint } from "~/features/auth/SignInHint";
 import { useCards } from "~/features/cards/api";
@@ -26,7 +24,7 @@ import {
 import { ShopLinks } from "./ShopLinks";
 import { usePickStatus } from "./usePickStatus";
 import { usePicks } from "./usePicks";
-import { useCollections } from "~/features/cards/useCollections";
+import { CollectionDestination } from "./CollectionDestination";
 
 /** A card Claude picked: why, today's price, and adding or passing on it. */
 export function PickSheet({ id, onClose }: { id: string; onClose: () => void }) {
@@ -112,13 +110,10 @@ function PickDetail({ pick }: { pick: PickCard }) {
 /** Add to a collection as wanted or owned, or pass on it (and bring it back). */
 function PickActions({ pick: p }: { pick: PickCard }) {
   const { fromPick } = useAddCards();
-  const wild = p.coll === WILDCARDS;
-  const names = useCollections().collections.map((c) => c.name);
-  const choices = wild ? ["", ...names] : names.includes(p.coll) ? names : [p.coll, ...names];
-  const [coll, setColl] = useState(wild ? "" : p.coll);
+  const initial = p.coll === WILDCARDS ? "" : p.coll;
   const [busy, setBusy] = useState(false);
 
-  const add = async (want: WantOrGot) => {
+  const add = async (want: WantOrGot, coll: string) => {
     setBusy(true);
     // On success the pick shows as added and these buttons go away.
     if (!(await fromPick(p, want, coll))) setBusy(false);
@@ -129,41 +124,31 @@ function PickActions({ pick: p }: { pick: PickCard }) {
 
   return (
     <div className="sec">
-      <Label className="mb-2.5">
-        <span>Add to</span>
-        <NativeSelect
-          aria-label={`Collection for ${p.name}`}
-          value={coll}
-          onChange={(e) => setColl(e.target.value)}
-        >
-          {choices.map((n) => (
-            <NativeSelectOption key={n} value={n}>
-              {n || "No collection"}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </Label>
-      <div className="detail-acts" style={{ marginTop: 4 }}>
-        <Button
-          variant="default"
-          className="col-span-full"
-          data-act="want"
-          disabled={busy}
-          onClick={() => void add("want")}
-        >
-          Want it
-        </Button>
-        <Button disabled={busy} onClick={() => void add("got")}>
-          Got it
-        </Button>
-        {p.status === "passed" ? (
-          <Button onClick={() => void setStatus("new")}>Bring back</Button>
-        ) : (
-          <Button data-act="pass" onClick={() => void setStatus("passed")}>
-            Not for me
-          </Button>
+      <CollectionDestination cardName={p.name} initial={initial} disabled={busy}>
+        {(coll, editing) => (
+          <div className="detail-acts" style={{ marginTop: 4 }}>
+            <Button
+              variant="default"
+              className="col-span-full"
+              data-act="want"
+              disabled={busy || editing}
+              onClick={() => void add("want", coll)}
+            >
+              Want it
+            </Button>
+            <Button disabled={busy || editing} onClick={() => void add("got", coll)}>
+              Got it
+            </Button>
+            {p.status === "passed" ? (
+              <Button onClick={() => void setStatus("new")}>Bring back</Button>
+            ) : (
+              <Button data-act="pass" onClick={() => void setStatus("passed")}>
+                Not for me
+              </Button>
+            )}
+          </div>
         )}
-      </div>
+      </CollectionDestination>
     </div>
   );
 }
