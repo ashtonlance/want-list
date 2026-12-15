@@ -108,7 +108,10 @@ export function LiveResults({ set }: { set: string }) {
               label={b.name + (d?.set ? `, ${d.set}` : "")}
               img={b.image ? `${b.image}/low.webp` : d?.img}
               name={b.name}
-              meta={d ? `${d.set} · #${d.number}` : `#${b.localId}`}
+              set={d?.set ?? ""}
+              number={d?.number ?? b.localId}
+              language={d ? (d.jp ? "JP" : "EN") : undefined}
+              printing={d?.rarity}
               onOpen={() => open({ live: b.id }, b.id)}
               onPhoto={photoOf(b)}
               line={

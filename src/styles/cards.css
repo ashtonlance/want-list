@@ -870,3 +870,41 @@ body.selecting:not(:has(.bulk .inner > [data-slot="button"])) {
   gap: 16px;
   margin-top: 6px;
 }
+
+.card-caption-id,
+.card-caption-print,
+.card-caption-price small {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.25;
+}
+.card-caption-id {
+  display: flex;
+  gap: 6px;
+}
+.card-caption-number {
+  flex: none;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.card-caption-set,
+.card-caption-print {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.card-caption-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 5px;
+}
+.coll-progress-count {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.coll-progress-count strong {
+  font: 650 18px/1.25 var(--f-num);
+  color: var(--ink);
+}

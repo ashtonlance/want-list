@@ -43,7 +43,7 @@ export function SoonChip({
 }) {
   const sets = useMemo(() => upcoming(cat, lang), [cat, lang]);
   const first = sets[0];
-  // The side bar's row is narrower than a chip can grow, so it gives just the date.
+  // The narrow sidebar labels a single set Upcoming; its exact date appears in the panel.
   const side = useInSideBar();
   // Still shown while it's the filter in use, so there's always a pressed chip to tap back out of.
   if (!first && !on) return null;
@@ -58,9 +58,11 @@ export function SoonChip({
         !first
           ? undefined
           : side
-            ? when(first.date)
+            ? sets.length === 1
+              ? "Upcoming"
+              : when(first.date)
             : sets.length === 1
-              ? `out ${when(first.date)}`
+              ? `upcoming · ${when(first.date)}`
               : `next ${when(first.date)}`
       }
     />

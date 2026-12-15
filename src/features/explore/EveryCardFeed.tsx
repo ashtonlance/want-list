@@ -102,7 +102,9 @@ export function EveryCardFeed({
             label={`${i.name}, ${i.set}, Unofficial${i.artworkPrint ? ", Japanese artwork" : ""}`}
             img={i.image || null}
             name={i.name}
-            meta={i.set + (i.number ? " · #" + i.number : "")}
+            set={i.set}
+            number={i.number}
+            language={i.lang}
             privateImageRequest
             badge="Unofficial"
             line={
@@ -120,12 +122,14 @@ export function EveryCardFeed({
         <ExCard
           key={d.id}
           sr={d.id}
-          label={`${d.name}, ${d.set}${mark ? `, ${mark}` : ""}${d.market ? `, ${formatMoney(d.market)}` : ""}`}
+          label={`${d.name}, ${d.set}, #${d.number}, ${d.jp ? "Japanese" : "English"}${mark ? `, ${mark}` : ""}${d.market ? `, ${formatMoney(d.market)}` : ""}`}
           img={d.img}
           alternateImg={alternateImages?.get(row.pid)}
           name={d.name}
-          meta={`${d.set} · #${d.number}`}
-          badge={d.jp && lang !== "jp" ? "JP" : undefined}
+          set={d.set}
+          number={d.number}
+          language={d.jp ? "JP" : "EN"}
+          printing={d.rarity}
           onOpen={() => open({ live: d.id }, d.id)}
           onPhoto={photoOf(at)}
           line={
@@ -151,7 +155,7 @@ export function EveryCardFeed({
         />
       );
     },
-    [cat, onList, artistMarks, lang, open, photoOf, canWrite, addTo, fromLive, alternateImages],
+    [cat, onList, artistMarks, open, photoOf, canWrite, addTo, fromLive, alternateImages],
   );
 
   return (

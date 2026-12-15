@@ -141,7 +141,9 @@ export function ListView() {
 
   return (
     <div className="view">
-      <Stats cards={cards} loaded={loaded} status={ui.status} coll={coll} />
+      {!coll || ui.status === "got" ? (
+        <Stats cards={cards} loaded={loaded} status={ui.status} coll={coll} />
+      ) : null}
       <SignInHint />
       <section className="collbar" aria-label="Collections">
         <CollectionTabs colls={colls} current={coll} cardCount={cards.length} canWrite={canWrite} />

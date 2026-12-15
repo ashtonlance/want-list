@@ -34,7 +34,16 @@ import { mergeNames, sameName, tidyRarity } from "~/features/catalog/names";
 import { fullArtCards, isFullArt } from "~/features/catalog/rarity";
 import { usePhotoGrid } from "~/ui/Lightbox";
 import { catalogLightbox, GOT } from "./display";
-import { isPickAdded, pickImage, pickMark, pickOnList, WILDCARDS, withLive, type PickCard } from "./picks";
+import {
+  isPickAdded,
+  pickImage,
+  pickMark,
+  pickOnList,
+  reasonWithoutRarity,
+  WILDCARDS,
+  withLive,
+  type PickCard,
+} from "./picks";
 import { ALL_PICKS } from "./search";
 import { compareCollectionNames } from "~/features/cards/collections";
 import {
@@ -464,13 +473,17 @@ export function PicksView() {
                 label={`${p.name}, ${p.set}${p.market != null ? `, about ${formatMoney(p.market)}` : ""}`}
                 img={pickImage(p, p.tcgdexId ? live.map.get(p.tcgdexId) : undefined)}
                 name={p.name}
-                meta={`${p.set} · #${p.number}`}
+                set={p.set}
+                number={p.number}
+                language={p.lang}
+                printing={p.rarity}
+                reason={reasonWithoutRarity(p.reason, p.rarity)}
                 coll={isAll ? p.coll : undefined}
                 onOpen={() => open({ pick: p.id }, p.id)}
                 onPhoto={photoOf(p)}
                 line={
                   <>
-                    <PriceTag market={p.market} prefix="~" />
+                    <PriceTag market={p.market} />
                     {mark ? (
                       <AddedMark have={mark === GOT} />
                     ) : canWrite && p.status !== "passed" ? (
