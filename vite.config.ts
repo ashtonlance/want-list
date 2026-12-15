@@ -408,6 +408,50 @@ function baseArtworkMap(): Record<number, number> {
     637566: 488105, // 2024 Worlds Ultra Ball, Scarlet & Violet Base Set 196
     637574: 488105, // 2024 Worlds Ultra Ball, Scarlet & Violet Base Set 196
     637589: 284051, // 2024 Worlds Giratina VSTAR, Lost Origin 131
+    // Sun & Moon Trainer Kit: verified original English art, not necessarily the same finish or deck number.
+    152816: 126872, // Caterpie, SM Base Set 1
+    152830: 126979, // Trumbeak, SM Base Set 107
+    152831: 131027, // Fletchling, SM - Guardians Rising 109
+    152832: 126981, // Yungoos, SM Base Set 109
+    152833: 131028, // Fletchinder, SM - Guardians Rising 110
+    152836: 126978, // Pikipek, SM Base Set 106
+    152837: 152838, // Lycanroc (#30 Holofoil), SM Trainer Kit: Lycanroc & Alolan Raichu 30
+    152840: 126992, // Hau, SM Base Set 120
+    152841: 126992, // Hau, SM Base Set 120
+    152842: 126992, // Hau, SM Base Set 120
+    152843: 126992, // Hau, SM Base Set 120
+    152846: 126991, // Great Ball, SM Base Set 119
+    152847: 126991, // Great Ball, SM Base Set 119
+    152848: 126980, // Toucannon, SM Base Set 108
+    152849: 126986, // Big Malasada, SM Base Set 114
+    152862: 126983, // Stufful, SM Base Set 111
+    152863: 126926, // Golbat, SM Base Set 55
+    152864: 126925, // Zubat, SM Base Set 54
+    152865: 126969, // Spearow, SM Base Set 97
+    152869: 152608, // Pikachu - SM86, SM Promos SM86
+    152870: 126999, // Potion, SM Base Set 127
+    152871: 126884, // Grubbin, SM Base Set 13
+    152872: 152873, // Alolan Raichu (#30 Holofoil), SM Trainer Kit: Lycanroc & Alolan Raichu 30
+    152874: 126984, // Bewear, SM Base Set 112
+    152877: 126924, // Togedemaru, SM Base Set 53
+    // Matched original artwork for promos and replicas, without their staff, placement or signature mark.
+    151706: 151702, // Salazzle - SM73 (Prerelease), SM Promos SM73
+    151707: 151703, // Regirock - SM74 (Prerelease), SM Promos SM74
+    151708: 151701, // Alolan Raichu - SM72 (Prerelease), SM Promos SM72
+    179432: 179429, // Champions Festival - SM78 (World Championships 2017), SM Promos SM78
+    198361: 198360, // Champions Festival - SM231 (World Championships 2019), SM Promos SM231
+    198362: 198360, // Champions Festival - SM231 (World Championships 2019), SM Promos SM231
+    198363: 198360, // Champions Festival - SM231 (World Championships 2019), SM Promos SM231
+    198365: 198360, // Champions Festival - SM231 (World Championships 2019), SM Promos SM231
+    198366: 198360, // Champions Festival - SM231 (World Championships 2019), SM Promos SM231
+    198367: 198360, // Champions Festival - SM231 (World Championships 2019), SM Promos SM231
+    199331: 175064, // Champions Festival - SM148 (World Championships 2018), SM Promos SM148
+    199332: 175064, // Champions Festival - SM148 (World Championships 2018), SM Promos SM148
+    199333: 175064, // Champions Festival - SM148 (World Championships 2018), SM Promos SM148
+    199334: 175064, // Champions Festival - SM148 (World Championships 2018), SM Promos SM148
+    199335: 175064, // Champions Festival - SM148 (World Championships 2018), SM Promos SM148
+    199336: 175064, // Champions Festival - SM148 (World Championships 2018), SM Promos SM148
+    542053: 250313, // Zacian V, Celebrations 16
   });
   return result;
 }
