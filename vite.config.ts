@@ -209,6 +209,184 @@ function baseArtworkMap(): Record<number, number> {
     485081: 223064, // Rotom Phone, Champion's Path 64
     485085: 208516, // Switch, Sword & Shield Base Set 183
     485086: 241828, // Echoing Horn, Chilling Reign 136
+    // 2023 Worlds replicas: same illustration on the original English printing.
+    541766: 451396, // Lugia VSTAR, Silver Tempest 139
+    541767: 450289, // Lugia V, Silver Tempest 138
+    541768: 450294, // Archeops, Silver Tempest 147
+    541769: 263740, // Lumineon V, Brilliant Stars 40
+    541770: 284068, // Snorlax, Lost Origin 143/196
+    541772: 246857, // Pumpkaboo, Evolving Skies 76
+    541773: 451645, // Radiant Tsareena, Silver Tempest 16
+    541774: 276980, // Slaking V, Pokemon GO 58
+    541775: 272377, // Wyrdeer V, Astral Radiance 134
+    541783: 497557, // Iono, Paldea Evolved 185
+    541791: 263859, // Collapsed Stadium, Brilliant Stars 137
+    541792: 241851, // Path to the Peak, Chilling Reign 148
+    541793: 451801, // Capturing Aroma, Silver Tempest 153
+    541795: 263870, // Ultra Ball, Brilliant Stars 150
+    541797: 534446, // Nest Ball, Paldean Fates 084/091
+    541799: 257307, // Double Turbo Energy, Brilliant Stars 151
+    541801: 497563, // Jet Energy, Paldea Evolved 190
+    541802: 284108, // Gift Energy, Lost Origin 171
+    541803: 497567, // Therapeutic Energy, Paldea Evolved 193
+    541804: 451817, // V Guard Energy, Silver Tempest 169
+    541809: 253275, // Mew VMAX, Fusion Strike 114
+    541810: 253274, // Mew V, Fusion Strike 113
+    541811: 253333, // Genesect V, Fusion Strike 185
+    541812: 253308, // Meloetta, Fusion Strike 124
+    541813: 253158, // Oricorio, Fusion Strike 42
+    541814: 253127, // Fusion Strike Energy, Fusion Strike 244
+    541815: 257307, // Double Turbo Energy, Brilliant Stars 151
+    541818: 497557, // Iono, Paldea Evolved 185
+    541819: 253110, // Judge, Fusion Strike 235
+    541820: 284093, // Lost City, Lost Origin 161
+    541821: 246769, // Crystal Cave, Evolving Skies 144
+    541822: 241851, // Path to the Peak, Chilling Reign 148
+    541823: 253091, // Battle VIP Pass, Fusion Strike 225
+    541824: 253100, // Cram-o-matic, Fusion Strike 229
+    541825: 253111, // Power Tablet, Fusion Strike 236
+    541826: 263870, // Ultra Ball, Brilliant Stars 150
+    542035: 451804, // Forest Seal Stone, Silver Tempest 156
+    542036: 263857, // Choice Belt, Brilliant Stars 135
+    542037: 284094, // Lost Vacuum, Lost Origin 162
+    542038: 534446, // Nest Ball, Paldean Fates 084/091
+    542039: 272406, // Switch Cart, Astral Radiance 154
+    542040: 284084, // Box of Disaster, Lost Origin 154
+    542041: 234117, // Escape Rope, Battle Styles 125
+    542042: 488088, // Pal Pad, Scarlet & Violet Base Set 182
+    542043: 487951, // Gardevoir ex, Scarlet & Violet Base Set 86
+    542044: 241722, // Gardevoir, Chilling Reign 61
+    542045: 451722, // Kirlia, Silver Tempest 68
+    542046: 241721, // Kirlia (060/198), Chilling Reign 060/198
+    542047: 272261, // Ralts (060/189/), Astral Radiance 060/189
+    542048: 451721, // Ralts (067/195/), Silver Tempest 067/195
+    542050: 263741, // Manaphy, Brilliant Stars 41
+    542051: 250309, // Mew, Celebrations 11
+    542052: 272246, // Radiant Greninja, Astral Radiance 46
+    542055: 497565, // Reversal Energy, Paldea Evolved 192
+    542056: 497557, // Iono, Paldea Evolved 185
+    542060: 263859, // Collapsed Stadium, Brilliant Stars 137
+    542061: 253091, // Battle VIP Pass, Fusion Strike 225
+    542064: 263870, // Ultra Ball, Brilliant Stars 150
+    542065: 241835, // Fog Crystal, Chilling Reign 140
+    542066: 107267, // Super Rod, XY - BREAKthrough 149
+    542067: 451804, // Forest Seal Stone, Silver Tempest 156
+    542068: 284094, // Lost Vacuum, Lost Origin 162
+    542069: 488088, // Pal Pad, Scarlet & Violet Base Set 182
+    542071: 283946, // Sableye, Lost Origin 70
+    542072: 283924, // Cramorant, Lost Origin 50
+    542073: 247298, // Dragonite V, Sword & Shield Promo Cards SWSH154
+    542074: 250298, // Kyogre, Celebrations 3
+    542075: 263741, // Manaphy, Brilliant Stars 41
+    542076: 272246, // Radiant Greninja, Astral Radiance 46
+    542077: 263754, // Raikou V, Brilliant Stars 48
+    542081: 284085, // Colress's Experiment, Lost Origin 155
+    542082: 241844, // Klara, Chilling Reign 145
+    542083: 276996, // PokeStop, Pokemon GO 68
+    542084: 253091, // Battle VIP Pass, Fusion Strike 225
+    542085: 234117, // Escape Rope, Battle Styles 125
+    542086: 282257, // Mirage Gate, Lost Origin 163
+    542087: 272406, // Switch Cart, Astral Radiance 154
+    542088: 488087, // Nest Ball, Scarlet & Violet Base Set 181
+    542090: 451804, // Forest Seal Stone, Silver Tempest 156
+    542091: 284094, // Lost Vacuum, Lost Origin 162
+    542092: 241828, // Echoing Horn, Chilling Reign 136
+    542093: 272398, // Hisuian Heavy Ball, Astral Radiance 146
+    542094: 488088, // Pal Pad, Scarlet & Violet Base Set 182
+    557125: 107267, // Super Rod, XY - BREAKthrough 149
+    637455: 451801, // Capturing Aroma, Silver Tempest 153
+    637465: 497563, // Jet Energy, Paldea Evolved 190
+    682917: 263740, // Lumineon V, Brilliant Stars 40
+    696117: 497548, // Choice Belt, Paldea Evolved 176
+    // 2024 Worlds replicas: same illustration on the original English printing.
+    637513: 542853, // Roaring Moon, Temporal Forces 109
+    637514: 542822, // Flutter Mane, Temporal Forces 78
+    637515: 542841, // Great Tusk, Temporal Forces 97
+    637516: 542662, // Explorer's Guidance, Temporal Forces 147
+    637517: 542651, // Ancient Booster Energy Capsule, Temporal Forces 140
+    637518: 542674, // Prime Catcher, Temporal Forces 157
+    637519: 542674, // Prime Catcher, Temporal Forces 157
+    637520: 542677, // Rescue Board, Temporal Forces 159
+    637521: 542674, // Prime Catcher, Temporal Forces 157
+    637522: 542664, // Future Booster Energy Capsule, Temporal Forces 149
+    637523: 560348, // Fezandipiti ex, Shrouded Fable 38
+    637524: 560372, // Night Stretcher, Shrouded Fable 61
+    637525: 560348, // Fezandipiti ex, Shrouded Fable 38
+    637526: 560358, // Kyurem, Shrouded Fable 047/064
+    637527: 560348, // Fezandipiti ex, Shrouded Fable 38
+    637528: 560368, // Colress's Tenacity, Shrouded Fable 57
+    637529: 272246, // Radiant Greninja, Astral Radiance 46
+    637530: 272391, // Dark Patch, Astral Radiance 139
+    637531: 272398, // Hisuian Heavy Ball, Astral Radiance 146
+    637533: 272407, // Temple of Sinnoh, Astral Radiance 155
+    637534: 272246, // Radiant Greninja, Astral Radiance 46
+    637535: 272406, // Switch Cart, Astral Radiance 154
+    637536: 272388, // Canceling Cologne, Astral Radiance 136
+    637537: 272392, // Energy Loto, Astral Radiance 140
+    637538: 523851, // Professor Sada's Vitality, Paradox Rift 170
+    637540: 523841, // Counter Catcher, Paradox Rift 160
+    637541: 523844, // Earthen Vessel, Paradox Rift 163
+    637542: 523706, // Iron Hands ex, Paradox Rift 70
+    637543: 523666, // Iron Bundle, Paradox Rift 56
+    637544: 523861, // Techno Radar, Paradox Rift 180
+    637545: 523844, // Earthen Vessel, Paradox Rift 163
+    637546: 523860, // Technical Machine: Turbo Energize, Paradox Rift 179
+    637548: 497562, // Superior Energy Retrieval, Paldea Evolved 189
+    637549: 497560, // Super Rod, Paldea Evolved 188
+    637550: 497590, // Squawkabilly ex, Paldea Evolved 169
+    637551: 497557, // Iono, Paldea Evolved 185
+    637553: 497562, // Superior Energy Retrieval, Paldea Evolved 189
+    637554: 497560, // Super Rod, Paldea Evolved 188
+    637555: 497590, // Squawkabilly ex, Paldea Evolved 169
+    637559: 497557, // Iono, Paldea Evolved 185
+    637560: 488087, // Nest Ball, Scarlet & Violet Base Set 181
+    637561: 488092, // Pokegear 3.0, Scarlet & Violet Base Set 186
+    637563: 488074, // Defiance Band, Scarlet & Violet Base Set 169
+    637564: 488007, // Hawlucha, Scarlet & Violet Base Set 118
+    637565: 475423, // Professor's Research, Scarlet & Violet Base Set 189/198
+    637567: 488087, // Nest Ball, Scarlet & Violet Base Set 181
+    637568: 488078, // Energy Switch, Scarlet & Violet Base Set 173
+    637569: 488102, // Switch, Scarlet & Violet Base Set 194
+    637570: 475420, // Miraidon ex, Scarlet & Violet Base Set 81
+    637571: 475423, // Professor's Research, Scarlet & Violet Base Set 189/198
+    637572: 488075, // Electric Generator, Scarlet & Violet Base Set 170
+    637573: 488087, // Nest Ball, Scarlet & Violet Base Set 181
+    637575: 488081, // Judge, Scarlet & Violet Base Set 176
+    637576: 488089, // Penny, Scarlet & Violet Base Set 183
+    637577: 488092, // Pokegear 3.0, Scarlet & Violet Base Set 186
+    637578: 488073, // Crushing Hammer, Scarlet & Violet Base Set 168
+    637579: 488093, // Pokemon Catcher, Scarlet & Violet Base Set 187
+    637580: 550207, // Secret Box, Twilight Masquerade 163
+    637581: 550069, // Teal Mask Ogerpon ex, Twilight Masquerade 25
+    637582: 550174, // Dragapult ex, Twilight Masquerade 130
+    637583: 550185, // Bloodmoon Ursaluna ex, Twilight Masquerade 141
+    637584: 550121, // Iron Thorns ex, Twilight Masquerade 77
+    637585: 451788, // Regidrago V, Silver Tempest 135
+    637586: 451395, // Regidrago VSTAR, Silver Tempest 136
+    637587: 451804, // Forest Seal Stone, Silver Tempest 156
+    637588: 284059, // Hisuian Goodra VSTAR, Lost Origin 136
+    637590: 284094, // Lost Vacuum, Lost Origin 162
+    637591: 284093, // Lost City, Lost Origin 161
+    637592: 516566, // Mew ex, Scarlet & Violet 151 151
+    637593: 516566, // Mew ex, Scarlet & Violet 151 151
+    637594: 516723, // Giovanni's Charisma, Scarlet & Violet 151 161
+    637595: 509788, // Town Store, Obsidian Flames 196
+    637596: 509778, // Arven, Obsidian Flames 186
+    637597: 509778, // Arven, Obsidian Flames 186
+    637598: 263740, // Lumineon V, Brilliant Stars 40
+    637599: 263754, // Raikou V, Brilliant Stars 48
+    637600: 257307, // Double Turbo Energy, Brilliant Stars 151
+    637601: 257307, // Double Turbo Energy, Brilliant Stars 151
+    637602: 276996, // PokeStop, Pokemon GO 68
+    637603: 276954, // Zapdos, Pokemon GO 029/078
+    641172: 475423, // Professor's Research, Scarlet & Violet Base Set 189/198
+    641173: 542674, // Prime Catcher, Temporal Forces 157
+    642092: 451395, // Regidrago VSTAR, Silver Tempest 136
+    642093: 550121, // Iron Thorns ex, Twilight Masquerade 77
+    642094: 542853, // Roaring Moon, Temporal Forces 109
+    642095: 475420, // Miraidon ex, Scarlet & Violet Base Set 81
+    647063: 523844, // Earthen Vessel, Paradox Rift 163
+    647064: 488088, // Pal Pad, Scarlet & Violet Base Set 182
   });
   return result;
 }
