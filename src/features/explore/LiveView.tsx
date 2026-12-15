@@ -41,7 +41,7 @@ import { ArtistGallery } from "./ArtistGallery";
 import { EveryCardFeed } from "./EveryCardFeed";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { browseSets, includesLanguage, isBrowseSetKey, legacyBrowseSet, type BrowseSet } from "./browseSets";
-import { browseParams, resolveBrowseUi, setAfterSwitch } from "./browseState";
+import { browseParams, resolveBrowseUi, setAfterSwitch, setSelection } from "./browseState";
 import { exactSetArtwork } from "./setArtwork";
 import { useTdSetArtwork, useTdSets } from "./live";
 import { validateLiveSearch, type LiveSearch } from "./search";
@@ -158,12 +158,12 @@ function Browse() {
     if (lang === ui.lang) return;
     patchLiveUi({ lang });
     const nextSet = setAfterSwitch(set, lang);
-    update({ lang, set: nextSet, order: set && !nextSet ? "new" : ui.feedSort }, false);
+    update({ ...(set && !nextSet ? setSelection(undefined, ui.era) : {}), lang }, false);
     toTop();
   };
   const chooseSet = (key: string) => {
-    if (key === set) return;
-    update({ set: key || undefined, order: key ? "number" : "new" }, false);
+    if (key === set && (key || ui.era !== "soon")) return;
+    update(setSelection(key, ui.era), false);
     toTop();
   };
   const feed =
@@ -299,14 +299,7 @@ function Browse() {
           }
           sideAfter={filters}
         >
-          <RailItem
-            label="Every card"
-            pressed={!set && !soon}
-            onPick={() => {
-              if (soon) update({ set: undefined, era: "any" });
-              else chooseSet("");
-            }}
-          />
+          <RailItem label="Every card" pressed={!set && !soon} onPick={() => chooseSet("")} />
           {catalog.data ? (
             <SoonChip
               cat={catalog.data}

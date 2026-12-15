@@ -8,7 +8,7 @@ import {
   type UpcomingRow,
 } from "~/features/upcoming/model";
 import { browseSets, legacyBrowseSet } from "./browseSets";
-import { browseParams, resolveBrowseUi, setAfterSwitch } from "./browseState";
+import { browseParams, resolveBrowseUi, setAfterSwitch, setSelection } from "./browseState";
 import { exactSetArtwork } from "./setArtwork";
 import { validateLiveSearch } from "./search";
 import { DEFAULT_LIVE_UI } from "./state";
@@ -157,4 +157,25 @@ it("uses the same collector-number order for official cards and eligible preview
   };
   expect(combineFeed(catalog, [1, 2], [preview], "number")).toEqual([1, preview, 2]);
   expect(combineFeed(catalog, [2, 1], [preview], "number-asc")).toEqual([2, preview, 1]);
+});
+
+it("leaves the upcoming-only filter when selecting a set and still shows its cards", () => {
+  const browse = validateLiveSearch({ lang: "both", era: "soon", q: "Blastoise" });
+  const upcoming = resolveBrowseUi(DEFAULT_LIVE_UI, browse, "");
+  expect(upcoming.era).toBe("soon");
+
+  const announced = { ...browse, ...browseParams(upcoming), ...setSelection(fists, upcoming.era) };
+  expect(announced).toMatchObject({ set: fists, era: "any", order: "number" });
+  expect(browseSets(catalog).get(fists)?.released).toBe(false);
+
+  // Old URLs may still have the leaked filter attached to a set.
+  const stale = resolveBrowseUi(DEFAULT_LIVE_UI, { ...announced, era: "soon" }, fists);
+  const released = { ...announced, ...browseParams(stale), ...setSelection(aura, stale.era) };
+  expect(released).toMatchObject({ set: aura, lang: "both", era: "any", q: "Blastoise" });
+  const ui = resolveBrowseUi({ ...DEFAULT_LIVE_UI, era: "soon" }, released, aura);
+  expect(
+    feedRows(catalog, { lang: ui.lang, sort: ui.feedSort, era: ui.era, cap: 0, q: released.q, set: aura }),
+  ).toEqual([1, 2]);
+  expect(setSelection(undefined, "soon")).toEqual({ set: undefined, order: "new", era: "any" });
+  expect(setSelection(aura, "2020s").era).toBe("2020s");
 });
