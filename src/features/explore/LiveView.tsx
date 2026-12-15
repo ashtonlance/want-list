@@ -5,6 +5,7 @@ import { Button } from "~/components/ui/button";
 import { Toggle } from "~/components/ui/toggle";
 import { formatDate } from "~/lib/format";
 import { useAuth } from "~/features/auth/AuthProvider";
+import { SetChecklist } from "~/features/checklists/SetChecklist";
 import { useCatalog } from "~/features/catalog/catalog";
 import { useCollections } from "~/features/cards/useCollections";
 import { FEED_ERA_OPTIONS } from "~/features/catalog/era";
@@ -348,6 +349,7 @@ function Browse() {
             ) : null}
           </div>
           <div className="ex-set-actions">
+            {catalog.data ? <SetChecklist catalog={catalog.data} set={picked} /> : null}
             <Toggle
               size="sm"
               pressed={ui.look === "fullart"}

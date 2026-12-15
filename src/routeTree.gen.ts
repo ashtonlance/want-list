@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BindersRouteRouteImport } from './routes/binders/route'
 import { Route as ExploreRouteRouteImport } from './routes/explore/route'
 import { Route as ShareRouteImport } from './routes/share'
+import { Route as TradeNightRouteImport } from './routes/trade-night'
 import { Route as BindersIndexRouteImport } from './routes/binders/index'
 import { Route as BindersScanRouteImport } from './routes/binders/scan'
 import { Route as ExploreIndexRouteImport } from './routes/explore/index'
@@ -36,6 +37,11 @@ const ExploreRouteRoute = ExploreRouteRouteImport.update({
 const ShareRoute = ShareRouteImport.update({
   id: '/share',
   path: '/share',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TradeNightRoute = TradeNightRouteImport.update({
+  id: '/trade-night',
+  path: '/trade-night',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BindersIndexRoute = BindersIndexRouteImport.update({
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/binders': typeof BindersRouteRouteWithChildren
   '/explore': typeof ExploreRouteRouteWithChildren
   '/share': typeof ShareRoute
+  '/trade-night': typeof TradeNightRoute
   '/binders/scan': typeof BindersScanRoute
   '/explore/picks': typeof ExplorePicksRoute
   '/binders/': typeof BindersIndexRoute
@@ -72,6 +79,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/share': typeof ShareRoute
+  '/trade-night': typeof TradeNightRoute
   '/binders/scan': typeof BindersScanRoute
   '/explore/picks': typeof ExplorePicksRoute
   '/binders': typeof BindersIndexRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   '/binders': typeof BindersRouteRouteWithChildren
   '/explore': typeof ExploreRouteRouteWithChildren
   '/share': typeof ShareRoute
+  '/trade-night': typeof TradeNightRoute
   '/binders/scan': typeof BindersScanRoute
   '/explore/picks': typeof ExplorePicksRoute
   '/binders/': typeof BindersIndexRoute
@@ -95,6 +104,7 @@ export interface FileRouteTypes {
     | '/binders'
     | '/explore'
     | '/share'
+    | '/trade-night'
     | '/binders/scan'
     | '/explore/picks'
     | '/binders/'
@@ -103,6 +113,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/share'
+    | '/trade-night'
     | '/binders/scan'
     | '/explore/picks'
     | '/binders'
@@ -113,6 +124,7 @@ export interface FileRouteTypes {
     | '/binders'
     | '/explore'
     | '/share'
+    | '/trade-night'
     | '/binders/scan'
     | '/explore/picks'
     | '/binders/'
@@ -124,6 +136,7 @@ export interface RootRouteChildren {
   BindersRouteRoute: typeof BindersRouteRouteWithChildren
   ExploreRouteRoute: typeof ExploreRouteRouteWithChildren
   ShareRoute: typeof ShareRoute
+  TradeNightRoute: typeof TradeNightRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -154,6 +167,13 @@ declare module '@tanstack/react-router' {
       path: '/share'
       fullPath: '/share'
       preLoaderRoute: typeof ShareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trade-night': {
+      id: '/trade-night'
+      path: '/trade-night'
+      fullPath: '/trade-night'
+      preLoaderRoute: typeof TradeNightRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/binders/': {
@@ -220,6 +240,7 @@ const rootRouteChildren: RootRouteChildren = {
   BindersRouteRoute: BindersRouteRouteWithChildren,
   ExploreRouteRoute: ExploreRouteRouteWithChildren,
   ShareRoute: ShareRoute,
+  TradeNightRoute: TradeNightRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

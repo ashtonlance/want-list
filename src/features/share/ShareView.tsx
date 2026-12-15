@@ -1,11 +1,11 @@
 import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { Empty, EmptyDescription } from "~/components/ui/empty";
-import { useCallback, useMemo } from "react";
+import { Toggle } from "~/components/ui/toggle";
+import { useCallback, useMemo, useState } from "react";
 import { useCards } from "~/features/cards/api";
 import { cardImageSrc } from "~/features/cards/image";
 import { lightboxItem } from "~/features/cards/lightboxItem";
-import { shortPrice } from "~/features/cards/pricing";
 import type { Card } from "~/features/cards/types";
 import { formatMoney, plural } from "~/lib/format";
 import { useScrollRestoration } from "~/lib/scroll";
@@ -13,13 +13,32 @@ import { CardImage } from "~/ui/CardImage";
 import { usePhotoGrid } from "~/ui/Lightbox";
 import { VirtualGrid } from "~/ui/VirtualGrid";
 import { SkeletonGrid } from "~/ui/Skeleton";
-import { buyUrl, printingOf, sharedList } from "./share";
+import {
+  buyUrl,
+  giftPrice,
+  GIFT_BUDGETS,
+  printingOf,
+  sharedList,
+  withinBudget,
+  type GiftBudget,
+} from "./share";
 
-function ShareTile({ card: c, onPhoto }: { card: Card; onPhoto: (() => void) | undefined }) {
-  const sp = shortPrice(c);
+function ShareTile({
+  card: c,
+  onPhoto,
+  featured = false,
+}: {
+  card: Card;
+  onPhoto: (() => void) | undefined;
+  featured?: boolean;
+}) {
+  const price = giftPrice(c);
   const printing = printingOf(c);
+  const metadata = [c.lang === "JP" ? "Japanese" : "English", c.set, c.number ? `#${c.number}` : ""]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <article className="share-tile" data-sr={c.id}>
+    <article className={featured ? "share-tile share-featured" : "share-tile"} data-sr={c.id}>
       <button
         type="button"
         className="tile-img"
@@ -29,20 +48,33 @@ function ShareTile({ card: c, onPhoto }: { card: Card; onPhoto: (() => void) | u
       >
         <CardImage src={cardImageSrc(c)} name={c.name} />
       </button>
-      <div className="tile-name">{c.name}</div>
-      <div className="tile-sub">
-        {[c.lang === "JP" ? "Japanese" : "", c.set, c.number ? `#${c.number}` : ""]
-          .filter(Boolean)
-          .join(" · ")}
-      </div>
-      {printing ? <div className="tile-sub tile-variant">{printing}</div> : null}
-      <div className="share-buy">
-        <span className="share-price num">{sp?.amt ?? "No price yet"}</span>
-        <Button asChild variant="default" size="sm" className="rounded-full">
-          <a href={buyUrl(c)} target="_blank" rel="noopener">
-            Buy
-          </a>
-        </Button>
+      <div className="share-info">
+        {featured ? <h2 className="sec-title">Most wanted</h2> : null}
+        <h3 className="share-name">{c.name}</h3>
+        <div className="share-printing">{metadata}</div>
+        {printing ? <div className="share-printing">{printing}</div> : null}
+        <div className="share-buy">
+          <div className="share-quote">
+            {price ? (
+              <>
+                <strong className="share-price num">{formatMoney(price.amount)}</strong>
+                <span>{price.label}</span>
+              </>
+            ) : (
+              <span>No price yet</span>
+            )}
+          </div>
+          <Button asChild variant="default" size="sm" className="rounded-full">
+            <a
+              href={buyUrl(c)}
+              target="_blank"
+              rel="noopener"
+              aria-label={`Shop for ${c.name}, ${metadata}${printing ? `, ${printing}` : ""}`}
+            >
+              Shop
+            </a>
+          </Button>
+        </div>
       </div>
     </article>
   );
@@ -55,9 +87,9 @@ function Section({
   scrollKey,
 }: {
   title: string;
-  scrollKey?: string;
   cards: readonly Card[];
-  photoOf: (c: Card) => (() => void) | undefined;
+  photoOf: (card: Card) => (() => void) | undefined;
+  scrollKey: string;
 }) {
   const renderTile = useCallback(
     (c: Card) => <ShareTile key={c.id} card={c} onPhoto={photoOf(c)} />,
@@ -67,7 +99,7 @@ function Section({
   return (
     <section className="share-sec" aria-label={title}>
       <h2 className="sec-title">{title}</h2>
-      {scrollKey && cards.length > 80 ? (
+      {cards.length > 80 ? (
         <VirtualGrid className="list grid" items={cards} scrollKey={scrollKey} renderItem={renderTile} />
       ) : (
         <div className="list grid">{cards.map(renderTile)}</div>
@@ -76,45 +108,61 @@ function Section({
   );
 }
 
-/** The read-only want list for family and friends: what's still wanted, priority picks first, with prices. */
+/** The public, read-only gift list. No editor controls or collection data beyond the linked scope. */
 export function ShareView({ coll }: { coll: string | null }) {
   const { cards, loaded, failed } = useCards();
+  const [budget, setBudget] = useState<GiftBudget>(null);
   const list = useMemo(() => sharedList(cards, coll), [cards, coll]);
-  const rows = useMemo(() => [...list.top, ...list.rest], [list]);
+  const top = useMemo(() => withinBudget(list.top, budget), [list.top, budget]);
+  const rest = useMemo(() => withinBudget(list.rest, budget), [list.rest, budget]);
+  const [featured, ...otherPriorities] = top;
+  const rows = useMemo(() => [...top, ...rest], [top, rest]);
   const toPhoto = useCallback((c: Card) => {
     const src = cardImageSrc(c);
     return src ? lightboxItem(c, src) : null;
   }, []);
   const photoOf = usePhotoGrid(rows, toPhoto);
-  const scrollKey = `share:${coll ?? ""}`;
+  const scrollKey = `share:${coll ?? ""}:${budget ?? "any"}`;
   useScrollRestoration(scrollKey, loaded);
+  const priorityIsLarger = otherPriorities.length > rest.length;
 
   let body;
   if (!loaded && !failed) body = <SkeletonGrid className="list grid" count={9} />;
   else if (failed) body = <Alert>Couldn&apos;t load the list. Check your connection and try again.</Alert>;
-  else if (!rows.length)
+  else if (!list.count)
     body = (
       <Empty>
         <EmptyDescription>Nothing on this list right now.</EmptyDescription>
       </Empty>
     );
-  else
+  else if (!rows.length) {
+    body = (
+      <Empty>
+        <EmptyDescription>No cards with a known price fit this budget.</EmptyDescription>
+        <Button variant="outline" onClick={() => setBudget(null)}>
+          See all cards
+        </Button>
+      </Empty>
+    );
+  } else {
     body = (
       <>
+        {featured ? <ShareTile card={featured} onPhoto={photoOf(featured)} featured /> : null}
         <Section
-          title="Most wanted"
-          cards={list.top}
+          title="More priority picks"
+          cards={otherPriorities}
           photoOf={photoOf}
-          scrollKey={list.top.length > list.rest.length ? scrollKey : undefined}
+          scrollKey={priorityIsLarger ? scrollKey : `${scrollKey}:priority`}
         />
         <Section
-          title={list.top.length ? "Also wanted" : "Wanted"}
-          cards={list.rest}
+          title={featured ? "Also wanted" : "Wanted"}
+          cards={rest}
           photoOf={photoOf}
-          scrollKey={list.top.length <= list.rest.length ? scrollKey : undefined}
+          scrollKey={!priorityIsLarger ? scrollKey : `${scrollKey}:wanted`}
         />
       </>
     );
+  }
 
   return (
     <div className="share">
@@ -122,17 +170,33 @@ export function ShareView({ coll }: { coll: string | null }) {
         <small>Poke Cards</small>
         <h1>Ashton&apos;s want list</h1>
         {coll ? <p className="share-coll">{coll}</p> : null}
-        {loaded && rows.length ? (
-          <p className="share-sum">
-            {plural(list.count, "card")}
-            {list.total > 0
-              ? ` · about ${formatMoney(Math.round(list.total)).replace(/\.00$/, "")} in all`
-              : ""}
-          </p>
+        {loaded && !failed && list.count > 0 ? (
+          <p className="share-sum">Find a card he still wants and check the printing before buying.</p>
         ) : null}
       </header>
+      {loaded && !failed && list.count > 0 ? (
+        <section className="share-budget" aria-label="Filter by gift budget">
+          <h2 className="sec-title">Gift budget</h2>
+          <div className="share-budget-options">
+            {GIFT_BUDGETS.map((cap) => (
+              <Toggle key={cap ?? "any"} pressed={budget === cap} onClick={() => setBudget(cap)}>
+                {cap == null ? "Any budget" : `Up to $${cap}`}
+              </Toggle>
+            ))}
+          </div>
+          <p className="share-result-count">
+            <span role="status">
+              {plural(rows.length, "card")}
+              {budget == null ? "" : ` up to $${budget}`}
+            </span>
+            {" · Only shipped deals include shipping."}
+          </p>
+        </section>
+      ) : null}
       {body}
-      <p className="share-foot">Prices update every day. Tap a picture to see the card up close.</p>
+      {rows.length > 0 && !failed ? (
+        <p className="share-foot">Prices can change. Tap a picture to see the card up close.</p>
+      ) : null}
     </div>
   );
 }

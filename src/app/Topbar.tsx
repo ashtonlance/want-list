@@ -1,4 +1,4 @@
-import { useLocation } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { useAuth } from "~/features/auth/AuthProvider";
@@ -25,7 +25,9 @@ function useScrolled(): boolean {
 }
 
 export function Topbar() {
-  const section = sectionOf(useLocation({ select: (l) => l.pathname }));
+  const pathname = useLocation({ select: (l) => l.pathname });
+  const trading = pathname === "/trade-night";
+  const section = sectionOf(pathname);
   const coll = useActiveCollection();
   const { email, canWrite } = useAuth();
   const { open } = useOverlayNav();
@@ -33,7 +35,7 @@ export function Topbar() {
   const share = useShareLink();
   // A saved collection name is only trusted once collections load, so a renamed one isn't shared.
   const collsLoaded = useCollections().loaded;
-  const title = section === "list" ? (coll ?? "My list") : TITLES[section];
+  const title = trading ? "Trade Night" : section === "list" ? (coll ?? "My list") : TITLES[section];
 
   return (
     <header className={"topbar" + (scrolled ? " scrolled" : "")}>
@@ -49,7 +51,16 @@ export function Topbar() {
           </div>
         )}
         <div className="tb-acts">
-          {section === "list" ? (
+          {trading ? (
+            <Button asChild size="sm" variant="ghost">
+              <Link to="/">My list</Link>
+            </Button>
+          ) : section === "list" ? (
+            <Button asChild size="sm" variant="secondary">
+              <Link to="/trade-night">Trade Night</Link>
+            </Button>
+          ) : null}
+          {section === "list" && !trading ? (
             <Button
               size="icon"
               aria-label={coll ? `Share ${coll}` : "Share the want list"}
@@ -59,7 +70,7 @@ export function Topbar() {
               <ShareIcon />
             </Button>
           ) : null}
-          {canWrite && section === "list" ? (
+          {canWrite && section === "list" && !trading ? (
             <Button
               variant="default"
               size="icon"
