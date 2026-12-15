@@ -325,6 +325,12 @@ it.each([
   [642095, 475420],
   [647063, 523844],
   [647064, 488088],
+  [534467, 90260],
+  [534491, 87751],
+  [690647, 83763],
+  [514538, 89721],
+  [492140, 91234],
+  [497147, 117886],
 ])("labels verified base art for public product %i after all exact URLs fail", (product, base) => {
   const view = render(<CardImage name="Parallel card" src={tcgImage(product)} alt="card" />);
   expect(view.queryByText("Base art")).toBeNull();
@@ -360,4 +366,26 @@ it("uses four exact Morpeko pieces in artwork order only after the combined scan
   view.rerender(<CardImage name="Morpeko piece" src={tcgImage(477065)} alt="card" />);
   expect(view.getByAltText("card").getAttribute("src")).toBe(tcgImage(477065));
   expect(view.queryByRole("img", { name: "Morpeko V-UNION, four individual cards" })).toBeNull();
+});
+
+it.each([
+  [541771, 284018],
+  [541782, 497544],
+  [542049, 283953],
+  [542059, 497541],
+  [542070, 283960],
+  [637547, 497544],
+  [637552, 497544],
+  [637556, 497544],
+  [637557, 497545],
+  [637558, 497544],
+  [637562, 488105],
+  [637566, 488105],
+  [637574, 488105],
+  [637589, 284051],
+])("uses labeled full-size base artwork for %i", (pid, basePid) => {
+  const view = render(<CardImage name="Worlds card" src={tcgImage(pid)} alt="card" />);
+  for (let i = 0; i < 5; i++) fireEvent.error(view.getByAltText("card"));
+  expect(view.getByAltText("card").getAttribute("src")).toBe(tcgImage(basePid, true));
+  expect(view.getByText("Base art").getAttribute("title")).toBe("Exact version not shown");
 });

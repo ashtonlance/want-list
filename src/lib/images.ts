@@ -36,6 +36,9 @@ export function imageCandidates(src: string): string[] {
 
 declare const __PATTERN_BASE_ART__: Readonly<Partial<Record<string, number>>>;
 
+// These originals have verified full-size images but no usable display-size file in the audit.
+const LARGE_BASE_ART = new Set([283953, 283960, 284018, 284051, 488105, 497541, 497544, 497545]);
+
 /** Original art for known alternate printings; callers label it as a substitute. */
 export function baseArtwork(src: string): string | undefined {
   const pid =
@@ -43,7 +46,7 @@ export function baseArtwork(src: string): string | undefined {
       src,
     )?.[1];
   const base = pid ? __PATTERN_BASE_ART__[pid] : undefined;
-  return base ? tcgImage(base) : undefined;
+  return base ? tcgImage(base, LARGE_BASE_ART.has(base)) : undefined;
 }
 
 /** The bundle has no standalone photo. These are the four exact SWSH287–290 scans in artwork order. */

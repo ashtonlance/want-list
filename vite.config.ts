@@ -387,6 +387,27 @@ function baseArtworkMap(): Record<number, number> {
     642095: 475420, // Miraidon ex, Scarlet & Violet Base Set 81
     647063: 523844, // Earthen Vessel, Paradox Rift 163
     647064: 488088, // Pal Pad, Scarlet & Violet Base Set 182
+    // Additional verified originals for Worlds prints missing their signed scans.
+    534467: 90260, // 2010 Worlds Uxie, Legends Awakened 43
+    534491: 87751, // 2010 Worlds Night Maintenance, Secret Wonders 120
+    690647: 83763, // 2010 Worlds Bebe's Search, Rising Rivals 89
+    514538: 89721, // 2012 Worlds Switch, Black and White 104
+    492140: 91234, // 2016 Worlds Startling Megaphone, XY - Flashfire 97
+    497147: 117886, // 2016 Worlds Ultra Ball, XY - Fates Collide 113
+    541771: 284018, // 2023 Worlds Drapion V, Lost Origin 118
+    541782: 497544, // 2023 Worlds Boss's Orders, Paldea Evolved 172
+    542049: 283953, // 2023 Worlds Cresselia, Lost Origin 74
+    542059: 497541, // 2023 Worlds Artazon, Paldea Evolved 171
+    542070: 283960, // 2023 Worlds Comfey, Lost Origin 79
+    637547: 497544, // 2024 Worlds Boss's Orders, Paldea Evolved 172
+    637552: 497544, // 2024 Worlds Boss's Orders, Paldea Evolved 172
+    637556: 497544, // 2024 Worlds Boss's Orders, Paldea Evolved 172
+    637557: 497545, // 2024 Worlds Bravery Charm, Paldea Evolved 173
+    637558: 497544, // 2024 Worlds Boss's Orders, Paldea Evolved 172
+    637562: 488105, // 2024 Worlds Ultra Ball, Scarlet & Violet Base Set 196
+    637566: 488105, // 2024 Worlds Ultra Ball, Scarlet & Violet Base Set 196
+    637574: 488105, // 2024 Worlds Ultra Ball, Scarlet & Violet Base Set 196
+    637589: 284051, // 2024 Worlds Giratina VSTAR, Lost Origin 131
   });
   return result;
 }
