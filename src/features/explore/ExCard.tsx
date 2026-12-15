@@ -19,6 +19,7 @@ interface ExCardProps {
   /** Shows the card full screen when its picture is tapped; without it the picture opens the sheet too. */
   onPhoto?: (() => void) | undefined;
   className?: string;
+  privateImageRequest?: boolean;
   /** Drawn over the picture, like the JP badge. */
   badge?: string;
   /** The collection a pick is for, shown above its name. */
@@ -41,13 +42,14 @@ export function ExCard({
   onPhoto,
   className,
   badge,
+  privateImageRequest,
   coll,
 }: ExCardProps) {
   return (
     <article className={"ex-card" + (className ? " " + className : "")} data-sr={sr}>
       <button className="card-open" type="button" aria-label={label} onClick={onOpen} />
       <div className="tile-img">
-        <CardImage src={img} name={name} />
+        <CardImage src={img} name={name} referrerPolicy={privateImageRequest ? "no-referrer" : undefined} />
         {badge ? <span className="tile-badge">{badge}</span> : null}
         {onPhoto ? (
           <button

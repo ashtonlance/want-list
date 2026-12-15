@@ -1,5 +1,5 @@
 import { Empty } from "~/components/ui/empty";
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useOverlayNav } from "~/app/overlayNav";
 import { useAuth } from "~/features/auth/AuthProvider";
 import { useCards } from "~/features/cards/api";
@@ -7,7 +7,10 @@ import { useAddCards } from "~/features/cards/create";
 import type { Card } from "~/features/cards/types";
 import { isGot } from "~/features/cards/pricing";
 import type { Catalog } from "~/features/catalog/catalog";
-import type { FeedLang } from "~/features/catalog/feed";
+import { combineFeed, type ExploreRow, type UpcomingRow } from "~/features/upcoming/model";
+import { CardImage } from "~/ui/CardImage";
+import { Sheet, SheetHead } from "~/ui/Sheet";
+import type { FeedLang, FeedSort } from "~/features/catalog/feed";
 import { formatDate, formatMoney } from "~/lib/format";
 import { usePhotoFeed } from "~/ui/Lightbox";
 import { VirtualGrid } from "~/ui/VirtualGrid";
@@ -30,6 +33,8 @@ interface FeedProps {
   q?: string;
   /** True when look, rarity, price or era filters narrow the feed. */
   filtered?: boolean;
+  upcoming?: readonly UpcomingRow[];
+  sort?: FeedSort;
   artistMarks?: ReadonlyMap<number, Card>;
 }
 
@@ -37,6 +42,8 @@ interface FeedProps {
  * "Every card", or a search of it: the daily catalog, every row of it scrollable at once. Only the
  * rows near the screen are drawn (ui/VirtualGrid), so tens of thousands of cards scroll like a screenful.
  */
+const NO_PREVIEWS: readonly UpcomingRow[] = [];
+
 export function EveryCardFeed({
   cat,
   rows,
@@ -45,11 +52,15 @@ export function EveryCardFeed({
   artistMarks,
   q = "",
   filtered = false,
+  upcoming = NO_PREVIEWS,
+  sort = "new",
 }: FeedProps) {
   useScrollRestoration(scrollKey, true);
   // New filters or sort: the feed fades in afresh.
   const grid = useRef<HTMLDivElement>(null);
-  useEnterAnimation(grid, rows);
+  const feedRows = useMemo(() => combineFeed(cat, rows, upcoming, sort), [cat, rows, upcoming, sort]);
+  const [selected, setSelected] = useState<UpcomingRow | null>(null);
+  useEnterAnimation(grid, feedRows);
 
   const { cards } = useCards();
   const onList = useMemo(
@@ -63,9 +74,10 @@ export function EveryCardFeed({
   const addTo = useQuickAddTo();
   const { fromLive } = useAddCards();
   const { open } = useOverlayNav();
-  const total = rows.length;
+  const total = feedRows.length;
   const toPhoto = useCallback(
-    (i: number) => {
+    (i: ExploreRow) => {
+      if (typeof i !== "number") return null;
       const row = cat.cards[i];
       if (!row) return null;
       const d = catalogLiveCard(cat, row);
@@ -76,10 +88,25 @@ export function EveryCardFeed({
     },
     [cat, onList, canWrite, fromLive, addTo, open],
   );
-  const photoOf = usePhotoFeed(rows, toPhoto);
+  const photoOf = usePhotoFeed(feedRows, toPhoto);
 
   const tile = useCallback(
-    (i: number, at: number) => {
+    (i: ExploreRow, at: number) => {
+      if (typeof i !== "number")
+        return (
+          <ExCard
+            key={i.id}
+            sr={i.id}
+            label={`${i.name}, ${i.set}, Unofficial`}
+            img={i.image || null}
+            name={i.name}
+            meta={i.set + (i.number ? " · #" + i.number : "")}
+            privateImageRequest
+            badge="Unofficial"
+            line={<span className="ex-meta">Upcoming · No price</span>}
+            onOpen={() => setSelected(i)}
+          />
+        );
       const row = cat.cards[i];
       if (!row) return null;
       const d = catalogLiveCard(cat, row);
@@ -125,7 +152,13 @@ export function EveryCardFeed({
   return (
     <>
       {total ? (
-        <VirtualGrid ref={grid} className="ex-grid" items={rows} renderItem={tile} scrollKey={scrollKey} />
+        <VirtualGrid
+          ref={grid}
+          className="ex-grid"
+          items={feedRows}
+          renderItem={tile}
+          scrollKey={scrollKey}
+        />
       ) : (
         <Empty>
           {q
@@ -133,6 +166,28 @@ export function EveryCardFeed({
             : "No cards match these filters."}
         </Empty>
       )}
+      {selected ? (
+        <Sheet label="Unofficial card" onClose={() => setSelected(null)}>
+          <SheetHead title={selected.name} />
+          <p>
+            {selected.set}
+            {selected.number ? " · #" + selected.number : ""}
+          </p>
+          <p className="hint">Unofficial preview. Details may change before release.</p>
+          {selected.image ? (
+            <div className="pd-img">
+              <CardImage src={selected.image} name={selected.name} referrerPolicy="no-referrer" />
+            </div>
+          ) : null}
+          {selected.source ? (
+            <p>
+              <a href={selected.source} target="_blank" rel="noopener noreferrer">
+                View source
+              </a>
+            </p>
+          ) : null}
+        </Sheet>
+      ) : null}
       {total ? <p className="hint lv-foot">That&apos;s all {total.toLocaleString()} cards.</p> : null}
       <p className="hint">
         {artistMarks
