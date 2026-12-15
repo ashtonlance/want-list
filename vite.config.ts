@@ -99,7 +99,7 @@ function patternArtwork(): Record<number, number> {
     const base = name.replace(/ \((?:master ball|pok[eé] ball)(?: pattern)?\)$/i, "");
     if (base === name) continue;
     const linked = exact.get(JSON.stringify([set, number, base]));
-    if (linked?.length === 1 && linked[0] !== undefined) result[pid] = linked[0];
+    if (linked?.length === 1) result[pid] = linked[0];
   }
   return result;
 }
