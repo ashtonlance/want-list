@@ -36,7 +36,7 @@ import { usePhotoGrid } from "~/ui/Lightbox";
 import { catalogLightbox, GOT } from "./display";
 import { isPickAdded, pickImage, pickMark, pickOnList, WILDCARDS, withLive, type PickCard } from "./picks";
 import { ALL_PICKS } from "./search";
-import { byRecentUse, noteCollectionUse, useRecentCollections } from "~/features/cards/recentCollections";
+import { compareCollectionNames } from "~/features/cards/collections";
 import {
   CAP_OPTIONS,
   DEFAULT_PICKS_UI,
@@ -52,7 +52,6 @@ import { depthOf, depthStore, depthToday, showDeeper } from "./recs/depth";
 import { rememberShown } from "./recs/shown";
 import { MIN_OPEN } from "./refill";
 import { useStore } from "~/lib/store";
-import { useCollections } from "~/features/cards/useCollections";
 
 const SORTS: readonly { value: PicksSort; label: string }[] = [
   { value: "rec", label: "Best match" },
@@ -84,16 +83,18 @@ interface CollTab {
 const quickCollOf = (p: PickCard) => (p.coll === WILDCARDS ? "" : p.coll);
 const isOpen = (cards: readonly Card[], p: PickCard) => p.status === "new" && !pickOnList(cards, p);
 
-/** One tab per collection with picks: Wildcards first, then the list's collections, then the rest by name. Recently used ones go first on screen. */
-function collTabs(picks: readonly PickCard[], cards: readonly Card[], order: readonly string[]): CollTab[] {
+/** One tab per collection with picks: Wildcards first, then collection names A–Z. */
+function collTabs(picks: readonly PickCard[], cards: readonly Card[]): CollTab[] {
   const m = new Map<string, CollTab>();
   for (const p of picks) {
     const t = m.get(p.coll) ?? { name: p.coll, open: 0 };
     if (isOpen(cards, p)) t.open++;
     m.set(p.coll, t);
   }
-  const rank = (n: string) => (n === WILDCARDS ? -1 : order.includes(n) ? order.indexOf(n) : 999);
-  return [...m.values()].sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
+  return [...m.values()].sort(
+    (a, b) =>
+      Number(b.name === WILDCARDS) - Number(a.name === WILDCARDS) || compareCollectionNames(a.name, b.name),
+  );
 }
 
 const pickKey = (p: PickCard) => p.tcgdexId ?? (p.tcgProduct ? `pid:${p.tcgProduct}` : p.id);
@@ -147,13 +148,7 @@ export function PicksView() {
   const passOn = usePickStatus();
   const sheet = useFilterSheet();
 
-  const { collections } = useCollections();
-  const order = useMemo(() => collections.map((c) => c.name), [collections]);
-  const used = useRecentCollections();
-  const tabs = useMemo(
-    () => byRecentUse(collTabs(picks, cards, order), (t) => t.name, used),
-    [picks, cards, order, used],
-  );
+  const tabs = useMemo(() => collTabs(picks, cards), [picks, cards]);
   const openAll = useMemo(
     () => new Set(picks.filter((p) => isOpen(cards, p)).map(pickKey)).size,
     [picks, cards],
@@ -314,7 +309,6 @@ export function PicksView() {
   if (!tab) return <Empty>No suggestions yet. Ask Claude in chat to find cards for your collections.</Empty>;
 
   const showTab = (next: string) => {
-    if (next !== ALL_PICKS) noteCollectionUse(next);
     void navigate({ search: (prev) => ({ ...prev, coll: next }), replace: true });
   };
   const clearArtist = () =>

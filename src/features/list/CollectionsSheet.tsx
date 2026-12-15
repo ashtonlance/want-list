@@ -1,4 +1,3 @@
-import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "~/features/auth/AuthProvider";
 import type { CollectionSummary } from "~/features/cards/collections";
@@ -15,7 +14,7 @@ const inlineInput = "w-auto flex-[1_1_180px]";
 const nameClass =
   "cm-name block min-h-0 min-w-0 flex-[1_1_140px] rounded-none bg-transparent px-0 py-1 text-left font-normal whitespace-normal hover:bg-transparent active:scale-100 active:opacity-70";
 
-/** Every collection in one place: make one (empty is fine), rename, reorder, delete. */
+/** Every collection in one place: make one (empty is fine), rename, delete. */
 export function CollectionsSheet({ onClose }: { onClose: () => void }) {
   const { collections } = useCollections();
   const writes = useCollectionWrites();
@@ -23,19 +22,6 @@ export function CollectionsSheet({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
-  const names = collections.map((c) => c.name);
-
-  const move = (i: number, dir: -1 | 1) => {
-    const j = i + dir;
-    const a = names[i];
-    const b = names[j];
-    if (a === undefined || b === undefined) return;
-    const next = names.slice();
-    next[i] = b;
-    next[j] = a;
-    void writes.reorder(next);
-  };
-
   const go = (n: string) => {
     onClose();
     showCollection(n);
@@ -74,7 +60,7 @@ export function CollectionsSheet({ onClose }: { onClose: () => void }) {
         )}
         {collections.length ? (
           <ul className="coll-manage">
-            {collections.map((c, i) => (
+            {collections.map((c) => (
               <li key={c.name}>
                 {editing === c.name ? (
                   <RenameRow
@@ -111,24 +97,6 @@ export function CollectionsSheet({ onClose }: { onClose: () => void }) {
                     </Button>
                     {canWrite ? (
                       <span className="cm-acts">
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          aria-label={`Move ${c.name} up`}
-                          disabled={i === 0}
-                          onClick={() => move(i, -1)}
-                        >
-                          <ArrowUpIcon />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          aria-label={`Move ${c.name} down`}
-                          disabled={i === collections.length - 1}
-                          onClick={() => move(i, 1)}
-                        >
-                          <ArrowDownIcon />
-                        </Button>
                         <Button size="sm" onClick={() => setEditing(c.name)}>
                           Rename
                         </Button>

@@ -22,7 +22,7 @@ import { useLightbox } from "~/ui/Lightbox";
 import { Sheet, SheetHead } from "~/ui/Sheet";
 import { useCardWrites, useCards } from "./api";
 import { CollChip } from "./CollChip";
-import { knownSets } from "./collections";
+import { compareCollectionNames, knownSets } from "./collections";
 import { EditForm } from "./EditForm";
 import { cardImageSrc } from "./image";
 import { lightboxItem } from "./lightboxItem";
@@ -169,7 +169,7 @@ function CardDetail({
           {c.priority || c.collections.length ? (
             <div className="flags">
               {c.priority ? <span className="flag">★ Priority</span> : null}
-              {c.collections.map((n) => (
+              {[...c.collections].sort(compareCollectionNames).map((n) => (
                 <CollChip
                   key={n}
                   name={n}

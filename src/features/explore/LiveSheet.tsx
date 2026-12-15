@@ -1,8 +1,6 @@
 import { ArtistCredit } from "~/features/explore/ArtistCredit";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
-import { Label } from "~/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
 import { Skeleton } from "~/components/ui/skeleton";
 import { useAuth } from "~/features/auth/AuthProvider";
 import { SignInHint } from "~/features/auth/SignInHint";
@@ -20,7 +18,7 @@ import { useLiveCard } from "./live";
 import { ShopLinks } from "./ShopLinks";
 import { useQuickAddTo } from "./quickAdd";
 import type { LiveCard } from "./tcgdex";
-import { useCollections } from "~/features/cards/useCollections";
+import { CollectionDestination } from "./CollectionDestination";
 import { UPCOMING_PREFIX } from "~/features/upcoming/model";
 import { useUpcoming } from "~/features/upcoming/useUpcoming";
 
@@ -176,13 +174,9 @@ function LiveDetail({ card: d }: { card: LiveCard }) {
 function LiveActions({ card: d }: { card: LiveCard }) {
   const { fromLive } = useAddCards();
   const quickAddTo = useQuickAddTo();
-  // Explore's quick add collection until another is picked here.
-  const [picked, setColl] = useState<string | null>(null);
-  const coll = picked ?? quickAddTo;
   const [busy, setBusy] = useState(false);
-  const names = useCollections().collections.map((c) => c.name);
 
-  const add = async (want: WantOrGot) => {
+  const add = async (want: WantOrGot, coll: string) => {
     setBusy(true);
     // On success the card shows as on the list and these buttons go away.
     if (!(await fromLive(d, want, coll))) setBusy(false);
@@ -190,28 +184,18 @@ function LiveActions({ card: d }: { card: LiveCard }) {
 
   return (
     <div className="sec">
-      <Label className="mb-2.5">
-        <span>Add to</span>
-        <NativeSelect
-          aria-label={`Collection for ${d.name}`}
-          value={coll}
-          onChange={(e) => setColl(e.target.value)}
-        >
-          {["", ...names].map((n) => (
-            <NativeSelectOption key={n} value={n}>
-              {n || "No collection"}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </Label>
-      <div className="detail-acts" style={{ marginTop: 4 }}>
-        <Button variant="default" disabled={busy} onClick={() => void add("want")}>
-          Want it
-        </Button>
-        <Button disabled={busy} onClick={() => void add("got")}>
-          Got it
-        </Button>
-      </div>
+      <CollectionDestination cardName={d.name} initial={quickAddTo} disabled={busy}>
+        {(coll, editing) => (
+          <div className="detail-acts" style={{ marginTop: 4 }}>
+            <Button variant="default" disabled={busy || editing} onClick={() => void add("want", coll)}>
+              Want it
+            </Button>
+            <Button disabled={busy || editing} onClick={() => void add("got", coll)}>
+              Got it
+            </Button>
+          </div>
+        )}
+      </CollectionDestination>
     </div>
   );
 }
