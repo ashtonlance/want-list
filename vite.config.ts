@@ -131,6 +131,9 @@ function baseArtworkMap(): Record<number, number> {
     152839: 126938, // Makuhita, same illustration and attacks as Sun & Moon 67/149
     98170: 84881, // Doublade, same illustration and attack as XY 84/146
     272298: 274359, // Astral Radiance Absol 097/189, non-holo deck reprint
+    680245: 285254, // Lost Origin Finneon SWSH240, without the staff stamp
+    607368: 285257, // Lost Origin Gengar SWSH241, without the staff stamp
+    637299: 636622, // Japanese White Flare Druddigon 069/086, without Master Ball foil
   });
   return result;
 }
