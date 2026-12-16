@@ -650,6 +650,10 @@ function baseArtworkMap(): Record<number, number> {
     637605: 578864, // Basic Grass Energy - 009, Scarlet & Violet Energies 9
     637606: 578863, // Basic Fire Energy - 010, Scarlet & Violet Energies 10
     637604: 578868, // Basic Darkness Energy - 015, Scarlet & Violet Energies 15
+    // Matching Expedition illustration for the Pikachu e-Reader Sample and base art for the two Cosmos blisters.
+    662103: 88076,
+    216741: 194974,
+    216742: 195214,
     // Original illustrations for verified league and championship variants.
     180461: 170988, // Copycat, SM - Celestial Storm 127
     209911: 208511, // Quick Ball, Sword & Shield Base Set 179
