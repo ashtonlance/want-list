@@ -672,6 +672,42 @@ it.each([
   [676140, 588569],
   [630155, 566388],
   [630156, 566389],
+  [630158, 669729],
+  [630159, 669730],
+  [630165, 669770],
+  [630166, 669772],
+  [630172, 669837],
+  [630175, 669857],
+  [630313, 579444],
+  [630314, 588587],
+  [630315, 593423],
+  [630325, 566024],
+  [630326, 588569],
+  [630327, 566509],
+  [630328, 669703],
+  [630329, 567589],
+  [630306, 669680],
+  [630307, 669681],
+  [630309, 567192],
+  [630310, 565820],
+  [630311, 593422],
+  [630312, 566918],
+  [630294, 588814],
+  [630295, 588811],
+  [630296, 588588],
+  [630280, 566497],
+  [630281, 588804],
+  [630282, 588803],
+  [630283, 565928],
+  [630285, 588810],
+  [630286, 588806],
+  [630287, 588565],
+  [630288, 732916],
+  [630289, 669621],
+  [630290, 677295],
+  [630291, 677297],
+  [630292, 670383],
+  [630293, 566504],
 ])("labels verified base art for public product %i after all exact URLs fail", (product, base) => {
   const view = render(<CardImage name="Parallel card" src={tcgImage(product)} alt="card" />);
   expect(view.queryByText("Base art")).toBeNull();
@@ -748,4 +784,18 @@ it("recovers the verified exact Japanese Wooloo in the grid and sheet, without a
   for (let i = 0; i < 5; i++) fireEvent.error(detail.getByAltText("Hop's Wooloo card"));
   expect(detail.getByAltText("Hop's Wooloo card").getAttribute("src")).toBe(alternate);
   expect(detail.queryByText("Base art")).toBeNull();
+});
+
+it("recovers the exact Japanese gold Charizard ex after its native image sizes fail", () => {
+  const original = tcgImage(567093);
+  const alternate = "https://assets.tcgdex.net/ja/SV/SV3/139/high.webp";
+  const view = render(<CardImage name="Charizard ex" src={original} alt="card" />);
+  const image = () => view.getByAltText("card");
+  expect(image().getAttribute("src")).toBe(original);
+  for (let i = 0; i < 5; i++) {
+    expect(image().getAttribute("src")).toContain("tcgplayer-cdn.tcgplayer.com/product/567093");
+    fireEvent.error(image());
+  }
+  expect(image().getAttribute("src")).toBe(alternate);
+  expect(view.queryByText("Base art")).toBeNull();
 });
