@@ -1015,6 +1015,27 @@ function baseArtworkMap(): Record<number, number> {
     647051: 596087,
     647052: 596088,
     647053: 596089,
+    // Matched Tag All Stars and Best of XY mirror Trainer illustrations.
+    578544: 572775,
+    578547: 572778,
+    578549: 572780,
+    578554: 572785,
+    578555: 572786,
+    578556: 572787,
+    578558: 572789,
+    578559: 572790,
+    578560: 572791,
+    578562: 572793,
+    578563: 572794,
+    578564: 572795,
+    578565: 572796,
+    578566: 572797,
+    598715: 598714,
+    598770: 598769,
+    598874: 598873,
+    598919: 598918,
+    598989: 598988,
+    599007: 599006,
     // Original illustrations for verified league and championship variants.
     180461: 170988, // Copycat, SM - Celestial Storm 127
     209911: 208511, // Quick Ball, Sword & Shield Base Set 179
