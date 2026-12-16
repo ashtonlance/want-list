@@ -680,6 +680,38 @@ function baseArtworkMap(): Record<number, number> {
     657216: 623512,
     669489: 579422,
     285695: 90486,
+    // MEGA Dream Japanese Poké Ball variants.
+    665927: 665678,
+    665939: 665691,
+    665947: 665701,
+    665962: 665719,
+    665983: 665747,
+    665997: 665762,
+    666021: 665795,
+    666035: 665811,
+    // MEGA Dream Japanese Energy Symbol variants.
+    666096: 665681,
+    666119: 665709,
+    666127: 665718,
+    666145: 665741,
+    666147: 665744,
+    666140: 665736,
+    666154: 665752,
+    666165: 665766,
+    666164: 665764,
+    666177: 665779,
+    666171: 665773,
+    666179: 665782,
+    666183: 665788,
+    666193: 665802,
+    666201: 665811,
+    // Japanese CoroCiao deck catalog entries.
+    678529: 677306,
+    678536: 677301,
+    678538: 677303,
+    678539: 677294,
+    678541: 677313,
+    678548: 677296,
     // Original illustrations for verified league and championship variants.
     180461: 170988, // Copycat, SM - Celestial Storm 127
     209911: 208511, // Quick Ball, Sword & Shield Base Set 179
