@@ -11,8 +11,9 @@ export function bigImage(src: string): string {
   return src;
 }
 
-// This exact Japanese illustration rare is unavailable in TCGplayer's image sizes.
+// Exact Japanese printings verified on TCGdex when all TCGplayer image sizes fail.
 const EXACT_ALTERNATE_ART: Readonly<Partial<Record<string, string>>> = {
+  567093: "https://assets.tcgdex.net/ja/SV/SV3/139/high.webp",
   614988: "https://assets.tcgdex.net/ja/SV/SV9/112/high.webp",
 };
 
