@@ -670,6 +670,16 @@ function baseArtworkMap(): Record<number, number> {
     654775: 610368,
     654776: 610377,
     654646: 610384,
+    // Matching illustrations for retail stamps, Journey Together foil variants, and deck reprints.
+    277677: 226587,
+    635500: 630818,
+    635501: 630818,
+    657212: 623522,
+    657213: 623445,
+    657214: 623468,
+    657216: 623512,
+    669489: 579422,
+    285695: 90486,
     // Original illustrations for verified league and championship variants.
     180461: 170988, // Copycat, SM - Celestial Storm 127
     209911: 208511, // Quick Ball, Sword & Shield Base Set 179

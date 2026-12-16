@@ -620,6 +620,15 @@ it.each([
   [654775, 610368],
   [654776, 610377],
   [654646, 610384],
+  [277677, 226587],
+  [635500, 630818],
+  [635501, 630818],
+  [657212, 623522],
+  [657213, 623445],
+  [657214, 623468],
+  [657216, 623512],
+  [669489, 579422],
+  [285695, 90486],
 ])("labels verified base art for public product %i after all exact URLs fail", (product, base) => {
   const view = render(<CardImage name="Parallel card" src={tcgImage(product)} alt="card" />);
   expect(view.queryByText("Base art")).toBeNull();
