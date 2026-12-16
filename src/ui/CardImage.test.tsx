@@ -658,6 +658,20 @@ it.each([
   [678539, 677294],
   [678541, 677313],
   [678548, 677296],
+  [676144, 588585],
+  [676151, 602638],
+  [676146, 588592],
+  [676142, 588583],
+  [676148, 602647],
+  [676143, 588584],
+  [676150, 588602],
+  [676149, 602616],
+  [676145, 588587],
+  [676147, 588595],
+  [676141, 588582],
+  [676140, 588569],
+  [630155, 566388],
+  [630156, 566389],
 ])("labels verified base art for public product %i after all exact URLs fail", (product, base) => {
   const view = render(<CardImage name="Parallel card" src={tcgImage(product)} alt="card" />);
   expect(view.queryByText("Base art")).toBeNull();
@@ -716,4 +730,22 @@ it.each([
   for (let i = 0; i < 5; i++) fireEvent.error(view.getByAltText("card"));
   expect(view.getByAltText("card").getAttribute("src")).toBe(tcgImage(basePid, true));
   expect(view.getByText("Base art").getAttribute("title")).toBe("Exact version not shown");
+});
+
+it("recovers the verified exact Japanese Wooloo in the grid and sheet, without a Base art label", () => {
+  const original = tcgImage(614988);
+  const alternate = "https://assets.tcgdex.net/ja/SV/SV9/112/high.webp";
+  const grid = render(<CardImage name="Hop's Wooloo" src={original} alt="card" />);
+  expect(grid.getByAltText("card").getAttribute("src")).toBe(original);
+  for (let i = 0; i < 5; i++) fireEvent.error(grid.getByAltText("card"));
+  expect(grid.getByAltText("card").getAttribute("src")).toBe(alternate);
+  expect(grid.queryByText("Base art")).toBeNull();
+  grid.rerender(<CardImage name="Other card" src={tcgImage(614936)} alt="card" />);
+  for (let i = 0; i < 5; i++) fireEvent.error(grid.getByAltText("card"));
+  expect(grid.queryByAltText("card")).toBeNull();
+
+  const detail = render(<HeroImage name="Hop's Wooloo" src={tcgImage(614988, true)} />);
+  for (let i = 0; i < 5; i++) fireEvent.error(detail.getByAltText("Hop's Wooloo card"));
+  expect(detail.getByAltText("Hop's Wooloo card").getAttribute("src")).toBe(alternate);
+  expect(detail.queryByText("Base art")).toBeNull();
 });
