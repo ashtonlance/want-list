@@ -712,6 +712,21 @@ function baseArtworkMap(): Record<number, number> {
     678539: 677294,
     678541: 677313,
     678548: 677296,
+    // Japanese Battle Partners deck box and Generations reprints.
+    676144: 588585,
+    676151: 602638,
+    676146: 588592,
+    676142: 588583,
+    676148: 602647,
+    676143: 588584,
+    676150: 588602,
+    676149: 602616,
+    676145: 588587,
+    676147: 588595,
+    676141: 588582,
+    676140: 588569,
+    630155: 566388,
+    630156: 566389,
     // Original illustrations for verified league and championship variants.
     180461: 170988, // Copycat, SM - Celestial Storm 127
     209911: 208511, // Quick Ball, Sword & Shield Base Set 179

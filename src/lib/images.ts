@@ -11,6 +11,11 @@ export function bigImage(src: string): string {
   return src;
 }
 
+// This exact Japanese illustration rare is unavailable in TCGplayer's image sizes.
+const EXACT_ALTERNATE_ART: Readonly<Partial<Record<string, string>>> = {
+  614988: "https://assets.tcgdex.net/ja/SV/SV9/112/high.webp",
+};
+
 /** Try other assets for the exact same product, never a different printing. */
 export function imageCandidates(src: string): string[] {
   const tcg =
@@ -31,7 +36,10 @@ export function imageCandidates(src: string): string[] {
   // A cross-origin 403 is opaque to the service worker and can get cached as if it
   // were a picture. Give supported CDN URLs one recovery path outside that cache.
   const cdn = pid || td;
-  return Array.from(new Set([src, big, ...variants, ...(cdn ? [src + "?image-retry=1"] : [])]));
+  const exact = pid ? EXACT_ALTERNATE_ART[pid] : undefined;
+  return Array.from(
+    new Set([src, big, ...variants, ...(cdn ? [src + "?image-retry=1"] : []), ...(exact ? [exact] : [])]),
+  );
 }
 
 declare const __PATTERN_BASE_ART__: Readonly<Partial<Record<string, number>>>;
