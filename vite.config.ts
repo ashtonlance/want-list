@@ -569,6 +569,63 @@ function baseArtworkMap(): Record<number, number> {
     // Verified Trainer Kit Pokémon Communication illustration.
     88221: 88220, // Pokemon Communication, HeartGold SoulSilver 98
     88222: 88220, // Pokemon Communication, HeartGold SoulSilver 98
+    // Verified XY Trainer Kit energy illustrations and Worlds 2010 finalist base art.
+    98322: 85883, // Grass Energy, XY Base Set 132
+    98320: 85883, // Grass Energy, XY Base Set 132
+    98318: 85883, // Grass Energy, XY Base Set 132
+    98321: 85883, // Grass Energy, XY Base Set 132
+    98325: 88428, // Psychic Energy, XY Base Set 136
+    98323: 88428, // Psychic Energy, XY Base Set 136
+    98326: 88428, // Psychic Energy, XY Base Set 136
+    98327: 88428, // Psychic Energy, XY Base Set 136
+    98319: 85883, // Grass Energy, XY Base Set 132
+    98324: 88428, // Psychic Energy, XY Base Set 136
+    98328: 88428, // Psychic Energy, XY Base Set 136
+    98351: 85448, // Fighting Energy, XY Base Set 137
+    98353: 85448, // Fighting Energy, XY Base Set 137
+    98354: 85448, // Fighting Energy, XY Base Set 137
+    98355: 85448, // Fighting Energy, XY Base Set 137
+    98356: 85448, // Fighting Energy, XY Base Set 137
+    98352: 85448, // Fighting Energy, XY Base Set 137
+    98361: 88428, // Psychic Energy, XY Base Set 136
+    98359: 85448, // Fighting Energy, XY Base Set 137
+    98358: 85448, // Fighting Energy, XY Base Set 137
+    98357: 85448, // Fighting Energy, XY Base Set 137
+    98360: 88428, // Psychic Energy, XY Base Set 136
+    98362: 88428, // Psychic Energy, XY Base Set 136
+    98148: 87354, // Metal Energy (Basic), XY Base Set 139
+    98151: 87354, // Metal Energy (Basic), XY Base Set 139
+    98156: 87354, // Metal Energy (Basic), XY Base Set 139
+    98154: 87354, // Metal Energy (Basic), XY Base Set 139
+    98149: 87354, // Metal Energy (Basic), XY Base Set 139
+    98150: 87354, // Metal Energy (Basic), XY Base Set 139
+    98157: 87354, // Metal Energy (Basic), XY Base Set 139
+    98158: 87354, // Metal Energy (Basic), XY Base Set 139
+    98155: 87354, // Metal Energy (Basic), XY Base Set 139
+    98153: 87354, // Metal Energy (Basic), XY Base Set 139
+    98152: 87354, // Metal Energy (Basic), XY Base Set 139
+    98183: 97967, // Fairy Energy (#2), XY Trainer Kit: Sylveon & Noivern 2
+    98181: 97967, // Fairy Energy (#2), XY Trainer Kit: Sylveon & Noivern 2
+    98180: 97967, // Fairy Energy (#2), XY Trainer Kit: Sylveon & Noivern 2
+    98182: 97967, // Fairy Energy (#2), XY Trainer Kit: Sylveon & Noivern 2
+    98179: 97967, // Fairy Energy (#2), XY Trainer Kit: Sylveon & Noivern 2
+    98184: 97967, // Fairy Energy (#2), XY Trainer Kit: Sylveon & Noivern 2
+    98185: 97967, // Fairy Energy (#2), XY Trainer Kit: Sylveon & Noivern 2
+    98186: 97967, // Fairy Energy (#2), XY Trainer Kit: Sylveon & Noivern 2
+    98188: 97967, // Fairy Energy (#2), XY Trainer Kit: Sylveon & Noivern 2
+    98187: 97967, // Fairy Energy (#2), XY Trainer Kit: Sylveon & Noivern 2
+    98189: 97967, // Fairy Energy (#2), XY Trainer Kit: Sylveon & Noivern 2
+    97704: 90052, // Tropical Tidal Wave - HGSS18 (Worlds 10) [Participation], HGSS Promos HGSS18
+    // Verified same no-e-Reader design with a different copyright year.
+    685918: 125150, // Psychic Energy, EX Battle Stadium 107
+    // Verified 2024 Worlds Lightning Energy art without signatures.
+    637607: 578866, // Basic Lightning Energy - 012, Scarlet & Violet Energies 12
+    637608: 578866, // Basic Lightning Energy - 012, Scarlet & Violet Energies 12
+    // Verified Diamond and Pearl prerelease illustrations.
+    532629: 87582, // Mothim, Majestic Dawn 42
+    232881: 87582, // Mothim, Majestic Dawn 42
+    232870: 88326, // Porygon2, Great Encounters 49
+    233308: 86466, // Kirlia, Secret Wonders 53
     // Original illustrations for verified league and championship variants.
     180461: 170988, // Copycat, SM - Celestial Storm 127
     209911: 208511, // Quick Ball, Sword & Shield Base Set 179
