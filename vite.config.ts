@@ -626,6 +626,30 @@ function baseArtworkMap(): Record<number, number> {
     232881: 87582, // Mothim, Majestic Dawn 42
     232870: 88326, // Porygon2, Great Encounters 49
     233308: 86466, // Kirlia, Secret Wonders 53
+    // Verified Nintendo promo and Professor Program illustrations.
+    224551: 90050, // Tropical Tidal Wave - 027 (2005 World Championships) [Participation], Nintendo Promos 27
+    224553: 90051, // Tropical Tidal Wave - 036 (2006 World Championships) [Participation], Nintendo Promos 36
+    224554: 90051, // Tropical Tidal Wave - 036 (2006 World Championships) [Participation], Nintendo Promos 36
+    224547: 90050, // Tropical Tidal Wave - 027 (2005 World Championships) [Participation], Nintendo Promos 27
+    224548: 90050, // Tropical Tidal Wave - 027 (2005 World Championships) [Participation], Nintendo Promos 27
+    224549: 90050, // Tropical Tidal Wave - 027 (2005 World Championships) [Participation], Nintendo Promos 27
+    224552: 90050, // Tropical Tidal Wave - 027 (2005 World Championships) [Participation], Nintendo Promos 27
+    224555: 90051, // Tropical Tidal Wave - 036 (2006 World Championships) [Participation], Nintendo Promos 36
+    224550: 90050, // Tropical Tidal Wave - 027 (2005 World Championships) [Participation], Nintendo Promos 27
+    224556: 90051, // Tropical Tidal Wave - 036 (2006 World Championships) [Participation], Nintendo Promos 36
+    224558: 90051, // Tropical Tidal Wave - 036 (2006 World Championships) [Participation], Nintendo Promos 36
+    224557: 90051, // Tropical Tidal Wave - 036 (2006 World Championships) [Participation], Nintendo Promos 36
+    232876: 83746, // Bayleef, EX Unseen Forces 35
+    233307: 89172, // Shinx, Diamond and Pearl 98
+    232882: 87384, // Metang (Delta Species), EX Delta Species 49
+    718145: 550190, // Community Center, Twilight Masquerade 146
+    // Verified Worlds energy illustrations without signatures.
+    542078: 475427, // Basic Water Energy - 003, Scarlet & Violet Energies 3
+    542079: 475428, // Basic Lightning Energy - 004, Scarlet & Violet Energies 4
+    542080: 475429, // Basic Psychic Energy - 005, Scarlet & Violet Energies 5
+    637605: 578864, // Basic Grass Energy - 009, Scarlet & Violet Energies 9
+    637606: 578863, // Basic Fire Energy - 010, Scarlet & Violet Energies 10
+    637604: 578868, // Basic Darkness Energy - 015, Scarlet & Violet Energies 15
     // Original illustrations for verified league and championship variants.
     180461: 170988, // Copycat, SM - Celestial Storm 127
     209911: 208511, // Quick Ball, Sword & Shield Base Set 179
