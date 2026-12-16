@@ -1036,6 +1036,25 @@ function baseArtworkMap(): Record<number, number> {
     598919: 598918,
     598989: 598988,
     599007: 599006,
+    // More verified Japanese Best of XY mirror illustrations.
+    598705: 598704,
+    598732: 598731,
+    598739: 598738,
+    598774: 598773,
+    598780: 598779,
+    598794: 598793,
+    598810: 598809,
+    598814: 598813,
+    598844: 598843,
+    598854: 598853,
+    598872: 598871,
+    598880: 598879,
+    598887: 598886,
+    598893: 598892,
+    598913: 598912,
+    598936: 598935,
+    598943: 598942,
+    598953: 598952,
     // Original illustrations for verified league and championship variants.
     180461: 170988, // Copycat, SM - Celestial Storm 127
     209911: 208511, // Quick Ball, Sword & Shield Base Set 179
