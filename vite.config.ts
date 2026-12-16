@@ -764,6 +764,30 @@ function baseArtworkMap(): Record<number, number> {
     630291: 677297,
     630292: 670383,
     630293: 566504,
+    // Retail stamped promos and matching Cosmos illustrations.
+    655977: 654403,
+    628290: 623563,
+    624648: 214239,
+    659592: 654427,
+    663405: 610431,
+    550633: 542863,
+    647537: 83492,
+    664145: 567331,
+    664147: 589867,
+    664141: 589874,
+    664140: 523700,
+    664138: 632844,
+    636308: 589953,
+    636305: 590053,
+    636307: 590033,
+    636306: 590078,
+    // Japanese Generations deck reprints.
+    630274: 568289,
+    630277: 669586,
+    630279: 588802,
+    630308: 588808,
+    // Premium Trainer Box Professor Turo.
+    654633: 588568,
     // Original illustrations for verified league and championship variants.
     180461: 170988, // Copycat, SM - Celestial Storm 127
     209911: 208511, // Quick Ball, Sword & Shield Base Set 179
