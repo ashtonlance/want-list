@@ -35,17 +35,26 @@ Anyone can read the list. Only the emails in the `editors` table can change it.
 
 ### Sign-in email
 
-The sign-in screen asks for the code from the email, and also takes the email's link pasted in. Supabase's
-default email templates send only the link, so for the code to show up:
+Supabase controls the message sent by `signInWithOtp`. The app verifies the emailed code with
+`verifyOtp` and type `email`. Deploy the compatible form first. Existing email links still work.
 
-1. In Authentication, Emails, edit both the Magic Link and Confirm signup templates to include
-   `{{ .Token }}`, for example `<p>Your code: <b>{{ .Token }}</b></p>`, keeping `{{ .ConfirmationURL }}`
-   for the link.
-2. Keep the email OTP length at 6 to 10 digits (Authentication, Providers, Email). The app accepts any
-   length in that range.
+In Authentication → Emails, check which clients use the project before changing templates.
+For a dedicated Poke Cards project, set **Magic Link** to the subject **Your Poke Cards sign-in code**
+and replace the entire body with the following HTML.
 
-Supabase's built-in email sender only allows a few emails an hour and may not let the templates be edited.
-Setting up custom SMTP (Authentication, Emails, SMTP Settings) lifts both limits.
+```html
+<h2>Sign in to Poke Cards</h2>
+<p>Enter this one-time code in Poke Cards.</p>
+<p style="font-size: 28px; letter-spacing: 3px"><strong>{{ .Token }}</strong></p>
+<p>If you didn't request this code, you can ignore this email. Don't share it with anyone.</p>
+```
+
+Remove all sign-in URLs, including `{{ .ConfirmationURL }}`. The client leaves account creation
+at the project default. If first-time sign-in uses **Confirm signup**, apply the code-only body
+there too, with a confirmation subject, only after checking for other signup flows. If templates
+are shared, preserve other clients' messages. Leave providers, signup permissions and editor access
+unchanged. Check an approved test account's delivered message and verify the code in the app.
+Publishing the website does not update hosted email templates.
 
 ## Scripts
 
