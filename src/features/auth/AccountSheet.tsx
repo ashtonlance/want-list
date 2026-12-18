@@ -1,7 +1,7 @@
 import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sheet, SheetHead } from "~/ui/Sheet";
 import { useToast } from "~/ui/Toast";
 import { useAuth } from "./AuthProvider";
@@ -9,7 +9,7 @@ import {
   CODE_MIN,
   codeDigits,
   findLink,
-  isStandalone,
+  RESEND_SECONDS,
   isWholeCode,
   pendingSignIn,
   sendSignInEmail,
@@ -19,7 +19,7 @@ import {
 
 /** The code field while it holds digits: big, spaced and centred, like the code in the email. */
 const CODE_INPUT =
-  "pl-[0.4em] text-center text-[28px] font-semibold tracking-[0.4em] tabular-nums placeholder:text-muted-foreground placeholder:opacity-35";
+  "pl-[0.4em] text-center text-[clamp(18px,5vw,26px)] font-semibold tracking-[0.25em] tabular-nums placeholder:text-muted-foreground placeholder:opacity-35";
 /** A note above the field: smaller corners and padding than a banner, to sit inside the sheet. */
 const MSG = "rounded-[10px] p-3";
 /** A link set under the form, dimmed while it works. */
@@ -43,25 +43,40 @@ function CodeForm({ email, onResend, onBack }: CodeFormProps) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
+  const [until, setUntil] = useState(() => Date.now() + pendingSignIn.remaining(email) * 1000);
+  const [seconds, setSeconds] = useState(() => pendingSignIn.remaining(email));
+  useEffect(() => {
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      setSeconds(left);
+      if (!left) clearInterval(timer);
+    };
+    const timer = setInterval(tick, 1000);
+    tick();
+    return () => clearInterval(timer);
+  }, [until]);
   const [error, setError] = useState("");
   const tried = useRef("");
   const { toast } = useToast();
-  const link = findLink(value);
-  const ready = link !== null || isWholeCode(value);
+  const ready = isWholeCode(value);
 
   const attempt = async (v: string, force = false) => {
     const url = findLink(v);
-    if (busy || (!url && !isWholeCode(v)) || (!force && tried.current === v)) return;
-    tried.current = v;
+    if (busy || resending || (!url && !isWholeCode(v)) || (!force && tried.current === v)) return;
+    tried.current = url ? "" : v;
     setBusy(true);
     setError("");
     const err = url ? await signInWithPastedLink(url) : await signInWithCode(email, v);
     setBusy(false);
-    if (err) setError(err);
+    if (err) {
+      setError(err);
+      setValue("");
+      tried.current = "";
+    }
   };
 
   const resend = async () => {
-    if (resending) return;
+    if (busy || resending || seconds > 0) return;
     setResending(true);
     setError("");
     const err = await onResend();
@@ -70,6 +85,7 @@ function CodeForm({ email, onResend, onBack }: CodeFormProps) {
       setError(`Couldn't send a new code: ${err}`);
       return;
     }
+    setUntil(Date.now() + RESEND_SECONDS * 1000);
     setValue("");
     tried.current = "";
     toast(`Sent a new code to ${email}`);
@@ -80,26 +96,24 @@ function CodeForm({ email, onResend, onBack }: CodeFormProps) {
       onSubmit={(e) => {
         e.preventDefault();
         if (ready) void attempt(value, true);
-        else setError("Enter the code from the email, or paste its link.");
+        else setError("Enter the code from your email.");
       }}
     >
       <Alert variant="muted" className={MSG}>
-        Enter the code sent to <b>{email}</b>.
-        {isStandalone()
-          ? " Or press and hold the email's link, tap Copy Link, and paste it here."
-          : " Or open the email's link on this device."}
+        Enter the one-time code sent to <b className="break-all">{email}</b>.
       </Alert>
       <Input
-        className={link ? undefined : CODE_INPUT}
+        className={CODE_INPUT}
+        readOnly={busy || resending}
         value={value}
         onChange={(e) => {
           const raw = e.target.value;
           if (error) setError("");
           const url = findLink(raw);
           if (url) {
-            setValue(url);
-            // A link that arrives in one go is a paste: try it. One typed by hand waits for Sign in.
-            if (!link) void attempt(url);
+            // Accept older links without leaving their credentials visible in the input.
+            setValue("");
+            void attempt(url, true);
           } else if (onlyCodeChars(raw)) {
             const digits = codeDigits(raw);
             const prev = codeDigits(value);
@@ -110,10 +124,10 @@ function CodeForm({ email, onResend, onBack }: CodeFormProps) {
             setValue(digits);
             if (arrivedWhole && isWholeCode(digits)) void attempt(digits);
           } else {
-            setValue(raw);
+            setError("Enter only the digits from the email.");
           }
         }}
-        inputMode={value && !onlyCodeChars(value) ? "url" : "numeric"}
+        inputMode="numeric"
         autoComplete="one-time-code"
         autoCapitalize="off"
         spellCheck={false}
@@ -129,17 +143,26 @@ function CodeForm({ email, onResend, onBack }: CodeFormProps) {
           {error}
         </p>
       ) : null}
-      <Button variant="default" type="submit" disabled={busy || !ready}>
+      <Button variant="default" type="submit" disabled={busy || resending || !ready}>
         {busy ? "Signing in…" : "Sign in"}
       </Button>
       <div className="code-links">
-        <Button variant="link" className={CODE_LINK} onClick={() => void resend()} disabled={resending}>
-          {resending ? "Sending…" : "Send a new code"}
+        <Button
+          variant="link"
+          className={CODE_LINK}
+          onClick={() => void resend()}
+          disabled={busy || resending || seconds > 0}
+        >
+          {resending ? "Sending…" : seconds > 0 ? `Resend in ${seconds}s` : "Resend code"}
         </Button>
-        <Button variant="link" className={CODE_LINK} onClick={onBack}>
-          Use a different email
+        <Button variant="link" className={CODE_LINK} onClick={onBack} disabled={busy || resending}>
+          Change email
         </Button>
       </div>
+      <details className="hint">
+        <summary>Only received a link?</summary>
+        Copy the sign-in link from your email and paste it into the field above.
+      </details>
     </form>
   );
 }
@@ -156,6 +179,10 @@ function SignInForm() {
   const emailInput = useRef<HTMLInputElement>(null);
 
   const send = async (to: string) => {
+    if (pendingSignIn.remaining(to)) {
+      setState({ code: to });
+      return;
+    }
     setState("sending");
     const error = await sendSignInEmail(to);
     setState(error ? { error } : { code: to });
@@ -168,7 +195,7 @@ function SignInForm() {
         email={state.code}
         onResend={() => sendSignInEmail(state.code)}
         onBack={() => {
-          pendingSignIn.clear();
+          setEmail(state.code);
           setState("idle");
         }}
       />
@@ -193,6 +220,7 @@ function SignInForm() {
       <Input
         ref={emailInput}
         type="email"
+        readOnly={state === "sending"}
         required
         value={email}
         onChange={(e) => setEmail(e.target.value)}
@@ -209,13 +237,13 @@ function SignInForm() {
         <Button
           variant="link"
           className={CODE_LINK}
+          disabled={state === "sending"}
           onClick={() => {
             if (!emailInput.current?.reportValidity()) return;
-            pendingSignIn.set(email.trim());
             setState({ code: email.trim() });
           }}
         >
-          Already have a code or link?
+          Already have a code?
         </Button>
       </div>
     </form>
