@@ -35,6 +35,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Publish exact printing image metadata for this catalog
+        run: node --experimental-strip-types tools/publish-images.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
