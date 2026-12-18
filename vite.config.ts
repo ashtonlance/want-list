@@ -1185,6 +1185,11 @@ function baseArtworkMap(): Record<number, number> {
     608473: 608392,
     608474: 608393,
     608475: 608394,
+    608462: 608381,
+    608463: 608382,
+    608464: 608383,
+    608476: 608395,
+    608477: 608396,
     // Original illustrations for verified league and championship variants.
     180461: 170988, // Copycat, SM - Celestial Storm 127
     209911: 208511, // Quick Ball, Sword & Shield Base Set 179
