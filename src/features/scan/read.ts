@@ -18,11 +18,15 @@ export function indexFor(catalog: Catalog, cards: readonly Card[]): ScanIndex {
 }
 
 /** Reads a card-shaped canvas (CW × CH) and ranks the printings it could be. Never throws. */
-export async function readPocket(index: ScanIndex, cell: HTMLCanvasElement): Promise<Match> {
+export async function readPocket(
+  index: ScanIndex,
+  cell: HTMLCanvasElement,
+  cameraHits?: readonly number[],
+): Promise<Match> {
   try {
     const read = await readCell(cell);
     try {
-      return await matchCell(index, read, cell);
+      return await matchCell(index, read, cell, cameraHits);
     } finally {
       release(read.topC);
       release(read.botC);

@@ -7,10 +7,8 @@ import type { Catalog } from "~/features/catalog/catalog";
 import { CatalogTiles } from "~/features/list/CatalogTiles";
 import { useToast } from "~/ui/Toast";
 import { fileToImage, release, turned } from "./engine/image";
-import { getWorker } from "./engine/ocr";
-import { indexFor, readPocket } from "./read";
-import { cardFrom } from "./shot";
-import { centreCard, coverCrop, scanPicks, type ScanPicks } from "./single";
+import { createReader } from "./reader";
+import { centreCard, coverCrop, scanPicks, type Rect, type Size, type ScanPicks } from "./single";
 import { useCamera } from "./useCamera";
 
 interface CardScannerProps {
@@ -41,14 +39,17 @@ export function CardScanner({ cat, failed, coll, addAs, onSearch }: CardScannerP
   // The read in progress; leaving the scanner clears it so a late result is dropped.
   const run = useRef<symbol | null>(null);
 
-  // Get the reader and the index ready while the person lines up the first card.
+  // Warm the visual index only while scanning. Adding a card doesn't rebuild it.
+  const reader = useRef<ReturnType<typeof createReader> | null>(null);
   useEffect(() => {
-    void getWorker().catch(() => undefined);
-    run.current = null;
+    if (!cat) return;
+    const current = createReader(cat);
+    reader.current = current;
     return () => {
-      run.current = null;
+      reader.current = null;
+      current.close();
     };
-  }, []);
+  }, [cat]);
   useEffect(() => {
     const v = video.current;
     if (!v) return;
@@ -56,28 +57,24 @@ export function CardScanner({ cat, failed, coll, addAs, onSearch }: CardScannerP
     // Autoplay can be refused until a tap; the picture still shows once it plays.
     if (stream) void v.play().catch(() => undefined);
   }, [stream]);
-  // Once per visit; a shot after an add rebuilds it anyway, and rebuilding on every add would stutter.
-  const warmed = useRef(false);
-  useEffect(() => {
-    if (!cat || warmed.current) return;
-    const t = setTimeout(() => {
-      warmed.current = true;
-      indexFor(cat, cards);
-    }, 400);
-    return () => clearTimeout(t);
-  }, [cat, cards]);
 
-  async function identify(card: HTMLCanvasElement) {
+  async function identify(source: CanvasImageSource, size: Size, area: Rect) {
+    const current = reader.current;
+    if (!cat || !current) return;
     const token = Symbol("shot");
     run.current = token;
+    setBusy(true);
+    setPicks(null);
+    setHint("");
     try {
-      if (!cat) return;
-      const m = await readPocket(indexFor(cat, cards), card);
-      if (run.current !== token) return;
+      const m = await current.read(source, size, area, cards);
+      if (run.current !== token || reader.current !== current) return;
       setPicks(scanPicks(m, cat.byPid));
       setHint(m.hint);
+    } catch {
+      if (run.current === token && reader.current === current)
+        toast("Couldn't read that card. Try again or search by name.");
     } finally {
-      release(card);
       if (run.current === token) setBusy(false);
     }
   }
@@ -100,9 +97,8 @@ export function CardScanner({ cat, failed, coll, addAs, onSearch }: CardScannerP
       { x: gr.left - vr.left, y: gr.top - vr.top, w: gr.width, h: gr.height },
     );
     if (area.w < 8 || area.h < 8) return;
-    setBusy(true);
     setShots((n) => n + 1);
-    void identify(cardFrom(v, size, area));
+    void identify(v, size, area);
   };
 
   const fromPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -112,14 +108,12 @@ export function CardScanner({ cat, failed, coll, addAs, onSearch }: CardScannerP
     setBusy(true);
     try {
       const src = turned(await fileToImage(file), 0, 2000);
-      let card: HTMLCanvasElement;
       try {
         const size = { w: src.width, h: src.height };
-        card = cardFrom(src, size, centreCard(size, 0.85));
+        await identify(src, size, centreCard(size, 0.85));
       } finally {
         release(src);
       }
-      await identify(card);
     } catch {
       setBusy(false);
       toast("Couldn't open that photo. Try another.");
@@ -137,7 +131,7 @@ export function CardScanner({ cat, failed, coll, addAs, onSearch }: CardScannerP
         : null;
 
   return (
-    <div className="cardscan">
+    <div className={cn("cardscan", cam.kind === "on" && picks?.rows.length && "has-match")}>
       {cam.kind === "off" ? (
         <div className="cam-off">
           <p>
@@ -173,7 +167,7 @@ export function CardScanner({ cat, failed, coll, addAs, onSearch }: CardScannerP
                 {status}
               </p>
             ) : (
-              <p className="cam-tip">Fit the card inside the outline</p>
+              <p className="cam-tip">Fit the card inside · Avoid glare</p>
             )}
           </div>
           <div className="cam-actions">
@@ -187,6 +181,9 @@ export function CardScanner({ cat, failed, coll, addAs, onSearch }: CardScannerP
           </div>
         </>
       )}
+      <Button variant="link" className="add-manual" onClick={() => onSearch(hint)}>
+        Search by name instead
+      </Button>
       {picks ? (
         <div className="cam-result" aria-live="polite">
           <p className="hint">{picks.note}</p>
@@ -195,9 +192,6 @@ export function CardScanner({ cat, failed, coll, addAs, onSearch }: CardScannerP
           ) : null}
         </div>
       ) : null}
-      <Button variant="link" className="add-manual" onClick={() => onSearch(hint)}>
-        Search by name instead
-      </Button>
     </div>
   );
 }

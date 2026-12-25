@@ -327,3 +327,37 @@
     transform: translateY(6px);
   }
 }
+
+/* Leave room to compare printings without losing the live view or the shutter. */
+.cardscan.has-match {
+  display: grid;
+  grid-template-columns: min(32%, 128px) minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+}
+.cardscan.has-match .cam {
+  grid-row: span 2;
+}
+.cardscan.has-match .cam-guide {
+  border-radius: 5px;
+  border-width: 1px;
+}
+.cardscan.has-match .cam-tip {
+  display: none;
+}
+.cardscan .add-manual {
+  margin: 0;
+}
+.cardscan.has-match .cam-result {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+}
+/* A suffix or collector number may be the only difference between two scans. */
+.cam-result .pick-name,
+.cam-result .pick-sub {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cam-result .pick-tag {
+  margin-top: auto;
+}

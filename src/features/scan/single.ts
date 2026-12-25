@@ -3,7 +3,7 @@
    so it's easy to test. */
 import type { CatalogCard } from "~/features/catalog/catalog";
 import type { Quad } from "./engine/image";
-import type { Match } from "./engine/match";
+import type { Conf } from "./engine/match";
 
 export interface Rect {
   x: number;
@@ -78,6 +78,12 @@ export function cardOutline(q: Quad, w: number, h: number, minArea = 0.4): boole
   return ratio > CARD_RATIO * 0.85 && ratio < CARD_RATIO * 1.18;
 }
 
+export interface ScanResult {
+  conf: Conf;
+  alts: { pid: number }[];
+  hint: string;
+}
+
 export interface ScanPicks {
   /** Likeliest printings first, at most `max`. */
   rows: CatalogCard[];
@@ -86,7 +92,7 @@ export interface ScanPicks {
 }
 
 /** The printings to offer after a shot, and a line saying how sure the read was. */
-export function scanPicks(m: Match, byPid: ReadonlyMap<number, CatalogCard>, max = 6): ScanPicks {
+export function scanPicks(m: ScanResult, byPid: ReadonlyMap<number, CatalogCard>, max = 6): ScanPicks {
   const rows: CatalogCard[] = [];
   // "none" can still carry guesses, but ones the binder scan also treats as no match.
   if (m.conf !== "empty" && m.conf !== "none")
@@ -99,8 +105,10 @@ export function scanPicks(m: Match, byPid: ReadonlyMap<number, CatalogCard>, max
     ? m.conf === "empty"
       ? "No card in the frame. Line one up inside the outline."
       : "Couldn't read that card. Try again in brighter light, or search by name."
-    : m.conf === "high"
-      ? "Found it. Tap it to add."
-      : "Not sure which printing. Tap the right one to add.";
+    : rows.length > 1
+      ? "Check the set, number and finish. Tap the right card to add."
+      : m.conf === "high"
+        ? "Likely match. Tap the card to add."
+        : "Possible match. Check the set and number before adding.";
   return { rows, note };
 }
