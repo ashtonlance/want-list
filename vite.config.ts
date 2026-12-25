@@ -1296,6 +1296,16 @@ const offline = VitePWA({
         options: { cacheName: "catalog", expiration: { maxEntries: 1 } },
       },
       {
+        // The hashed scanner index is fetched only when the camera opens.
+        urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/faces-[\w-]+\.bin$/.test(url.pathname),
+        handler: "CacheFirst",
+        options: {
+          cacheName: "scanner-faces",
+          expiration: { maxEntries: 2 },
+          cacheableResponse: { statuses: [200] },
+        },
+      },
+      {
         // Art fingerprints for picks (about 1 MB): from the cache at once, refreshed in the background.
         urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.endsWith("/art.bin"),
         handler: "StaleWhileRevalidate",

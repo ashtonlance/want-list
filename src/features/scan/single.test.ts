@@ -90,14 +90,15 @@ describe("scanPicks", () => {
   const match = (conf: Match["conf"], pids: number[]): Match => ({ conf, alts: pids.map(entry), hint: "" });
 
   it("offers the printings in order, skipping any the catalog doesn't have", () => {
-    const r = scanPicks(match("high", [2, 9, 1, 3]), byPid, 2);
+    const r = scanPicks(match("medium", [2, 9, 1, 3]), byPid, 2);
     expect(r.rows.map((c) => c.pid)).toEqual([2, 1]);
-    expect(r.note).toBe("Found it. Tap it to add.");
+    expect(r.note).toContain("Check the set");
+    expect(scanPicks(match("high", [1]), byPid).note).toContain("Likely match");
   });
 
   it("asks the person to pick when the read wasn't sure", () => {
     expect(scanPicks(match("low", [1]), byPid).note).toBe(
-      "Not sure which printing. Tap the right one to add.",
+      "Possible match. Check the set and number before adding.",
     );
   });
 

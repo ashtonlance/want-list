@@ -380,7 +380,12 @@ interface Candidate {
 }
 
 /** Reads one pocket's name and number and ranks the catalog printings it could be. */
-export async function matchCell(idx: ScanIndex, read: CellRead, cell: HTMLCanvasElement): Promise<Match> {
+export async function matchCell(
+  idx: ScanIndex,
+  read: CellRead,
+  cell: HTMLCanvasElement,
+  cameraHits?: readonly number[],
+): Promise<Match> {
   const t = textsOf(read.top);
   const nums = numbersIn(read.bot).concat(numbersIn(read.top).filter((n) => /[A-Z]/.test(n)));
   const textChars =
@@ -394,7 +399,7 @@ export async function matchCell(idx: ScanIndex, read: CellRead, cell: HTMLCanvas
   let names = nameCands(idx, t, nums);
   let hint = t.bigWords.trim();
   for (const mode of ["white", "invert"] as const) {
-    if ((names[0]?.[1] ?? 0) >= 0.85) break;
+    if (cameraHits || (names[0]?.[1] ?? 0) >= 0.85) break;
     const t2 = textsOf(await rereadTop(read, cell, mode));
     const n2 = nameCands(idx, t2, nums);
     const top2 = n2[0];
@@ -403,6 +408,8 @@ export async function matchCell(idx: ScanIndex, read: CellRead, cell: HTMLCanvas
   }
 
   const fromMine = async (): Promise<Match | null> => {
+    // The camera already compared the catalog. Don't download the entire collection on a miss.
+    if (cameraHits) return null;
     const f = await mineMatch(idx, pocketSig(cell));
     return f && f.img >= 0.7 && f.margin >= 0.08 ? { conf: "medium", alts: f.alts, hint } : null;
   };
@@ -421,6 +428,7 @@ export async function matchCell(idx: ScanIndex, read: CellRead, cell: HTMLCanvas
   pool.sort(
     (a, b) =>
       Number(b.num) - Number(a.num) ||
+      Number(cameraHits?.includes(b.e.pid) ?? false) - Number(cameraHits?.includes(a.e.pid) ?? false) ||
       b.ns - a.ns ||
       Number(Boolean(b.e.mine)) - Number(Boolean(a.e.mine)) ||
       Number(a.e.jp) - Number(b.e.jp) ||
@@ -435,7 +443,7 @@ export async function matchCell(idx: ScanIndex, read: CellRead, cell: HTMLCanvas
       look.push(x);
       perName.set(x.e.sq, k + 1);
     }
-    if (look.length >= 48) break;
+    if (look.length >= (cameraHits ? 8 : 48)) break;
   }
   const sig = pocketSig(cell);
   const ims = await Promise.all(look.map((x) => loadThumb(x.e.pid)));
