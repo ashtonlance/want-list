@@ -1,9 +1,10 @@
+import type { Lang } from "~/features/cards/types";
 import { cn } from "~/lib/utils";
 
 interface Identity {
   set?: string;
   number?: string;
-  language?: "EN" | "JP";
+  language?: Lang;
   printing?: string;
 }
 

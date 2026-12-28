@@ -22,7 +22,7 @@ type LinkCard = Pick<Card, "name" | "number" | "variant" | "set" | "lang" | "dhU
 
 function queryText(c: LinkCard): string {
   return [
-    c.lang === "JP" ? "Japanese" : "",
+    c.lang === "CN" ? "Simplified Chinese" : c.lang === "JP" ? "Japanese" : "",
     c.name,
     /reverse|1st/i.test(c.variant) ? c.variant : "",
     c.set,
@@ -49,6 +49,7 @@ function dhLink(c: LinkCard): ShopLink {
 
 /** Where to shop for a card on the list, most useful first. */
 export function marketLinks(c: LinkCard): ShopLink[] {
+  if (c.lang === "CN") return [{ label: "eBay", href: ebayBuyNowUrl(queryText(c)) }];
   const q = encodeURIComponent(queryText(c));
   const short = [c.name, c.number].filter(Boolean).join(" ");
   return [

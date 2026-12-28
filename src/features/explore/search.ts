@@ -1,10 +1,13 @@
 import { FEED_PRICE_OPTIONS, type FeedLang, type FeedPrice, type FeedSort } from "~/features/catalog/feed";
 import { FEED_ERA_OPTIONS, type Era } from "~/features/catalog/era";
 import { LOOK_OPTIONS, type Look } from "~/features/catalog/looks";
-import { oneOf, str } from "~/lib/json";
+import { packs } from "./gems/packs";
+import { oneOf, str, strish } from "~/lib/json";
 
 /** Explore's live view: a search, a set, or (neither) every card. */
 export interface LiveSearch {
+  gems?: string;
+  finish?: string;
   artist?: string;
   q?: string;
   set?: string;
@@ -27,7 +30,9 @@ export const ALL_PICKS = "__all";
 
 export const validateLiveSearch = (s: Record<string, unknown>): LiveSearch => ({
   artist: str(s.artist)?.trim() || undefined,
-  q: str(s.q) || undefined,
+  gems: oneOf(s.gems, ["all", ...packs.map((p) => p.code)]),
+  finish: s.gems ? str(s.finish)?.slice(0, 32) : undefined,
+  q: (s.gems ? strish(s.q) : str(s.q)) || undefined,
   set: str(s.set) || undefined,
   lang: oneOf(s.lang, ["en", "jp", "both"]),
   order: oneOf(s.order, ["new", "old", "rare", "high", "low", "name", "number", "number-asc"]),

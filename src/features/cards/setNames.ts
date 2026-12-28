@@ -46,7 +46,7 @@ export function setNameFixes(cards: readonly Card[], cat: Catalog): SetRename[] 
 
   const out: SetRename[] = [];
   for (const card of cards) {
-    if (!card.set || catalogNames.has(card.set)) continue;
+    if (card.lang === "CN" || !card.set || catalogNames.has(card.set)) continue;
     const to = byProduct(card, cat) ?? byName(card, catalogNames, namesIn);
     if (to && to !== card.set && onList.has(to)) out.push({ card, from: card.set, to });
   }

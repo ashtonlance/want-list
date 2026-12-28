@@ -24,9 +24,10 @@ import { tradeShortlist, updateTradeShortlist } from "./shortlistStore";
 
 const NO_FILTERS: TradeFilters = { query: "", language: "all", underTwenty: false };
 const LANGUAGES = [
-  { value: "all", label: "Both languages" },
+  { value: "all", label: "All languages" },
   { value: "EN", label: "English" },
   { value: "JP", label: "Japanese" },
+  { value: "CN", label: "Simplified Chinese" },
 ] as const;
 const PAGE = 24;
 

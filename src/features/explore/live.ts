@@ -41,7 +41,10 @@ export function useTdSets(enabled = true) {
 
 const liveCardQuery = (id: string) => ({
   queryKey: queryKeys.tdCard(id),
-  queryFn: () => fetchTdCard(id),
+  queryFn: () =>
+    id.startsWith("gem:")
+      ? import("./gems/catalog").then(({ gems }) => gems.find((d) => d.id === id) ?? null)
+      : fetchTdCard(id),
   staleTime: HOUR,
 });
 
@@ -54,7 +57,12 @@ export function useLiveCard(id: string | null) {
   const catalog = useCatalog(isCat);
   const td = useQuery({ ...liveCardQuery(id ?? ""), enabled: id !== null && !isCat });
   if (!isCat)
-    return { card: td.data ?? null, failed: td.isError, missing: false, retry: () => void td.refetch() };
+    return {
+      card: td.data ?? null,
+      failed: td.isError,
+      missing: td.data === null,
+      retry: () => void td.refetch(),
+    };
   const pid = Number(id?.slice(4));
   const row = catalog.data?.byPid.get(pid);
   return {

@@ -24,6 +24,7 @@ const daysSince = (date: string, now: string): number =>
  * "Check price" queue, and wanted cards it couldn't price a week or more ago.
  */
 export function needsPriceCheck(c: Card, now: string = today()): boolean {
+  if (c.lang === "CN") return false;
   if (c.checkRequested) return true;
   if (c.deal?.total != null || priceOf(c) != null) return false;
   if (!c.noPrice) return true;

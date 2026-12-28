@@ -1,3 +1,4 @@
+import type { Lang } from "~/features/cards/types";
 import { useState, type ReactNode } from "react";
 import { Button } from "~/components/ui/button";
 import { formatMoney } from "~/lib/format";
@@ -16,7 +17,7 @@ interface ExCardProps {
   name: string;
   set: string;
   number?: string;
-  language?: "EN" | "JP";
+  language?: Lang;
   printing?: string;
   reason?: string;
   /** The price, or "No price yet", and what follows it on the bottom line. */

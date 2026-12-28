@@ -75,7 +75,7 @@ export function filterTradeCards(cards: readonly TradeCard[], filters: TradeFilt
             card.set,
             card.variant,
             card.lang,
-            card.lang === "JP" ? "japanese" : "english",
+            card.lang === "CN" ? "simplified chinese" : card.lang === "JP" ? "japanese" : "english",
             numberTag(card.number),
           ]
             .join(" ")
@@ -91,7 +91,7 @@ function validCard(value: unknown): value is TradeCard {
   return (
     strings.every((k) => typeof v[k] === "string") &&
     !!v.id &&
-    (v.lang === "EN" || v.lang === "JP") &&
+    (v.lang === "EN" || v.lang === "JP" || v.lang === "CN") &&
     (v.image === null || (typeof v.image === "string" && /^https?:\/\//.test(v.image))) &&
     (v.price === null || (typeof v.price === "number" && Number.isFinite(v.price) && v.price >= 0)) &&
     (v.product === null || (typeof v.product === "number" && Number.isSafeInteger(v.product)))

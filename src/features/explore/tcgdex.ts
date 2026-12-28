@@ -24,6 +24,7 @@ export interface LiveCard {
   /** Date the price was updated (YYYY-MM-DD). */
   upd: string;
   jp: boolean;
+  gem?: { chinese: string; finish: string; date: string; preview: boolean };
 }
 
 export interface TdSet {

@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOverlayNav } from "~/app/overlayNav";
 import { Button } from "~/components/ui/button";
 import { Toggle } from "~/components/ui/toggle";
@@ -69,9 +69,18 @@ const SECONDARY_DEFAULTS = { look: "any", rarity: "", feedPrice: "any", era: "an
 const titleOf = <T,>(options: readonly { value: T; label: string }[], v: T) =>
   options.find((o) => o.value === v)?.label ?? String(v);
 
+const GemBrowse = lazy(() => import("./gems/GemBrowse"));
+
 export function LiveView() {
-  const { artist } = useSearch({ from: "/explore/" });
-  return artist ? <ArtistGallery key={artist} artist={artist} /> : <Browse />;
+  const { artist, gems } = useSearch({ from: "/explore/" });
+  if (artist) return <ArtistGallery key={artist} artist={artist} />;
+  if (gems)
+    return (
+      <Suspense fallback={<SkeletonGrid className="ex-grid" count={6} />}>
+        <GemBrowse code={gems} />
+      </Suspense>
+    );
+  return <Browse />;
 }
 
 function Browse() {
@@ -247,7 +256,16 @@ function Browse() {
     ...(ui.rarity ? [{ key: "rarity", label: rarity || ui.rarity, clear: () => feed("rarity")("") }] : []),
   ];
   const soon = !set && ui.era === "soon";
-  const language = <LanguageSwitch value={ui.lang} onChange={chooseLanguage} />;
+  const language = (
+    <LanguageSwitch
+      value={ui.lang}
+      onChange={chooseLanguage}
+      onGems={() => {
+        void navigate({ search: { gems: "all", q: q || undefined } });
+        toTop();
+      }}
+    />
+  );
   const filters = (
     <div className="flex flex-col gap-2 px-3 pb-2">
       <h2 className="side-head px-0">Filters</h2>

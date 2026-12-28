@@ -1,3 +1,4 @@
+import { checklist } from "./gems/packs";
 import { ArtistCredit } from "~/features/explore/ArtistCredit";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
@@ -91,7 +92,9 @@ function CatalogDetailSheet({ id, onClose }: { id: string; onClose: () => void }
   useCloseWhen(missing, onClose);
   return (
     <Sheet label="Card details" onClose={onClose} contentKey={id} dock>
-      <SheetHead title={id.startsWith("cat:") ? "Card" : "Live card"} />
+      <SheetHead
+        title={id.startsWith("gem:") ? "Chinese Gem Packs" : id.startsWith("cat:") ? "Card" : "Live card"}
+      />
       {card ? (
         <LiveDetail key={id} card={card} />
       ) : (
@@ -133,16 +136,35 @@ function LiveDetail({ card: d }: { card: LiveCard }) {
           <div className="detail-img empty">No photo</div>
         )}
         <div className="detail-info">
-          <div className="name">{d.name}</div>
+          <div className="name">
+            {d.name}
+            {d.gem ? (
+              <span className="ml-2 text-sm font-normal text-muted-foreground" lang="zh-Hans">
+                {d.gem.chinese}
+              </span>
+            ) : null}
+          </div>
           <div className="meta">
-            <span>{d.set}</span>
+            <span>
+              {d.set}
+              {d.gem ? " · " + d.setId : ""}
+            </span>
             <span className="num">#{d.number}</span>
           </div>
           <div className="meta">
-            {d.rarity ? <span>{d.rarity}</span> : null}
+            {d.rarity ? (
+              <span>
+                {d.rarity} {d.gem?.finish}
+              </span>
+            ) : null}
             <ArtistCredit name={d.illustrator} pid={d.pid} />
           </div>
-          {d.market != null ? (
+          {d.gem ? (
+            <div className="none">
+              Simplified Chinese · {d.gem.preview ? "Preview · " : ""}
+              {formatDate(d.gem.date)}
+            </div>
+          ) : d.market != null ? (
             <div className="price">
               <div className="ask">{formatMoney(d.market)}</div>
               <div className="ask-label">
@@ -165,7 +187,20 @@ function LiveDetail({ card: d }: { card: LiveCard }) {
       ) : (
         <SignInHint line action="add cards" />
       )}
-      <ShopLinks name={d.name} set={d.set} number={d.number} pid={d.pid} />
+      {d.gem ? (
+        <p className="detail-note">
+          <a
+            className="font-semibold text-foreground underline underline-offset-2"
+            target="_blank"
+            rel="noopener noreferrer"
+            href={checklist(d.setId)}
+          >
+            View {d.gem.preview ? "PikaPanda previews" : "TCGGuy checklist"}
+          </a>
+        </p>
+      ) : (
+        <ShopLinks name={d.name} set={d.set} number={d.number} pid={d.pid} />
+      )}
     </>
   );
 }
