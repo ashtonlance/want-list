@@ -13,3 +13,4 @@ families.json
 types.json
 scenes.json
 src/features/explore/gems/printings.json
+public/gem-prices.json

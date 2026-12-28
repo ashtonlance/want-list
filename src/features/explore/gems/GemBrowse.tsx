@@ -22,11 +22,13 @@ import { listLookup } from "../onList";
 import { useQuickAddTo } from "../quickAdd";
 import { patchLiveUi } from "../state";
 import { finishes, gemRows, type GemCard } from "./catalog";
+import { eur, gemIdentity, useGemPrices } from "./prices";
 import { packs, volume } from "./packs";
 
 const options = [{ value: "", label: "All finishes" }, ...finishes.map((value) => ({ value, label: value }))];
 
 export default function GemBrowse({ code }: { code: string }) {
+  const { data: guide } = useGemPrices();
   const desktop = useInSideBar();
   const tools = useStuck();
   const navigate = useNavigate({ from: "/explore/" });
@@ -125,8 +127,13 @@ export default function GemBrowse({ code }: { code: string }) {
             {formatDate(pack.date)}
           </a>
         ) : null}
+        {rows.length > previews ? (
+          <p className="ex-meta w-full">
+            Cardmarket · 30-day average in EUR{guide ? " · " + formatDate(guide.asOf.slice(0, 10)) : ""}
+          </p>
+        ) : null}
       </section>
-      <GemGrid key={key} rows={rows} scrollKey={`live:gems:${key}`} />
+      <GemGrid guide={guide} key={key} rows={rows} scrollKey={`live:gems:${key}`} />
       <p className="hint">
         Checklists and images from TCGGuy and PikaPanda. Vol. 8 includes revealed cards only. Finish names
         describe the visible patterns.
@@ -135,7 +142,15 @@ export default function GemBrowse({ code }: { code: string }) {
   );
 }
 
-function GemGrid({ rows, scrollKey }: { rows: GemCard[]; scrollKey: string }) {
+function GemGrid({
+  rows,
+  scrollKey,
+  guide,
+}: {
+  rows: GemCard[];
+  scrollKey: string;
+  guide: ReturnType<typeof useGemPrices>["data"];
+}) {
   useScrollRestoration(scrollKey, true);
   const { cards } = useCards();
   const onList = useMemo(() => listLookup(cards), [cards]);
@@ -160,6 +175,7 @@ function GemGrid({ rows, scrollKey }: { rows: GemCard[]; scrollKey: string }) {
   const tile = useCallback(
     (d: GemCard, at: number) => {
       const have = onList(d);
+      const average = guide?.items[gemIdentity(d)?.key ?? ""]?.average;
       return (
         <ExCard
           key={d.id}
@@ -177,6 +193,11 @@ function GemGrid({ rows, scrollKey }: { rows: GemCard[]; scrollKey: string }) {
           onPhoto={photoOf(at)}
           line={
             <>
+              {average ? (
+                <span className="ex-price" title="Cardmarket 30-day average">
+                  {eur(average)}
+                </span>
+              ) : null}
               <span lang="zh-Hans" className="ex-meta truncate">
                 {d.gem.chinese}
               </span>
@@ -190,7 +211,7 @@ function GemGrid({ rows, scrollKey }: { rows: GemCard[]; scrollKey: string }) {
         />
       );
     },
-    [onList, open, photoOf, canWrite, addTo, fromLive],
+    [onList, open, photoOf, canWrite, addTo, fromLive, guide],
   );
   return rows.length ? (
     <VirtualGrid className="ex-grid" items={rows} renderItem={tile} scrollKey={scrollKey} />

@@ -63,7 +63,12 @@ export function Stats({
     <div className="stats">
       <Stat value={String(want.length)} label="wanted" />
       {want.length > unpriced ? <Stat value={dollars(total)} label="estimated for priced wants" /> : null}
-      {unpriced ? <Stat value={String(unpriced)} label="unpriced" /> : null}
+      {unpriced ? (
+        <Stat
+          value={String(unpriced)}
+          label={want.some((c) => c.lang === "CN" && priceOf(c) == null) ? "without USD price" : "unpriced"}
+        />
+      ) : null}
       {deals ? <Stat value={String(deals)} label="shipped deals" /> : null}
       <Stat value={String(collCount)} label="collections" />
     </div>

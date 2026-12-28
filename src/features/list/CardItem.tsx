@@ -1,3 +1,4 @@
+import { eur, gemIdentity, useGemPrices } from "~/features/explore/gems/prices";
 import { CheckIcon } from "lucide-react";
 import { Toggle } from "~/components/ui/toggle";
 import { compareCollectionNames } from "~/features/cards/collections";
@@ -58,6 +59,23 @@ function PhotoButton({ name, onPhoto }: { name: string; onPhoto: () => void }) {
  * control is nested in another (styles/cards.css).
  */
 
+/** Keep this subscription off normal tiles. Manual USD prices and deals still take priority. */
+function GemListPrice({ card, row = false }: { card: Card; row?: boolean }) {
+  const key = gemIdentity(card)?.key;
+  const { data } = useGemPrices(!!key);
+  const amount = key && data?.items[key]?.average;
+  const value = amount ? eur(amount) : null;
+  const label = value ? "30d avg" : "No price yet";
+  if (row)
+    return (
+      <>
+        {value ? <span className="amt">{value}</span> : null}
+        <small>{label}</small>
+      </>
+    );
+  return <CardTilePrice amount={value} label={label} />;
+}
+
 /** A card in the grid layout. */
 export function CardTile({ card: c, history, selecting, selected, onActivate, onPhoto }: ItemProps) {
   const got = isGot(c);
@@ -80,7 +98,11 @@ export function CardTile({ card: c, history, selecting, selected, onActivate, on
       <div className="tile-name">{c.name}</div>
       <CardTileIdentity set={c.set} number={c.number} language={c.lang} printing={c.variant || c.tcg?.sub} />
       <div className="ex-line">
-        {sp ? <CardTilePrice amount={sp.amt} label={sp.label} deal={sp.deal} /> : null}
+        {c.lang === "CN" && sp && !sp.amt ? (
+          <GemListPrice card={c} />
+        ) : sp ? (
+          <CardTilePrice amount={sp.amt} label={sp.label} deal={sp.deal} />
+        ) : null}
         {drop ? <span className="drop">↓{sharePct(drop.share)}</span> : null}
         <span className="ex-added">{got ? ownedBadge(ownedOf(c)) : "Wanted"}</span>
       </div>
@@ -157,6 +179,8 @@ export function CardRow({
         {sp?.amt ? <span className={"amt" + (sp.deal ? " deal" : "")}>{sp.amt}</span> : null}
         {drop ? (
           <small className="drop">↓ {sharePct(drop.share)} lately</small>
+        ) : c.lang === "CN" && sp && !sp.amt ? (
+          <GemListPrice card={c} row />
         ) : sp ? (
           <small>{sp.label}</small>
         ) : null}

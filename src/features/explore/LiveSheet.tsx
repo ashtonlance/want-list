@@ -1,3 +1,4 @@
+import { GemPrices } from "./gems/GemPrices";
 import { checklist } from "./gems/packs";
 import { ArtistCredit } from "~/features/explore/ArtistCredit";
 import { useState } from "react";
@@ -160,10 +161,13 @@ function LiveDetail({ card: d }: { card: LiveCard }) {
             <ArtistCredit name={d.illustrator} pid={d.pid} />
           </div>
           {d.gem ? (
-            <div className="none">
-              Simplified Chinese · {d.gem.preview ? "Preview · " : ""}
-              {formatDate(d.gem.date)}
-            </div>
+            <>
+              <div className="none">
+                Simplified Chinese · {d.gem.preview ? "Preview · " : ""}
+                {formatDate(d.gem.date)}
+              </div>
+              <GemPrices card={d} />
+            </>
           ) : d.market != null ? (
             <div className="price">
               <div className="ask">{formatMoney(d.market)}</div>

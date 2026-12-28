@@ -74,6 +74,7 @@ export function PriceBlock({ card: c }: { card: Card }) {
       </div>
     );
   }
+  if (c.lang === "CN") return <ManualPrice card={c} />;
   return (
     <div className="price">
       <div className="none">{c.noPrice ? "No price found" : "No price yet"}</div>

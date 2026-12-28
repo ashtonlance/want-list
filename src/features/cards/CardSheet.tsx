@@ -1,3 +1,4 @@
+import { GemPrices } from "~/features/explore/gems/GemPrices";
 import { ArtistCredit } from "~/features/explore/ArtistCredit";
 import { ChevronRightIcon } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -126,7 +127,7 @@ function CardDetail({
             <StarIcon filled={c.priority} />
             {c.priority ? "Priority" : "Mark priority"}
           </Button>
-          {got ? null : (
+          {got || c.lang === "CN" ? null : (
             <Button className="col-span-full" disabled={checking} onClick={() => void runCheck()}>
               {checking ? "Checking price…" : "Check price"}
             </Button>
@@ -182,6 +183,7 @@ function CardDetail({
               ))}
             </div>
           ) : null}
+          {c.lang === "CN" ? <GemPrices card={c} /> : null}
           {got ? null : <PriceBlock card={c} />}
         </div>
       </div>
