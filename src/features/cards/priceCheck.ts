@@ -213,6 +213,12 @@ export function usePriceCheck() {
   const savePrice = useSavePrice();
   return useCallback(
     async (card: Card): Promise<{ result: PriceResult; saved: UpdateResult }> => {
+      // Gem Pack checks read the EUR guide in GemPrices, including after edits.
+      if (card.lang === "CN")
+        return {
+          result: { found: false, pid: null, reason: "Use the Gem Pack price guide." },
+          saved: "unchanged",
+        };
       const prices = await qc.query(pricesQuery).catch(() => null);
       const result = await findPrice(card, {
         catalog: () => qc.query(catalogQuery).catch(() => undefined),
