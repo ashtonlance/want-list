@@ -1,5 +1,5 @@
 export type CardStatus = "want" | "got";
-export type Lang = "EN" | "JP";
+export type Lang = "EN" | "JP" | "CN";
 export type AskKind = "ask" | "market" | "price" | "none";
 
 /** A price seen on a marketplace, before shipping. */

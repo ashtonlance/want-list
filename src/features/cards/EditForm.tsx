@@ -9,7 +9,7 @@ import { useCardWrites } from "./api";
 import { isAutoAsk, usePriceCheck } from "./priceCheck";
 import { isManual } from "./pricing";
 import { parseLink } from "./quickAdd";
-import { NO_ASK, type Card, type CardPatch, type Lang } from "./types";
+import { NO_ASK, type Card, type CardPatch } from "./types";
 
 interface Props {
   card: Card;
@@ -39,12 +39,13 @@ export function EditForm({ card: c, knownSets, onPhoto, onSaved }: Props) {
       const x = f.get(k);
       return typeof x === "string" ? x.trim() : "";
     };
+    const lang = v("lang");
     const patch: CardPatch = {
       name: v("name") || c.name,
       number: v("number").replace(/^#/, ""),
       variant: v("variant"),
       set: v("set"),
-      lang: v("lang") === "JP" ? "JP" : ("EN" satisfies Lang),
+      lang: lang === "JP" || lang === "CN" ? lang : "EN",
       note: v("note"),
       dhUrl: v("dhUrl") || null,
     };
@@ -115,6 +116,7 @@ export function EditForm({ card: c, knownSets, onPhoto, onSaved }: Props) {
         <NativeSelect selectClassName={onPanel} name="lang" defaultValue={c.lang}>
           <NativeSelectOption value="EN">English</NativeSelectOption>
           <NativeSelectOption value="JP">Japanese</NativeSelectOption>
+          <NativeSelectOption value="CN">Simplified Chinese</NativeSelectOption>
         </NativeSelect>
       </Label>
       <Label>

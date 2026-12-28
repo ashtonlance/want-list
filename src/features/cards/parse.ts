@@ -96,7 +96,7 @@ export function parseCard(id: string, d: JsonRecord): Card {
     number: strish(d.number) ?? "",
     variant: str(d.variant) ?? "",
     set: str(d.set) ?? "",
-    lang: d.lang === "JP" ? "JP" : "EN",
+    lang: d.lang === "JP" || d.lang === "CN" ? d.lang : "EN",
     note: str(d.note) ?? "",
     addedAt: str(d.addedAt) ?? "",
     ask: parseAsk(d.ask),

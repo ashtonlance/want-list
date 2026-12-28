@@ -40,7 +40,11 @@ const haystack = (c: Card): string =>
     numberTag(c.number),
     c.variant,
     c.note,
-    c.lang === "JP" ? "japanese" : "",
+    c.lang === "JP"
+      ? "japanese"
+      : c.lang === "CN"
+        ? "simplified chinese cn " + c.number.replace(" ", "")
+        : "",
     ...c.collections,
   ]
     .join(" ")

@@ -1,4 +1,4 @@
-import { tcgProductUrl, tcgSearchUrl } from "~/features/cards/links";
+import { ebayBuyNowUrl, tcgProductUrl, tcgSearchUrl } from "~/features/cards/links";
 import { isGot, isManual, pidOf } from "~/features/cards/pricing";
 import type { Card } from "~/features/cards/types";
 
@@ -68,6 +68,7 @@ export function printingOf(c: Pick<Card, "variant" | "tcg">): string {
 export function buyUrl(c: Card): string {
   const deal = shippedDeal(c);
   if (deal) return deal.url;
+  if (c.lang === "CN") return ebayBuyNowUrl(`Simplified Chinese ${c.name} ${c.set} ${c.number}`);
   const pid = pidOf(c);
   return pid
     ? tcgProductUrl(pid)

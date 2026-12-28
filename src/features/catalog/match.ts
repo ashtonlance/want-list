@@ -1,3 +1,4 @@
+import type { Lang } from "~/features/cards/types";
 import { cleanCatalogName, setOf, type Catalog, type CatalogCard } from "./catalog";
 
 /** A card as the list knows it: what the price check has to find in TCGplayer's catalog. */
@@ -6,7 +7,7 @@ export interface CardIdentity {
   set: string;
   number: string;
   variant: string;
-  lang: "EN" | "JP";
+  lang: Lang;
 }
 
 export type CatalogMatch = { pid: number } | { reason: string };
@@ -32,6 +33,7 @@ export const normalNumber = (n: string): string =>
  * exactly one printing fits; otherwise it says why, in words the card sheet can show.
  */
 export function matchCatalog(cat: Catalog, card: CardIdentity): CatalogMatch {
+  if (card.lang === "CN") return { reason: "Simplified Chinese cards are outside the TCGplayer catalog." };
   const jp = card.lang === "JP";
   const name = words(card.name);
   if (!name.length) return { reason: "The card has no name to look up." };

@@ -105,7 +105,8 @@ export function useAddCards() {
   const createPriced = useCallback(
     async (id: string, data: CardData): Promise<boolean> => {
       const ok = await create(id, data);
-      if (ok && data.ask?.amount == null) void checkPrice(parseCard(id, data)).catch(() => undefined);
+      if (ok && data.lang !== "CN" && data.ask?.amount == null)
+        void checkPrice(parseCard(id, data)).catch(() => undefined);
       return ok;
     },
     [create, checkPrice],
@@ -175,11 +176,18 @@ export function useAddCards() {
               name: who.name,
               number: who.number,
               set: who.set,
-              lang: who.jp ? "JP" : "EN",
+              lang: d.gem ? "CN" : who.jp ? "JP" : "EN",
+              variant: d.gem ? `${d.rarity} · ${d.gem.finish}` : "",
               ask: marketAsk(d.market, d.upd || today()),
               listing: d.pid ? tcgListing(d.pid) : null,
               img: d.pid || !d.img ? null : bigImage(d.img),
-              imgSource: d.pid ? "tcgplayer" : "tcgdex",
+              imgSource: d.gem
+                ? d.img?.includes("pikapanda.nl/")
+                  ? "pikapanda"
+                  : "tcgguy"
+                : d.pid
+                  ? "tcgplayer"
+                  : "tcgdex",
               status: got ? "got" : "want",
               tcgProduct: d.pid,
               ...inColl(coll),

@@ -156,6 +156,7 @@ function CardDetail({
           <div className="name">
             {c.name}
             {c.variant ? <span className="tag">{c.variant}</span> : null}
+            {c.lang === "CN" ? <span className="tag">Simplified Chinese</span> : null}
             {c.lang === "JP" ? <span className="tag">Japanese</span> : null}
           </div>
           <div className="meta">

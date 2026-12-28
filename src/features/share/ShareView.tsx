@@ -34,7 +34,11 @@ function ShareTile({
 }) {
   const price = giftPrice(c);
   const printing = printingOf(c);
-  const metadata = [c.lang === "JP" ? "Japanese" : "English", c.set, c.number ? `#${c.number}` : ""]
+  const metadata = [
+    c.lang === "CN" ? "Simplified Chinese" : c.lang === "JP" ? "Japanese" : "English",
+    c.set,
+    c.number ? `#${c.number}` : "",
+  ]
     .filter(Boolean)
     .join(" · ");
   return (
