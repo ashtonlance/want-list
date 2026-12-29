@@ -73,6 +73,7 @@ export const patchLiveUi = (patch: Partial<LiveUi>): void => liveUi.set((prev) =
 
 /** Explore's picks filters. The tab and artist live in the address. */
 export interface PicksUi {
+  language: "any" | "EN" | "JP" | "CN";
   q: string;
   cap: PriceCap;
   sort: PicksSort;
@@ -85,6 +86,7 @@ export interface PicksUi {
 }
 
 export const DEFAULT_PICKS_UI: PicksUi = {
+  language: "any",
   q: "",
   cap: 0,
   sort: "rec",
@@ -96,6 +98,7 @@ export const DEFAULT_PICKS_UI: PicksUi = {
 };
 
 export const picksUi = createSettingsStore<PicksUi>("wl-picks-ui", DEFAULT_PICKS_UI, {
+  language: ["any", "EN", "JP", "CN"],
   cap: values(CAP_OPTIONS),
   sort: ["rec", "new", "old", "low", "high", "name"],
   era: values(ERA_OPTIONS),

@@ -74,7 +74,7 @@ describe("refillPicks", () => {
   it("tops a collection up with the same Pokémon from the catalog, never a card already listed", () => {
     const out = refillPicks({ ...base, cards: [card({})], picks: [] });
     const spooky = out.filter((p) => p.coll === "Spooky");
-    expect(spooky.map((p) => p.id)).toEqual(["auto:Spooky:3"]);
+    expect(spooky.map((p) => p.id)).toEqual(["auto:Spooky:3", "auto:Spooky:5"]);
     expect(spooky[0]).toMatchObject({ auto: true, status: "new", name: "Gengar ex" });
   });
 
@@ -84,7 +84,7 @@ describe("refillPicks", () => {
       cards: [card({})],
       picks: [pick({ coll: "Other", status: "passed" })],
     });
-    expect(out.filter((p) => p.coll === "Spooky")).toEqual([]);
+    expect(out.filter((p) => p.coll === "Spooky").map((p) => p.tcgProduct)).toEqual([5]);
   });
 
   it("adds nothing to a collection that already has enough open picks", () => {

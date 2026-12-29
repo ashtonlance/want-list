@@ -1,3 +1,5 @@
+import { printings } from "./recs/illustrations";
+import { printKey } from "./recs/daily";
 import { Related } from "./Related";
 import { ArtistCredit } from "~/features/explore/ArtistCredit";
 import { useState } from "react";
@@ -13,17 +15,10 @@ import { Sheet, SheetHead } from "~/ui/Sheet";
 import { useCloseWhen } from "~/ui/useCloseWhen";
 import { exploreLightbox } from "./display";
 import { useLiveCard } from "./live";
-import {
-  pickImage,
-  pickMark,
-  reasonWithoutRarity,
-  WILDCARDS,
-  withLive,
-  type PickCard,
-  type PickStatus,
-} from "./picks";
+import { pickImage, pickMark, reasonWithoutRarity, WILDCARDS, withLive, type PickCard } from "./picks";
 import { ShopLinks } from "./ShopLinks";
-import { usePickStatus } from "./usePickStatus";
+import { PickFeedback } from "./PickFeedback";
+import { GemPrices } from "./gems/GemPrices";
 import { usePicks } from "./usePicks";
 import { CollectionDestination } from "./CollectionDestination";
 
@@ -69,14 +64,23 @@ function PickDetail({ pick }: { pick: PickCard }) {
         <div className="detail-info">
           <div className="name">{p.name}</div>
           <div className="meta">
-            <span>{p.set}</span>
+            <span>
+              {p.lang} · {p.set}
+              {p.preview ? " · Preview" : ""}
+            </span>
             <span className="num">#{p.number}</span>
           </div>
           <div className="meta">
-            {p.rarity ? <span>{p.rarity}</span> : null}
+            {p.rarity ? (
+              <span>
+                {p.rarity} {p.gemCard?.gem.finish}
+              </span>
+            ) : null}
             <ArtistCredit name={p.illustrator} pid={p.tcgProduct} />
           </div>
-          {p.market != null ? (
+          {p.gemCard ? (
+            <GemPrices card={p.gemCard} />
+          ) : p.market != null ? (
             <div className="price">
               <div className="ask">~{formatMoney(p.market)}</div>
               <div className="ask-label">
@@ -103,8 +107,10 @@ function PickDetail({ pick }: { pick: PickCard }) {
       ) : (
         <SignInHint line action="add cards" />
       )}
-      <Related seed={p} />
-      <ShopLinks jp={p.lang === "JP"} name={p.name} set={p.set} number={p.number} pid={p.tcgProduct} />
+      <Related seed={p.gemCard ?? p} count={printings(printKey(p)).length} />
+      {!p.gemCard ? (
+        <ShopLinks jp={p.lang === "JP"} name={p.name} set={p.set} number={p.number} pid={p.tcgProduct} />
+      ) : null}
     </>
   );
 }
@@ -121,9 +127,6 @@ function PickActions({ pick: p }: { pick: PickCard }) {
     if (!(await fromPick(p, want, coll))) setBusy(false);
   };
 
-  const saveStatus = usePickStatus();
-  const setStatus = (status: PickStatus) => saveStatus(p, status);
-
   return (
     <div className="sec">
       <CollectionDestination cardName={p.name} initial={initial} disabled={busy}>
@@ -131,7 +134,7 @@ function PickActions({ pick: p }: { pick: PickCard }) {
           <div className="detail-acts" style={{ marginTop: 4 }}>
             <Button
               variant="default"
-              className="col-span-full"
+              className="w-full"
               data-act="want"
               disabled={busy || editing}
               onClick={() => void add("want", coll)}
@@ -141,16 +144,10 @@ function PickActions({ pick: p }: { pick: PickCard }) {
             <Button disabled={busy || editing} onClick={() => void add("got", coll)}>
               Got it
             </Button>
-            {p.status === "passed" ? (
-              <Button onClick={() => void setStatus("new")}>Bring back</Button>
-            ) : (
-              <Button data-act="pass" onClick={() => void setStatus("passed")}>
-                Not for me
-              </Button>
-            )}
           </div>
         )}
       </CollectionDestination>
+      {!busy ? <PickFeedback pick={p} /> : null}
     </div>
   );
 }

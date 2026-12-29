@@ -1,4 +1,5 @@
-import { isRecord, num, str } from "~/lib/json";
+import { artKey } from "./daily";
+import { strArray, isRecord, num, str } from "~/lib/json";
 import { createPersistedStore } from "~/lib/store";
 import type { KeptPick } from "../refill";
 import type { PickCard } from "../picks";
@@ -7,6 +8,9 @@ import type { PickCard } from "../picks";
 interface Shown {
   day: string;
   picks: KeptPick[];
+  order?: string[];
+  seen?: string[];
+  yesterday?: string[];
 }
 
 function parse(raw: string | null): Shown {
@@ -19,7 +23,13 @@ function parse(raw: string | null): Shown {
       const pid = num(p.pid);
       return coll && pid ? [{ coll, pid, reason: str(p.reason) ?? "" }] : [];
     });
-    return { day: str(v.day) ?? "", picks };
+    return {
+      day: str(v.day) ?? "",
+      picks,
+      order: strArray(v.order),
+      seen: strArray(v.seen),
+      yesterday: strArray(v.yesterday),
+    };
   } catch {
     return { day: "", picks: [] };
   }
@@ -42,6 +52,22 @@ export function rememberShown(picks: readonly PickCard[], day: string): void {
         ? [{ coll: p.coll, pid: p.tcgProduct, reason: p.reason }]
         : [],
     );
-    return fresh.length || prev.day !== day ? { day, picks: [...kept, ...fresh] } : prev;
+    const same = prev.day === day;
+    const knownOrder = same ? (prev.order ?? []) : [];
+    const ordered = new Set(knownOrder);
+    const seen = new Set(same ? prev.seen : []);
+    for (const p of picks) {
+      ordered.add(p.id);
+      if (p.status === "new" && seen.size < 96) seen.add(artKey(p));
+    }
+    if (same && !fresh.length && ordered.size === knownOrder.length && seen.size === prev.seen?.length)
+      return prev;
+    return {
+      day,
+      picks: [...kept, ...fresh],
+      order: [...ordered],
+      seen: [...seen],
+      yesterday: same ? prev.yesterday : prev.seen,
+    };
   });
 }

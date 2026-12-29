@@ -1,15 +1,5 @@
 import { Related } from "../explore/Related";
-import {
-  Images,
-  Check,
-  FolderInput,
-  Trash2,
-  BadgeDollarSign,
-  Plus,
-  X,
-  CircleMinus,
-  Info,
-} from "lucide-react";
+import { Images, Check, FolderInput, Trash2, BadgeDollarSign, Plus, X, Info } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "~/components/ui/button";
@@ -18,7 +8,7 @@ import { useStore } from "~/lib/store";
 import { useAuth } from "../auth/AuthProvider";
 import { listMatches } from "../explore/onList";
 import { WILDCARDS } from "../explore/picks";
-import { usePickStatus } from "../explore/usePickStatus";
+import { PickFeedback } from "../explore/PickFeedback";
 import { useQuickAddTo } from "../explore/quickAdd";
 import { gemIdentity } from "../explore/gems/prices";
 import { GemPrices } from "../explore/gems/GemPrices";
@@ -54,11 +44,11 @@ function Actions({ anchor }: { anchor: CardAnchor }) {
   const { save, remove } = useCardWrites();
   const { fromLive, fromPick } = useAddCards();
   const destination = useQuickAddTo();
-  const pass = usePickStatus();
+
   const [view, set] = useState<"actions" | "tags" | "remove" | "price" | "similar">("actions");
   const [chosen, choose] = useState<string>();
   const p = "pick" in target ? target.pick : undefined;
-  const live = "live" in target ? target.live : undefined;
+  const live = "live" in target ? target.live : p?.gemCard;
   const printing = live ?? (p ? { ...p, pid: p.tcgProduct, jp: p.lang === "JP" } : undefined);
   const matches = printing
     ? listMatches(cards)(printing)
@@ -231,7 +221,7 @@ function Actions({ anchor }: { anchor: CardAnchor }) {
                       Got it
                     </Row>
                     <button
-                      className="block min-h-11 w-full truncate px-3 text-left text-xs text-muted-foreground"
+                      className="block min-h-11 w-full truncate bg-transparent px-3 text-left text-xs text-muted-foreground"
                       onClick={details}
                     >
                       Add to {coll || "My list"} · Change
@@ -264,16 +254,8 @@ function Actions({ anchor }: { anchor: CardAnchor }) {
                     </Button>
                   )
                 ) : null}
-                {canWrite && !card && p?.status === "new" ? (
-                  <Row
-                    run={() => {
-                      close();
-                      void pass(p, "passed", true);
-                    }}
-                  >
-                    <CircleMinus />
-                    Pass
-                  </Row>
+                {canWrite && !card && p && (p.status === "new" || p.status === "passed") ? (
+                  <PickFeedback pick={p} done={close} />
                 ) : null}
                 {canWrite && card ? (
                   <Row danger run={() => set("remove")}>

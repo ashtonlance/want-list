@@ -3,7 +3,7 @@ import { useSearch } from "@tanstack/react-router";
 import { AccountSheet } from "~/features/auth/AccountSheet";
 import { CardSheet } from "~/features/cards/CardSheet";
 import { LiveSheet } from "~/features/explore/LiveSheet";
-import { PickSheet } from "~/features/explore/PickSheet";
+import { lazy, Suspense } from "react";
 import { SetsSheet } from "~/features/explore/SetsSheet";
 import { AddSheet } from "~/features/list/AddSheet";
 import { CollectionsSheet } from "~/features/list/CollectionsSheet";
@@ -13,6 +13,8 @@ import { KeysSheet } from "./KeysSheet";
 import { useOverlayNav } from "./overlayNav";
 import { detailOf } from "./search";
 
+// Keep recommendation data out of the initial list and regular Explore bundle.
+const PickSheet = lazy(async () => ({ default: (await import("~/features/explore/PickSheet")).PickSheet }));
 /** The sheets whose state lives in the address: closing one with the back button works everywhere. */
 export function OverlayHost() {
   const search = useSearch({ strict: false });
@@ -24,7 +26,11 @@ export function OverlayHost() {
       <CardMenuHost />
       {shown ? <CurrentTile id={shown} /> : null}
       {search.card ? <CardSheet id={search.card} onClose={close} /> : null}
-      {search.pick ? <PickSheet id={search.pick} onClose={close} /> : null}
+      {search.pick ? (
+        <Suspense fallback={null}>
+          <PickSheet id={search.pick} onClose={close} />
+        </Suspense>
+      ) : null}
       {search.live ? <LiveSheet id={search.live} onClose={close} /> : null}
       {search.panel === "account" ? <AccountSheet onClose={close} /> : null}
       {search.panel === "add" ? <AddSheet onClose={close} /> : null}

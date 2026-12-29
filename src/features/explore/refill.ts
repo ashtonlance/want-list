@@ -1,10 +1,12 @@
 import { cleanCatalogName, setOf, type Catalog, type CatalogCard } from "~/features/catalog/catalog";
 import { pidOf } from "~/features/cards/pricing";
 import type { Card } from "~/features/cards/types";
+import { titleIntent } from "./recs/title";
+import { illustration } from "./recs/illustrations";
 import { WILDCARDS, type PickCard } from "./picks";
 import type { ArtIndex } from "./recs/art";
 import { catalogFeatures, type CardFeatures } from "./recs/features";
-import { lookTheme, offLook, sceneStats, type LookTheme } from "./recs/look";
+import { namesScene, lookTheme, offLook, sceneStats, type LookTheme } from "./recs/look";
 import { artRows, artTaste, rankForCollection, rankWildcards, type Scored } from "./recs/rank";
 import { fitsTheme, knownSpecies, pokemonTheme, type Example } from "./recs/taste";
 
@@ -41,6 +43,9 @@ export interface RefillInput {
   collections: readonly string[];
   /** Today's date; refill picks rotate daily. */
   day: string;
+  /** Include fresh candidates even when there is a backlog of curated picks. */
+  daily?: boolean;
+  recent?: ReadonlySet<string>;
   /** Art fingerprints, once they've loaded; picks work without them. */
   art?: ArtIndex | null;
   /** Refill picks already shown today. They stay, in order, while they're still open. */
@@ -88,6 +93,7 @@ function toPick(f: CardFeatures, cat: Catalog, coll: string, rank: number, reaso
     tcgdexId: null,
     tcgProduct: f.c.pid,
     img: null,
+    release: f.date,
     market: f.price || null,
     priceAsOf: cat.asOf,
     live: false,
@@ -140,7 +146,15 @@ interface CollectionExamples {
 }
 
 /** What refilling and art warm-up both need: catalog lookups, the list, and each collection's examples. */
-function contextOf({ catalog: cat, cards, picks, collections, day, art: shownArt = null }: RefillInput) {
+function contextOf({
+  daily,
+  catalog: cat,
+  cards,
+  picks,
+  collections,
+  day,
+  art: shownArt = null,
+}: RefillInput) {
   const features = catalogFeatures(cat);
   // Picks of a collection no longer on the list (deleted or renamed away) stay saved, out of sight.
   const current = new Set([...collections, WILDCARDS]);
@@ -150,15 +164,19 @@ function contextOf({ catalog: cat, cards, picks, collections, day, art: shownArt
     name: string,
     number: string,
     set: string,
+    lang: string,
   ): CardFeatures | undefined => {
     const at = pid != null ? byPid.get(pid) : undefined;
-    if (at !== undefined) return features[at];
+    if (at !== undefined) return features[at]?.jp === (lang === "JP") ? features[at] : undefined;
+    if (pid != null) return undefined;
     const c = byKey.get(keyOf(name, number, set));
     const i = c ? byPid.get(c.pid) : undefined;
-    return i === undefined ? undefined : features[i];
+    return i === undefined || features[i]?.jp !== (lang === "JP") ? undefined : features[i];
   };
-  const ofCard = (c: Card) => featuresOf(pidOf(c), c.name, c.number, c.set);
-  const ofPick = (p: PickCard) => featuresOf(p.tcgProduct, p.name, p.number, p.set);
+  const ofCard = (c: Card) =>
+    c.lang === "CN" ? undefined : featuresOf(pidOf(c), c.name, c.number, c.set, c.lang);
+  const ofPick = (p: PickCard) =>
+    p.lang === "CN" ? undefined : featuresOf(p.tcgProduct, p.name, p.number, p.set, p.lang);
   // Newest first, so the art match leans on what he added lately.
   const listed = [...cards].sort((a, b) => b.addedAt.localeCompare(a.addedAt));
 
@@ -168,8 +186,31 @@ function contextOf({ catalog: cat, cards, picks, collections, day, art: shownArt
     if (f) onList.add(f.c.pid);
   }
 
+  const recency = new Map<number, number>();
+  for (const c of listed) {
+    const f = ofCard(c);
+    const age = (Date.parse(day) - Date.parse(c.addedAt)) / 86400000;
+    if (f && !recency.has(f.c.pid) && age >= 0 && age < 45) recency.set(f.c.pid, 0.7 * (1 - age / 45));
+  }
+  const recentWeight = (f: CardFeatures) => LISTED + (recency.get(f.c.pid) ?? 0);
+  const preference = (p: PickCard) =>
+    p.feedback === "more"
+      ? 1.8
+      : p.status === "passed"
+        ? p.feedback === "price"
+          ? 0
+          : p.feedback === "skip"
+            ? 0
+            : PASSED
+        : p.status === "new"
+          ? p.batch === 0
+            ? 0
+            : SUGGESTED
+          : ADDED;
   const examplesOf = (coll: string): CollectionExamples => {
-    const saved = picks.filter((p) => p.coll === coll);
+    const saved = picks
+      .filter((p) => p.coll === coll)
+      .sort((a, b) => (b.feedbackAt ?? "").localeCompare(a.feedbackAt ?? ""));
     // A pick he added is also a card on the list; it counts once, as the card.
     const added = (p: PickCard) => p.status === "added" || p.status === "owned";
     if (coll === WILDCARDS) {
@@ -178,10 +219,13 @@ function contextOf({ catalog: cat, cards, picks, collections, day, art: shownArt
         const f = added(p) ? ofPick(p) : undefined;
         if (f && !onList.has(f.c.pid)) liked.push(f);
       }
-      const passed = saved.filter((p) => p.status === "passed").flatMap((p) => ofPick(p) ?? []);
+      liked.unshift(
+        ...saved.filter((p) => p.feedback === "more" && p.status === "new").flatMap((p) => ofPick(p) ?? []),
+      );
+      const passed = saved.filter((p) => preference(p) < 0).flatMap((p) => ofPick(p) ?? []);
       return {
         examples: [
-          ...liked.map((f) => ({ f, weight: LISTED })),
+          ...liked.map((f) => ({ f, weight: recentWeight(f) })),
           ...passed.map((f) => ({ f, weight: PASSED })),
         ],
         liked,
@@ -195,20 +239,27 @@ function contextOf({ catalog: cat, cards, picks, collections, day, art: shownArt
     const inColl = listed.filter((c) => c.collections.includes(coll)).flatMap((c) => ofCard(c) ?? []);
     const counted = new Set(inColl.map((f) => f.c.pid));
     const examples: Example[] = [
-      ...inColl.map((f) => ({ f, weight: LISTED })),
+      ...inColl.map((f) => ({ f, weight: recentWeight(f) })),
       ...saved.flatMap((p): Example[] => {
         const f = ofPick(p);
         if (!f || (added(p) && counted.has(f.c.pid))) return [];
-        const weight = p.status === "passed" ? PASSED : p.status === "new" ? SUGGESTED : ADDED;
+        const weight = preference(p);
         return [{ f, weight }];
       }),
     ];
-    const theme = pokemonTheme(coll, examples, knownSpecies(features));
+    const title = titleIntent(coll, cat);
+    const theme =
+      title.explicit || (daily && namesScene(coll))
+        ? title.family
+        : pokemonTheme(coll, examples, knownSpecies(features));
     // Waiting picks of other Pokémon are out of sight (see offThemePicks), so they say nothing about it.
     const shown = theme ? examples.filter((e) => e.weight !== SUGGESTED || fitsTheme(theme, e.f)) : examples;
     return {
       examples: shown,
-      liked: shown.filter((e) => e.weight >= ADDED).map((e) => e.f),
+      liked: shown
+        .filter((e) => e.weight >= ADDED)
+        .sort((a, b) => b.weight - a.weight)
+        .map((e) => e.f),
       passed: shown.filter((e) => e.weight < 0).map((e) => e.f),
       collected: new Set(),
       theme,
@@ -233,16 +284,16 @@ function contextOf({ catalog: cat, cards, picks, collections, day, art: shownArt
    */
   const lookFor = (coll: string, art: ArtIndex | null): LookTheme | null => {
     const { examples, theme } = examplesFor(coll);
-    if (coll === WILDCARDS || theme) return null;
+    if (coll === WILDCARDS || theme || titleIntent(coll, cat).explicit) return null;
     const kept = examples.filter((e) => e.weight >= LISTED).map((e) => e.f);
     let byArt = lookCache.get(features);
     if (!byArt) lookCache.set(features, (byArt = new WeakMap<object, Map<string, LookTheme | null>>()));
     let byKey = byArt.get(art ?? NO_ART);
     if (!byKey) byArt.set(art ?? NO_ART, (byKey = new Map<string, LookTheme | null>()));
-    const key = `${coll}|${kept.map((f) => f.c.pid).join(",")}`;
+    const key = `${String(!!daily)}|${coll}|${kept.map((f) => f.c.pid).join(",")}`;
     let hit = byKey.get(key);
     if (hit === undefined) {
-      hit = lookTheme({ coll, kept, features, index: art, rowOf: (f) => rowIn(art, f) });
+      hit = lookTheme({ coll, useTitle: daily, kept, features, index: art, rowOf: (f) => rowIn(art, f) });
       if (byKey.size > 64) byKey.clear();
       byKey.set(key, hit);
     }
@@ -277,9 +328,10 @@ function contextOf({ catalog: cat, cards, picks, collections, day, art: shownArt
             day,
           }),
         )
-      : remembered(features, art, `${day}|${coll}`, examples, () =>
+      : remembered(features, art, `${String(!!daily)}|${day}|${coll}`, examples, () =>
           rankForCollection({
             coll,
+            title: titleIntent(coll, cat),
             examples,
             theme,
             look: lookFor(coll, art),
@@ -292,21 +344,12 @@ function contextOf({ catalog: cat, cards, picks, collections, day, art: shownArt
   };
   /** A waiting pick of a collection on the list that's clearly off its theme (see offThemeFor), as one saved before it had one. */
   const offTheme = (p: PickCard) => {
-    if (p.status !== "new" || !current.has(p.coll)) return false;
+    if (p.status !== "new" || p.feedbackAt || !current.has(p.coll)) return false;
     const f = ofPick(p);
     return f !== undefined && offThemeFor(p.coll, f);
   };
   /** A pick out of sight: one of a collection no longer on the list, or a waiting one off its theme. */
   const outOfSight = (p: PickCard) => !current.has(p.coll) || offTheme(p);
-  /**
-   * A waiting pick of another Pokémon than its collection is about. Unlike a look, which shifts with the
-   * cards and fingerprints, that holds, so such a pick can go for good.
-   */
-  const offPokemon = (p: PickCard) => {
-    if (p.status !== "new" || !current.has(p.coll)) return false;
-    const f = ofPick(p);
-    return f !== undefined && !fitsTheme(examplesFor(p.coll).theme, f);
-  };
   return {
     features,
     byPid,
@@ -316,7 +359,6 @@ function contextOf({ catalog: cat, cards, picks, collections, day, art: shownArt
     artFor,
     rankedFor,
     outOfSight,
-    offPokemon,
     offThemeFor,
   };
 }
@@ -324,8 +366,6 @@ function contextOf({ catalog: cat, cards, picks, collections, day, art: shownArt
 export interface HiddenPicks {
   /** Saved picks not to show: those of a collection no longer on the list, and waiting ones off its theme. */
   hidden: ReadonlySet<string>;
-  /** Of those, waiting picks of another Pokémon than their collection is about, which can be deleted. */
-  drop: ReadonlySet<string>;
 }
 
 /**
@@ -334,10 +374,9 @@ export interface HiddenPicks {
  * them back. Looks need the art fingerprints, so picks off a look are only found once input.art is in.
  */
 export function offThemePicks(input: RefillInput): HiddenPicks {
-  const { outOfSight, offPokemon } = contextOf(input);
+  const { outOfSight } = contextOf(input);
   return {
     hidden: new Set(input.picks.filter(outOfSight).map((p) => p.id)),
-    drop: new Set(input.picks.filter(offPokemon).map((p) => p.id)),
   };
 }
 
@@ -380,13 +419,15 @@ export function refillPicks(input: RefillInput & RefillDepth): PickCard[] {
   const order = [...collections, WILDCARDS];
   const needOf = (coll: string) =>
     Math.max(MIN_OPEN, depth?.get(coll) ?? 0) -
-    picks.filter(
-      (p) =>
-        p.coll === coll &&
-        p.status === "new" &&
-        !(p.tcgProduct && onList.has(p.tcgProduct)) &&
-        !outOfSight(p),
-    ).length;
+    (input.daily
+      ? 0
+      : picks.filter(
+          (p) =>
+            p.coll === coll &&
+            p.status === "new" &&
+            !(p.tcgProduct && onList.has(p.tcgProduct)) &&
+            !outOfSight(p),
+        ).length);
   // A kept Wildcard goes once its Pokémon joins a collection, and a kept pick once it turns out clearly off
   // its collection's theme (another Pokémon, or far off its look), as a fresh ranking would drop either.
   const collected = examplesFor(WILDCARDS).collected;
@@ -422,7 +463,7 @@ export function refillPicks(input: RefillInput & RefillDepth): PickCard[] {
     // Kept picks were capped when they were first chosen, so only ranked picks are capped here.
     // Open picks already saved count toward the caps too.
     for (const p of picks) {
-      if (p.coll !== coll || p.status !== "new" || outOfSight(p)) continue;
+      if (input.daily || p.coll !== coll || p.status !== "new" || outOfSight(p)) continue;
       const f = ofPick(p);
       if (!f) continue;
       const sp = f.species[0] ?? f.name;
@@ -445,9 +486,44 @@ export function refillPicks(input: RefillInput & RefillDepth): PickCard[] {
     }
     if (need <= 0) continue;
 
-    for (const s of rankedFor(coll, art)) {
-      if (need <= 0) break;
-      if (fits(s.f, s.uncapped)) place(s.f, s.explain());
+    const ranked = rankedFor(coll, art);
+    // A broad feed must offer Japanese printings even to a new collector.
+    if (input.daily && coll === WILDCARDS && !out.some((p) => p.lang === "JP")) {
+      const jp = ranked.find(
+        (s) =>
+          s.f.jp && fits(s.f, s.uncapped) && !input.recent?.has(illustration("cat:" + String(s.f.c.pid))),
+      );
+      if (jp) place(jp.f, jp.explain());
+    }
+    const budget = picks
+      .filter(
+        (p) => p.coll === coll && p.status === "passed" && p.feedback === "price" && p.market && p.priceAsOf,
+      )
+      .map((p) => p.market ?? Infinity);
+    const ceiling = Math.min(...budget);
+    const seenArt = new Set(out.map((p) => illustration("cat:" + String(p.tcgProduct))));
+    // Keep options for narrow themes once unseen, varied art runs out.
+    for (const strict of [true, false]) {
+      for (const s of ranked) {
+        if (need <= 0) break;
+        const f = s.f;
+        if (!fits(f, s.uncapped)) continue;
+        const key = illustration("cat:" + String(f.c.pid));
+        if (
+          strict &&
+          input.daily &&
+          (input.recent?.has(key) ||
+            seenArt.has(key) ||
+            f.price >= ceiling ||
+            (perSpecies.get(f.species[0] ?? f.name) ?? 0) >= 2)
+        )
+          continue;
+        place(f, s.explain());
+        seenArt.add(key);
+        const last = out.at(-1);
+        if (last) last.score = s.score;
+      }
+      if (!input.daily || !need) break;
     }
   }
   return out;

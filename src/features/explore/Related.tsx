@@ -6,14 +6,26 @@ import { Button } from "~/components/ui/button";
 import { Images } from "lucide-react";
 export type Seed = Card | LiveCard | PickCard;
 const Results = lazy(() => import("./RelatedResults"));
-export function Related({ seed, menuClose }: { seed: Seed; menuClose?: () => void }) {
+export function Related({
+  seed,
+  menuClose,
+  count = 1,
+}: {
+  seed: Seed;
+  menuClose?: () => void;
+  count?: number;
+}) {
   const [expanded, show] = useState(!!menuClose);
   return (
     <section className={menuClose ? "" : "mt-3"}>
       {!menuClose ? (
         <Button className="w-full" aria-expanded={expanded} onClick={() => show(!expanded)}>
           <Images />
-          {expanded ? "Hide similar cards" : "Find similar"}
+          {expanded
+            ? "Hide similar cards"
+            : count > 1
+              ? "Compare " + String(count) + " prints · Find similar"
+              : "Find similar"}
         </Button>
       ) : null}
       {expanded ? (

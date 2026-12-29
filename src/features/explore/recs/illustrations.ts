@@ -1,5 +1,5 @@
 import groups from "./illustrations.json";
-import { baseArtwork, tcgImage } from "~/lib/images";
+declare const __PATTERN_BASE_ART__: Readonly<Record<string, number>>;
 
 // A visual hint for browsing only. Never use this key in a price, lookup or write.
 const byPrint = new Map<string, string[]>();
@@ -14,7 +14,14 @@ export function illustration(id: string) {
 export function printings(id: string) {
   return byPrint.get(id) ?? [id];
 }
+// Include the existing hand-verified stamp/foil mappings even without a scan.
+for (const [id, base] of Object.entries(__PATTERN_BASE_ART__)) {
+  const name = "cat:" + id;
+  const original = key(base);
+  if (illustration(name) === illustration(original)) continue;
+  const merged = [...printings(original), ...printings(name)];
+  for (const item of merged) byPrint.set(item, merged);
+}
 export function basePid(pid: number) {
-  const src = baseArtwork(tcgImage(pid));
-  return src ? Number(/product\/(\d+)/.exec(src)?.[1]) || pid : pid;
+  return __PATTERN_BASE_ART__[String(pid)] ?? pid;
 }
