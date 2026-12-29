@@ -469,6 +469,7 @@ export function PicksView() {
               {i === refillAt && i > 0 ? <div className="ex-sep">More like this</div> : null}
               <ExCard
                 sr={p.id}
+                actions={{ pick: p }}
                 className={p.status === "passed" ? "dim" : undefined}
                 label={`${p.name}, ${p.set}${p.market != null ? `, about ${formatMoney(p.market)}` : ""}`}
                 img={pickImage(p, p.tcgdexId ? live.map.get(p.tcgdexId) : undefined)}

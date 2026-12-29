@@ -1,3 +1,4 @@
+import { cardMenu, type MenuTarget } from "~/features/cards/cardMenu";
 import type { Lang } from "~/features/cards/types";
 import { useState, type ReactNode } from "react";
 import { Button } from "~/components/ui/button";
@@ -9,6 +10,7 @@ import { CrossIcon, PlusIcon, TickIcon } from "~/ui/icons";
 import { quickWantLabels } from "./display";
 
 interface ExCardProps {
+  actions?: MenuTarget;
   /** The scroll-restoration anchor id. */
   sr: string;
   label: string;
@@ -39,6 +41,7 @@ interface ExCardProps {
  * so no control is nested in another (styles/explore.css).
  */
 export function ExCard({
+  actions,
   sr,
   label,
   img,
@@ -58,7 +61,7 @@ export function ExCard({
   coll,
 }: ExCardProps) {
   return (
-    <article className={"ex-card" + (className ? " " + className : "")} data-sr={sr}>
+    <article className={"ex-card" + (className ? " " + className : "")} data-sr={sr} {...cardMenu(actions)}>
       <button className="card-open" type="button" aria-label={label} onClick={onOpen} />
       <div className="tile-img">
         <CardImage

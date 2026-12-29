@@ -1,3 +1,4 @@
+import { Related } from "./Related";
 import { GemPrices } from "./gems/GemPrices";
 import { checklist } from "./gems/packs";
 import { ArtistCredit } from "~/features/explore/ArtistCredit";
@@ -191,6 +192,7 @@ function LiveDetail({ card: d }: { card: LiveCard }) {
       ) : (
         <SignInHint line action="add cards" />
       )}
+      <Related seed={d} />
       {d.gem ? (
         <p className="detail-note">
           <a

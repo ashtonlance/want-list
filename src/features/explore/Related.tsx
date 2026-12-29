@@ -1,0 +1,26 @@
+import { lazy, Suspense, useState } from "react";
+import type { Card } from "../cards/types";
+import type { LiveCard } from "./tcgdex";
+import type { PickCard } from "./picks";
+import { Button } from "~/components/ui/button";
+import { Images } from "lucide-react";
+export type Seed = Card | LiveCard | PickCard;
+const Results = lazy(() => import("./RelatedResults"));
+export function Related({ seed, menuClose }: { seed: Seed; menuClose?: () => void }) {
+  const [expanded, show] = useState(!!menuClose);
+  return (
+    <section className={menuClose ? "" : "mt-3"}>
+      {!menuClose ? (
+        <Button className="w-full" aria-expanded={expanded} onClick={() => show(!expanded)}>
+          <Images />
+          {expanded ? "Hide similar cards" : "Find similar"}
+        </Button>
+      ) : null}
+      {expanded ? (
+        <Suspense fallback={<p className="hint">Finding cards…</p>}>
+          <Results seed={seed} menuClose={menuClose} />
+        </Suspense>
+      ) : null}
+    </section>
+  );
+}

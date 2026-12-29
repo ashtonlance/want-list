@@ -99,6 +99,7 @@ export function EveryCardFeed({
           <ExCard
             key={i.id}
             sr={i.id}
+            actions={{ preview: i.id, name: i.name }}
             label={`${i.name}, ${i.set}, Unofficial${i.artworkPrint ? ", Japanese artwork" : ""}`}
             img={i.image || null}
             name={i.name}
@@ -122,6 +123,7 @@ export function EveryCardFeed({
         <ExCard
           key={d.id}
           sr={d.id}
+          actions={{ live: d }}
           label={`${d.name}, ${d.set}, #${d.number}, ${d.jp ? "Japanese" : "English"}${mark ? `, ${mark}` : ""}${d.market ? `, ${formatMoney(d.market)}` : ""}`}
           img={d.img}
           alternateImg={alternateImages?.get(row.pid)}

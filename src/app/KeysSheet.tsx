@@ -19,6 +19,7 @@ const GROUPS: { title: string; keys: Shortcut[] }[] = [
     keys: [
       { keys: ["←", "→", "↑", "↓"], does: "Move between cards" },
       { keys: ["Enter"], does: "Open the card" },
+      { keys: ["Shift", "F10"], does: "Open card actions" },
       { keys: ["Esc"], does: "Close it" },
     ],
   },

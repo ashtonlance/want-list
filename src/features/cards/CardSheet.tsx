@@ -1,3 +1,4 @@
+import { Related } from "../explore/Related";
 import { ArrowUpRightIcon } from "lucide-react";
 import { GemPrices } from "~/features/explore/gems/GemPrices";
 import { ArtistCredit } from "~/features/explore/ArtistCredit";
@@ -197,6 +198,7 @@ function CardDetail({
         </div>
       ) : null}
       <PriceTrend card={c} />
+      <Related seed={c} />
 
       <div className="sec" ref={shop} tabIndex={-1}>
         <h4 className="sec-title">Shop</h4>

@@ -1,3 +1,4 @@
+import { cardMenu } from "~/features/cards/cardMenu";
 import {
   CheckIcon,
   ChevronLeftIcon,
@@ -315,6 +316,8 @@ function Pocket({ index, pockets, info, moving, onClick, drag }: PocketProps) {
       data-sr={`pocket-${index}`}
       onClick={onClick}
       {...dnd}
+      {...cardMenu(moving === null && info?.card ? { saved: info.card.id } : undefined)}
+      onPointerDown={undefined}
     >
       {info ? (
         <>

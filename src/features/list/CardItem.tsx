@@ -1,3 +1,4 @@
+import { cardMenu } from "~/features/cards/cardMenu";
 import { gemPrice, gemIdentity, useGemPrices } from "~/features/explore/gems/prices";
 import { CheckIcon } from "lucide-react";
 import { Toggle } from "~/components/ui/toggle";
@@ -83,7 +84,11 @@ export function CardTile({ card: c, history, selecting, selected, onActivate, on
   const drop = sp?.label === "market" ? cardDrop(history, c) : null;
   const label = cardLabel(c, drop) + (selecting ? (selected ? ", selected" : ", not selected") : "");
   return (
-    <article className={"tile" + (got ? " got" : "") + (selected ? " sel" : "")} data-sr={c.id}>
+    <article
+      className={"tile" + (got ? " got" : "") + (selected ? " sel" : "")}
+      data-sr={c.id}
+      {...cardMenu(selecting ? undefined : { saved: c.id })}
+    >
       <button className="card-open" type="button" aria-label={label} onClick={() => onActivate(c)} />
       <div className="tile-img">
         <CardImage src={cardImageSrc(c)} name={c.name} />
@@ -125,7 +130,11 @@ export function CardRow({
   const drop = sp?.label === "market" ? cardDrop(history, c) : null;
   const src = cardImageSrc(c);
   return (
-    <article className={"row" + (got ? " got" : "") + (selected ? " sel" : "")} data-sr={c.id}>
+    <article
+      className={"row" + (got ? " got" : "") + (selected ? " sel" : "")}
+      data-sr={c.id}
+      {...cardMenu(selecting ? undefined : { saved: c.id })}
+    >
       <button
         className="card-open"
         type="button"

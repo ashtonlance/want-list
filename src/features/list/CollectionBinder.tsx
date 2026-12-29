@@ -1,3 +1,4 @@
+import { cardMenu } from "~/features/cards/cardMenu";
 import { useCallback, useMemo, type CSSProperties } from "react";
 import { useOverlayNav } from "~/app/overlayNav";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
@@ -53,6 +54,7 @@ export function CollectionBinder({ cards, coll, pockets, canWrite }: Props) {
     return (
       <div key={i} className="pocket-wrap" data-sr={c.id}>
         <button
+          {...cardMenu(canWrite ? { saved: c.id } : undefined)}
           className={"pocket" + (need ? " need" : "")}
           type="button"
           aria-label={c.name + (need ? ", still needed" : ", collected")}

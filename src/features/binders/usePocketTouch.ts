@@ -1,3 +1,4 @@
+import { menu } from "../cards/cardMenu";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Binder } from "./types";
 
@@ -22,6 +23,7 @@ export function usePocketTouch(binder: Binder, move: ((from: number, to: number)
     const root = spread.current;
     if (!root || !enabled) return;
     let start: Touch | undefined;
+    let stationary = false;
     let timer: number | undefined;
     let from: number | null = null;
 
@@ -43,6 +45,7 @@ export function usePocketTouch(binder: Binder, move: ((from: number, to: number)
       const i = pocketAt(e.target instanceof Element ? e.target : null);
       if (!finger || e.touches.length !== 1 || i === null || !binder.slots[i]) return;
       start = finger;
+      stationary = true;
       timer = window.setTimeout(() => {
         from = i;
         setLifted({ from: i, over: null, x: finger.clientX, y: finger.clientY });
@@ -57,6 +60,7 @@ export function usePocketTouch(binder: Binder, move: ((from: number, to: number)
         return;
       }
       const { clientX: x, clientY: y } = finger;
+      if (Math.hypot(x - start.clientX, y - start.clientY) > SLOP) stationary = false;
       if (from === null) {
         if (Math.hypot(x - start.clientX, y - start.clientY) > SLOP) cancel();
         return;
@@ -73,6 +77,13 @@ export function usePocketTouch(binder: Binder, move: ((from: number, to: number)
         e.preventDefault();
         const to = pocketAt(document.elementFromPoint(finger.clientX, finger.clientY));
         if (to !== null && to !== from) drop(from, to);
+        else if (to === from && stationary) {
+          // A hold released in place is a menu. A dragged pocket is always a move.
+          const slot = binder.slots[from];
+          const tile = root.querySelector<HTMLElement>('[data-pocket="' + String(from) + '"]');
+          if (tile && slot?.k === "c")
+            menu.set({ target: { saved: slot.id }, tile, focus: tile, x: finger.clientX, y: finger.clientY });
+        }
       }
       cancel();
     };
