@@ -1,3 +1,4 @@
+import { Pokedex } from "~/features/dex/Pokedex";
 import { printings } from "./recs/illustrations";
 import { printKey } from "./recs/identity";
 import { Related } from "./Related";
@@ -108,6 +109,7 @@ function PickDetail({ pick }: { pick: PickCard }) {
         <SignInHint line action="add cards" />
       )}
       <Related seed={p.gemCard ?? p} count={printings(printKey(p)).length} />
+      <Pokedex name={p.name} />
       {!p.gemCard ? (
         <ShopLinks jp={p.lang === "JP"} name={p.name} set={p.set} number={p.number} pid={p.tcgProduct} />
       ) : null}

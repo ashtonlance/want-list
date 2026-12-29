@@ -1,3 +1,4 @@
+import { Pokedex } from "~/features/dex/Pokedex";
 import { Related } from "../explore/Related";
 import { ArrowUpRightIcon } from "lucide-react";
 import { GemPrices } from "~/features/explore/gems/GemPrices";
@@ -199,6 +200,7 @@ function CardDetail({
       ) : null}
       <PriceTrend card={c} />
       <Related seed={c} />
+      <Pokedex name={c.name} />
 
       <div className="sec" ref={shop} tabIndex={-1}>
         <h4 className="sec-title">Shop</h4>
