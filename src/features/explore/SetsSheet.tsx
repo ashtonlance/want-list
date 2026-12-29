@@ -59,7 +59,7 @@ export function SetsSheet({ onClose }: { onClose: () => void }) {
   }
   return (
     <Sheet label="All sets" onClose={onClose}>
-      <SheetHead title="All sets" />
+      <SheetHead title="Sets & languages" />
       <div className="sheet-form">
         <LanguageSwitch value={lang} onChange={setLang} onGems={desktop ? undefined : showGems} />
         <SearchInput

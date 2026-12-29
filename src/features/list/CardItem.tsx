@@ -16,6 +16,7 @@ import { StarIcon, StarMark } from "~/ui/icons";
 import { showCollection } from "./state";
 
 interface ItemProps {
+  showStatus?: boolean;
   card: Card;
   history: PriceHistory | null | undefined;
   selecting: boolean;
@@ -78,7 +79,15 @@ function GemListPrice({ card, row = false }: { card: Card; row?: boolean }) {
 }
 
 /** A card in the grid layout. */
-export function CardTile({ card: c, history, selecting, selected, onActivate, onPhoto }: ItemProps) {
+export function CardTile({
+  showStatus = true,
+  card: c,
+  history,
+  selecting,
+  selected,
+  onActivate,
+  onPhoto,
+}: ItemProps) {
   const got = isGot(c);
   const sp = shortPrice(c);
   const drop = sp?.label === "market" ? cardDrop(history, c) : null;
@@ -109,7 +118,9 @@ export function CardTile({ card: c, history, selecting, selected, onActivate, on
           <CardTilePrice amount={sp.amt} label={sp.label} deal={sp.deal} />
         ) : null}
         {drop ? <span className="drop">↓{sharePct(drop.share)}</span> : null}
-        <span className="ex-added">{got ? ownedBadge(ownedOf(c)) : "Wanted"}</span>
+        {showStatus || (got && ownedBadge(ownedOf(c)) !== "Got it") ? (
+          <span className="ex-added">{got ? ownedBadge(ownedOf(c)) : "Wanted"}</span>
+        ) : null}
       </div>
     </article>
   );

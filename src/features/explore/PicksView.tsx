@@ -403,10 +403,13 @@ export function PicksView() {
             printing={p.gemCard ? p.rarity + " · " + p.gemCard.gem.finish : p.rarity}
             privateImageRequest={!!(p.gemCard ?? p.revealId)}
             badge={p.preview ? "Preview" : count > 1 ? String(count) + " prints" : undefined}
-            reason={reasonWithoutRarity(p.reason, p.rarity)}
+            reason={reasonWithoutRarity(p.reason, p.rarity)
+              .split(" · ")
+              .filter((part) => part !== p.coll && part !== "Named in " + p.coll)
+              .join(" · ")}
             coll={
               !p.revealId && canWrite && !mark && p.status !== "passed"
-                ? `Want → ${quickColl === "" ? "My list" : quickColl}`
+                ? `For ${quickColl === "" ? "My list" : quickColl}`
                 : isAll
                   ? p.coll
                   : undefined
@@ -604,8 +607,9 @@ export function PicksView() {
         </p>
       ) : null}
       <p className="hint">
-        Picks refresh daily. Price filters use dated TCGplayer market prices. Chinese cards show Cardmarket
-        30-day averages with converted estimates marked ≈. Open a card for sources and dates.
+        Use × to pass on a pick or hold a card to give feedback. Picks refresh daily. Price filters use dated
+        TCGplayer market prices. Chinese cards show Cardmarket 30-day averages with converted estimates marked
+        ≈. Open a card for sources and dates.
       </p>
     </>
   );

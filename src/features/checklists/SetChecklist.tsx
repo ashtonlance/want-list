@@ -1,3 +1,5 @@
+import { CardImage } from "~/ui/CardImage";
+import { tcgImage } from "~/lib/images";
 import { useNavigate } from "@tanstack/react-router";
 import { ClipboardListIcon } from "lucide-react";
 import { useMemo, useRef, useState, type SubmitEvent } from "react";
@@ -144,6 +146,18 @@ function ChecklistSheet({ catalog, set, onClose }: Props & { onClose: () => void
           {loaded ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex w-full flex-wrap gap-4 text-sm">
+                  {stats
+                    .filter((s) => s.all.length)
+                    .map((s) => (
+                      <span key={s.group}>
+                        {s.group === "secret" ? "Bonus" : s.group === "main" ? "Main" : "Variants"}{" "}
+                        <b>
+                          {s.got}/{s.all.length}
+                        </b>
+                      </span>
+                    ))}
+                </div>
                 <Seg label="Checklist display" value={show} options={SHOWS} onChange={setShow} />
                 {rows.length ? (
                   <Button size="sm" variant="secondary" onClick={() => setMaking(true)} disabled={!canMake}>
@@ -170,14 +184,17 @@ function ChecklistSheet({ catalog, set, onClose }: Props & { onClose: () => void
                         {shown.map(({ printing, tracked, rarity }) => (
                           <li key={printing.pid}>
                             <Button
-                              className="min-h-0 w-full items-baseline justify-between gap-3 rounded-none px-0 py-2 text-left font-normal whitespace-normal hover:bg-transparent active:scale-100"
+                              className="min-h-11 w-full items-center justify-between gap-3 rounded-none px-0 py-2 text-left font-normal whitespace-normal hover:bg-transparent active:scale-100"
                               variant="ghost"
                               onClick={() => {
                                 onClose();
                                 open({ live: `cat:${printing.pid}` });
                               }}
                             >
-                              <span>
+                              <span className="relative w-10 shrink-0 aspect-[5/7] overflow-hidden rounded">
+                                <CardImage src={tcgImage(printing.pid)} name={printing.name} />
+                              </span>
+                              <span className="flex-1">
                                 <b>{printing.name}</b>
                                 {rarity ? <small className="ml-2">{rarity}</small> : null}
                               </span>
@@ -185,6 +202,7 @@ function ChecklistSheet({ catalog, set, onClose }: Props & { onClose: () => void
                                 {printing.number ? `#${printing.number} · ` : ""}
                                 {tracked?.status === "got" ? "Owned" : tracked ? "Want" : "Missing"}
                               </small>
+                              <span aria-hidden="true">›</span>
                             </Button>
                           </li>
                         ))}

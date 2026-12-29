@@ -1,3 +1,4 @@
+import { PriceHelp } from "~/features/cards/PriceHelp";
 import { Pokedex } from "~/features/dex/Pokedex";
 import { Related } from "./Related";
 import { GemPrices } from "./gems/GemPrices";
@@ -192,6 +193,7 @@ function LiveDetail({ card: d }: { card: LiveCard }) {
       ) : canWrite ? null : (
         <SignInHint line action="add cards" />
       )}
+      {d.gem || d.market ? <PriceHelp /> : null}
       <Pokedex name={d.name} />
       <Related seed={d} />
       {d.gem ? (

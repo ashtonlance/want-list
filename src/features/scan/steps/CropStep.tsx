@@ -17,6 +17,7 @@ interface CropStepProps {
   onCorners: (corners: Quad) => void;
   /** The page found automatically once the photo has opened. Must be stable, like `loadImage`. */
   onGuess: (file: File, corners: Quad) => void;
+  retrying?: boolean;
   onRotate: () => void;
   onSkip: () => void;
   onNext: () => void;
@@ -73,11 +74,23 @@ export function CropStep(props: CropStepProps) {
       <div className="row-btns">
         {view ? (
           <>
-            <Button onClick={props.onRotate}>Rotate</Button>
+            {!props.retrying ? <Button onClick={props.onRotate}>Rotate</Button> : null}
             <Button onClick={() => props.onCorners(guess(view))}>Reset dots</Button>
+            <Button
+              onClick={() =>
+                props.onCorners([
+                  [0, 0],
+                  [1, 0],
+                  [1, 1],
+                  [0, 1],
+                ])
+              }
+            >
+              Full photo
+            </Button>
           </>
         ) : null}
-        <Button onClick={props.onSkip}>Skip photo</Button>
+        <Button onClick={props.onSkip}>{props.retrying ? "Cancel retry" : "Skip photo"}</Button>
       </div>
       <div className="scan-foot">
         {view ? (

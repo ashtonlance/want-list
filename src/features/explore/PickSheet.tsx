@@ -1,3 +1,4 @@
+import { PriceHelp } from "~/features/cards/PriceHelp";
 import { Pokedex } from "~/features/dex/Pokedex";
 import { printings } from "./recs/illustrations";
 import { printKey } from "./recs/identity";
@@ -108,6 +109,7 @@ function PickDetail({ pick }: { pick: PickCard }) {
       ) : (
         <SignInHint line action="add cards" />
       )}
+      {p.gemCard || p.market ? <PriceHelp /> : null}
       <Pokedex name={p.name} />
       <Related seed={p.gemCard ?? p} count={printings(printKey(p)).length} />
       {!p.gemCard ? (

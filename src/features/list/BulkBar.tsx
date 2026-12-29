@@ -72,8 +72,8 @@ export function BulkBar({ cards, visible, coll }: Props) {
             >
               Select all · {visible.length}
             </Button>
-            <Button size="sm" variant="default" onClick={stopSelecting}>
-              Done
+            <Button size="sm" variant="ghost" onClick={stopSelecting}>
+              Cancel
             </Button>
           </div>
         </div>
@@ -84,15 +84,18 @@ export function BulkBar({ cards, visible, coll }: Props) {
             list={COLL_LIST}
             value={bulkColl}
             onChange={(e) => patchListUi({ bulkColl: e.target.value })}
-            placeholder="Collection name"
+            placeholder="Find or create collection"
             aria-label="Collection name"
           />
-          <Button variant="default" type="submit">
-            Add ·{" "}
-            {cards.filter((c) => selected.has(c.id) && !c.collections.includes(cleanName(bulkColl))).length}
+          <Button variant="default" disabled={!selected.size} type="submit">
+            Add{" "}
+            {cards.filter((c) => selected.has(c.id) && !c.collections.includes(cleanName(bulkColl))).length}{" "}
+            to…
           </Button>
         </form>
-        {coll && bulkColl.trim() === coll ? (
+        {coll &&
+        bulkColl.trim() === coll &&
+        cards.some((c) => selected.has(c.id) && c.collections.includes(coll)) ? (
           <Button size="sm" variant="destructive" onClick={removeHere}>
             Remove from collection ·{" "}
             {cards.filter((c) => selected.has(c.id) && c.collections.includes(coll)).length}

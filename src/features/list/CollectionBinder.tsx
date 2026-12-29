@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cardMenu } from "~/features/cards/cardMenu";
 import { useCallback, useMemo, type CSSProperties } from "react";
 import { useOverlayNav } from "~/app/overlayNav";
@@ -29,6 +30,7 @@ interface Props {
 
 /** A collection laid out as binder spreads, in collection order. */
 export function CollectionBinder({ cards, coll, pockets, canWrite }: Props) {
+  const [reorder, setReorder] = useState(false);
   const ordered = useMemo(() => collectionCards(cards, coll), [cards, coll]);
   const { saveMany } = useCardWrites();
   const { open } = useOverlayNav();
@@ -68,7 +70,7 @@ export function CollectionBinder({ cards, coll, pockets, canWrite }: Props) {
           <CardImage src={src} name={c.name} />
           {need ? <span className="lbl need">{price != null ? formatMoney(price) : "Need"}</span> : null}
         </button>
-        {canWrite ? (
+        {canWrite && reorder ? (
           <div className="mv">
             <Button
               size="icon"
@@ -98,9 +100,9 @@ export function CollectionBinder({ cards, coll, pockets, canWrite }: Props) {
   return (
     <div className="binder">
       {canWrite && ordered.length > 1 ? (
-        <p className="hint" style={{ margin: 0 }}>
-          Arrows change collection order. Your named binders stay as they are.
-        </p>
+        <Button aria-pressed={reorder} onClick={() => setReorder(!reorder)}>
+          {reorder ? "Done reordering" : "Reorder"}
+        </Button>
       ) : null}
       {ordered.length ? (
         <Button asChild>
@@ -109,6 +111,9 @@ export function CollectionBinder({ cards, coll, pockets, canWrite }: Props) {
           </Link>
         </Button>
       ) : null}
+      <p className="hint">
+        A separate binder copies this order once. Moving cards later only changes that layout.
+      </p>
       {spreads.map((s) => (
         <div
           key={s}

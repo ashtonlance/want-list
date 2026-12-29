@@ -1,3 +1,4 @@
+import { PriceHelp } from "../cards/PriceHelp";
 import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -158,8 +159,9 @@ function CodeForm({ email, onResend, onBack }: CodeFormProps) {
         </Button>
       </div>
       <details className="hint">
-        <summary>Only received a link?</summary>
-        Copy the sign-in link from your email and paste it into the field above.
+        <summary>Trouble signing in?</summary>
+        Check spam or request a fresh code. For older emails, copy the sign-in link from your email and paste
+        it into the field above.
       </details>
     </form>
   );
@@ -296,24 +298,7 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
         ) : (
           <SignInForm />
         )}
-        <details className="mt-4">
-          <summary className="cursor-pointer py-3 font-semibold">How prices work</summary>
-          <footer className="about">
-            <p>
-              Check price looks up the card now. Market is the dated TCGplayer price before shipping. A
-              listing is an asking price. Only shipped deals include shipping. DoubleHolo opens the set unless
-              the card has a saved link.
-            </p>
-            <p>
-              Gem Packs use Cardmarket’s 30-day average and lowest ask in euros. USD estimates use the dated
-              ECB rate shown, sometimes the last saved rate. They stay outside USD totals.
-            </p>
-            <p>
-              A manual value on your copy overrides its market value. Gains include only copies with both cost
-              and value.
-            </p>
-          </footer>
-        </details>
+        <PriceHelp />
       </div>
     </Sheet>
   );

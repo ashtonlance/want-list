@@ -311,7 +311,15 @@ function Pocket({ index, pockets, info, moving, onClick, drag }: PocketProps) {
     <button
       className={cls}
       type="button"
-      aria-label={label}
+      aria-label={
+        moving === null
+          ? label
+          : moving === index
+            ? "Selected " + label
+            : info
+              ? "Swap with " + label
+              : "Move to pocket " + String((index % pockets) + 1)
+      }
       data-pocket={index}
       data-sr={`pocket-${index}`}
       onClick={onClick}
@@ -319,6 +327,11 @@ function Pocket({ index, pockets, info, moving, onClick, drag }: PocketProps) {
       {...cardMenu(moving === null && info?.card ? { saved: info.card.id } : undefined)}
       onPointerDown={undefined}
     >
+      {over || (moving !== null && moving !== index && !info) ? (
+        <span aria-hidden="true" className="destination">
+          {info ? "Swap" : "Move"}
+        </span>
+      ) : null}
       {info ? (
         <>
           <CardImage src={info.img} name={info.name} />

@@ -980,3 +980,15 @@ body.selecting:not(:has(.bulk .inner > [data-slot="button"])) {
   -webkit-user-select: none;
   user-select: none;
 }
+
+.list .tile .card-caption-id {
+  flex-wrap: wrap;
+  row-gap: 1px;
+}
+.list .tile .card-caption-set {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}

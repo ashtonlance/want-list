@@ -9,8 +9,8 @@ import { useStore } from "~/lib/store";
 import { useToast } from "~/ui/Toast";
 import { canvas, context, fileToImage, rectify, release, turned, type Quad } from "./engine/image";
 import type { Match } from "./engine/match";
-import { getWorker } from "./engine/ocr";
-import { indexFor, readPocket } from "./read";
+import { createReader } from "./reader";
+import { indexFor } from "./read";
 import {
   GRID,
   MARGIN_CORNERS,
@@ -61,10 +61,12 @@ export function useScan() {
   // Decoded photos, kept per file while the scan needs them.
   const [images] = useState(() => new Map<File, Promise<HTMLImageElement>>());
   // The read in progress. Stopping or leaving clears it, and a read that finds it isn't current any more stops.
+  const active = useRef<ReturnType<typeof createReader> | null>(null);
   const run = useRef<symbol | null>(null);
 
   useEffect(
     () => () => {
+      active.current?.close();
       run.current = null;
     },
     [],
@@ -85,6 +87,7 @@ export function useScan() {
   );
 
   async function read(photos: readonly Photo[]) {
+    let reader: ReturnType<typeof createReader> | undefined;
     const token = Symbol("read");
     run.current = token;
     const stopped = () => run.current !== token;
@@ -95,7 +98,9 @@ export function useScan() {
       const catalog = await qc.query(catalogQuery);
       const index = indexFor(catalog, cards);
       dispatch({ type: "index", index, asOf: catalog.asOf });
-      await getWorker();
+      if (stopped()) return;
+      reader = createReader(catalog);
+      active.current = reader;
       for (const [n, p] of todo.entries()) {
         if (stopped()) return;
         dispatch({ type: "progress", prog: { page: n + 1, cell: 0, msg: `Straightening page ${n + 1}` } });
@@ -105,7 +110,9 @@ export function useScan() {
         const cells = rectify(src, scaled(p.corners ?? MARGIN_CORNERS, src.width, src.height), cols, rows);
         release(src);
         images.delete(p.file);
-        dispatch({ type: "page" });
+        const retry = state.retry !== undefined;
+        const refreshed: ScanCell[] = [];
+        if (!retry) dispatch({ type: "page" });
         for (const [i, cell] of cells.entries()) {
           if (stopped()) {
             cells.forEach(release);
@@ -116,8 +123,18 @@ export function useScan() {
             prog: { cell: i + 1, msg: `Reading pocket ${i + 1} of ${cells.length}` },
           });
           const photo = pocketPhoto(cell);
-          dispatch({ type: "cell", cell: cellOf(photo, await readPocket(index, cell)) });
+          const size = { w: cell.width, h: cell.height };
+          const result = await reader.read(cell, size, { x: 0, y: 0, ...size }, cards);
+          const alts = result.alts.flatMap(({ pid }) => index.byPid.get(pid) ?? []);
+          const m: Match = { ...result, alts };
+          const found = cellOf(photo, m);
+          if (retry) refreshed.push(found);
+          else if (!stopped()) dispatch({ type: "cell", cell: found });
           release(cell);
+        }
+        if (retry && !stopped()) {
+          dispatch({ type: "replace", cells: refreshed });
+          return;
         }
       }
       if (!stopped()) dispatch({ type: "review" });
@@ -125,11 +142,20 @@ export function useScan() {
       if (stopped()) return;
       dispatch({ type: "stop" });
       toast("Couldn't load the card reader. Check your connection and try again.");
+    } finally {
+      reader?.close();
+      if (active.current === reader) active.current = null;
     }
   }
 
   /** Done with the photo on screen: on to the next, or read them all after the last. */
   function next(skip: boolean) {
+    if (state.retry !== undefined) {
+      const page = state.photos[state.cur];
+      if (page && !skip) void read([page]);
+      else dispatch({ type: "stop" });
+      return;
+    }
     dispatch({ type: "skip", skip });
     if (state.cur < state.photos.length - 1) {
       dispatch({ type: "advance" });
@@ -145,6 +171,7 @@ export function useScan() {
   }
 
   function stop() {
+    active.current?.close();
     run.current = null;
     dispatch({ type: "stop" });
   }

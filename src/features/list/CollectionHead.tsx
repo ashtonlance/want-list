@@ -17,7 +17,7 @@ import { patchListUi, showCollection, startSelecting, useListUi } from "./state"
 
 const VIEWS = [
   { value: "list", label: "List" },
-  { value: "binder", label: "View gaps" },
+  { value: "binder", label: "Collection checklist" },
 ] as const;
 /** A name field in an inline form: it takes the room left on the line, and wraps under below 180px. */
 const inlineInput = "w-auto flex-[1_1_180px]";
@@ -136,7 +136,7 @@ export function CollectionHead({ cards, coll, canWrite }: Props) {
           ) : (
             <>
               <LayoutGridIcon size={16} />
-              View gaps
+              Collection checklist
             </>
           )}
         </Button>

@@ -1,3 +1,6 @@
+import { pokemonSuggestions } from "~/ui/pokemonSuggestions";
+import { patchLiveUi } from "../explore/state";
+import { startSelecting } from "./state";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { ChevronDownIcon } from "lucide-react";
 import { useDesktop } from "~/lib/useMediaQuery";
@@ -56,7 +59,9 @@ export function ListView() {
 
   const desktop = useDesktop();
   const colls = useCollections().collections;
-  const binder = coll !== null && view === "binder" && !ui.selecting;
+  const emptyCollection =
+    coll && !ui.selecting && colls.some((c) => c.name === coll && !c.total) ? coll : null;
+  const binder = !emptyCollection && coll !== null && view === "binder" && !ui.selecting;
   // While picking cards for the collection on screen, show the whole list so others can be added.
   const filterColl = ui.selecting && ui.bulkColl.trim() === coll ? null : coll;
   // Keep the input and its suggestions responsive while React replaces
@@ -109,6 +114,7 @@ export function ListView() {
         key={c.id}
         card={c}
         history={history}
+        showStatus={ui.status === "all" || !!query.trim()}
         selecting={ui.selecting}
         selected={ui.selected.has(c.id)}
         onPriority={canWrite ? setPriority : undefined}
@@ -116,7 +122,7 @@ export function ListView() {
         onPhoto={photoOf(index)}
       />
     ),
-    [Item, history, ui.selecting, ui.selected, canWrite, setPriority, activate, photoOf],
+    [Item, history, ui.status, query, ui.selecting, ui.selected, canWrite, setPriority, activate, photoOf],
   );
   let body;
   if (binder && loaded)
@@ -124,7 +130,37 @@ export function ListView() {
   else if (failed)
     body = <LoadError text="Couldn't load the list. Check your connection and try again." onRetry={retry} />;
   else if (!loaded) body = <SkeletonGrid className="list grid" count={9} />;
-  else if (!rows.length)
+  else if (emptyCollection) {
+    const name = pokemonSuggestions(emptyCollection).find(
+      (s) => s.name.toLowerCase() === emptyCollection.toLowerCase(),
+    )?.name;
+    body = (
+      <Empty>
+        <b>{emptyCollection}</b>Start your collection
+        <Button asChild variant="default">
+          <Link
+            to="/explore"
+            search={{ q: name }}
+            onClick={() => {
+              if (canWrite) patchLiveUi({ addTo: emptyCollection });
+            }}
+          >
+            {name ? "Find " + name + " cards" : "Find new cards"}
+          </Link>
+        </Button>
+        {canWrite && cards.length ? (
+          <Button
+            onClick={() => {
+              patchListUi({ q: "", prio: false });
+              startSelecting(emptyCollection, emptyCollection);
+            }}
+          >
+            Choose from My list
+          </Button>
+        ) : null}
+      </Empty>
+    );
+  } else if (!rows.length)
     body = (
       <Empty>
         {!cards.length ? (
@@ -168,7 +204,7 @@ export function ListView() {
     return (
       <div className="view" aria-busy={!failed}>
         {body}
-        {!desktop && coll && !ui.selecting ? (
+        {!desktop && coll && !ui.selecting && !emptyCollection ? (
           <Stats cards={cards} loaded={loaded} status={ui.status} coll={coll} />
         ) : null}
       </div>
@@ -201,11 +237,18 @@ export function ListView() {
       <SignInHint />
       <section className="collbar" aria-label="Collections">
         <CollectionTabs colls={colls} current={coll} cardCount={cards.length} canWrite={canWrite} />
-        <CollectionHead cards={cards} coll={coll} canWrite={canWrite} />
+        {emptyCollection || ui.selecting ? null : (
+          <CollectionHead cards={cards} coll={coll} canWrite={canWrite} />
+        )}
       </section>
-      {binder ? null : <Filters count={rows.length} />}
+      {binder || emptyCollection ? null : (
+        <Filters
+          count={rows.length}
+          onSelect={canWrite && !ui.selecting && cards.length ? () => startSelecting("", coll) : undefined}
+        />
+      )}
       {body}
-      {!desktop && coll && !ui.selecting ? (
+      {!desktop && coll && !ui.selecting && !emptyCollection ? (
         <Stats cards={cards} loaded={loaded} status={ui.status} coll={coll} />
       ) : null}
       {ui.selecting ? <BulkBar cards={cards} visible={rows} coll={coll} /> : null}

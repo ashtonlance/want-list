@@ -1,3 +1,4 @@
+import { CardImage } from "~/ui/CardImage";
 import { Button } from "~/components/ui/button";
 import { useMemo, useState, type ReactNode } from "react";
 import { useCards } from "~/features/cards/api";
@@ -16,11 +17,12 @@ interface CatalogTilesProps {
   rows: readonly CatalogCard[];
   coll: string;
   addAs: WantOrGot;
+  reviewFirst?: boolean;
   children?: ReactNode;
 }
 
 /** Catalog printings with pictures. Confirm the exact printing and destination before saving. */
-export function CatalogTiles({ cat, rows, coll, addAs, children }: CatalogTilesProps) {
+export function CatalogTiles({ cat, rows, coll, addAs, reviewFirst, children }: CatalogTilesProps) {
   const { cards } = useCards();
   const { fromLive } = useAddCards();
   const { toast } = useToast();
@@ -39,7 +41,7 @@ export function CatalogTiles({ cat, rows, coll, addAs, children }: CatalogTilesP
     }
     setAdding((s) => new Set(s).add(c.pid));
     try {
-      await fromLive(d, addAs, coll);
+      if (await fromLive(d, addAs, coll)) setConfirm(null);
     } finally {
       setAdding((s) => {
         const next = new Set(s);
@@ -51,14 +53,31 @@ export function CatalogTiles({ cat, rows, coll, addAs, children }: CatalogTilesP
 
   return (
     <div className="pick-grid add-results">
+      {reviewFirst && rows[0] && !confirm ? (
+        <Button
+          className="col-span-full w-full whitespace-normal"
+          variant="default"
+          onClick={() => setConfirm(rows[0] ?? null)}
+        >
+          Review printing · {rows[0].name} #{rows[0].number} · {rarityOf(cat, rows[0])}
+          {onList(catalogLiveCard(cat, rows[0])) ? " · On list" : ""}
+        </Button>
+      ) : null}
       {confirm && rows.includes(confirm) ? (
         <div tabIndex={-1} className="add-confirm col-span-full rounded-xl bg-secondary p-3">
-          <strong>
-            {confirm.name} · {setOf(cat, confirm).jp ? "JP" : "EN"} · #{confirm.number}
-          </strong>
-          <p className="hint">
-            {setOf(cat, confirm).name} · {rarityOf(cat, confirm)} · {coll || "My list"}
-          </p>
+          <div className="flex items-center gap-3">
+            <span className="relative block aspect-[5/7] w-20 shrink-0 overflow-hidden rounded-md">
+              <CardImage src={tcgImage(confirm.pid)} name={confirm.name} />
+            </span>
+            <div>
+              <strong>
+                {confirm.name} · {setOf(cat, confirm).jp ? "JP" : "EN"} · #{confirm.number}
+              </strong>
+              <p className="hint">
+                {setOf(cat, confirm).name} · {rarityOf(cat, confirm)} · {coll || "My list"}
+              </p>
+            </div>
+          </div>
           <div className="mt-2 flex gap-2">
             <Button type="button" className="min-h-11 px-3" onClick={() => setConfirm(null)}>
               Cancel
@@ -68,7 +87,7 @@ export function CatalogTiles({ cat, rows, coll, addAs, children }: CatalogTilesP
               className="min-h-11 flex-1"
               variant="default"
               disabled={adding.has(confirm.pid)}
-              onClick={() => void add(confirm).then(() => setConfirm(null))}
+              onClick={() => void add(confirm)}
             >
               {addAs === "got" ? "Mark Got" : "Add to Want"}
             </Button>
@@ -90,6 +109,7 @@ export function CatalogTiles({ cat, rows, coll, addAs, children }: CatalogTilesP
               : "+ Add";
         return (
           <PickTile
+            active={confirm?.pid === c.pid}
             key={c.pid}
             src={tcgImage(c.pid)}
             name={c.name}

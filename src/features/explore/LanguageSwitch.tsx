@@ -4,7 +4,7 @@ import type { FeedLang } from "~/features/catalog/feed";
 const LANG_OPTIONS: readonly { value: FeedLang; label: string; short: string }[] = [
   { value: "en", label: "English", short: "EN" },
   { value: "jp", label: "Japanese", short: "JP" },
-  { value: "both", label: "Both languages", short: "Both" },
+  { value: "both", label: "Both languages", short: "EN + JP" },
 ];
 
 export function LanguageSwitch({

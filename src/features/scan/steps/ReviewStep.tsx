@@ -17,6 +17,7 @@ interface ReviewStepProps {
   name: string;
   onFix: (i: number) => void;
   onSave: () => void;
+  onRetry: (page: number) => void;
   onStartOver: () => void;
 }
 
@@ -28,6 +29,7 @@ export function ReviewStep({
   name,
   onFix,
   onSave,
+  onRetry,
   onStartOver,
 }: ReviewStepProps) {
   const all = pages.flat();
@@ -42,7 +44,7 @@ export function ReviewStep({
   const first = uncertain >= 0 ? uncertain : all.findIndex((c) => c.state === "none");
   const check = all.filter((c) => c.state === "check").length;
   const none = all.filter((c) => c.state === "none").length;
-  const issues = [check ? `${check} to check` : "", none ? `${none} I couldn't read` : ""].filter(Boolean);
+  const issues = [check ? `${check} to check` : "", none ? `${none} unread` : ""].filter(Boolean);
   const gridStyle: CSSProperties & Record<"--cols", number> = { "--cols": cols };
   const where = destName
     ? `adds ${plural(pages.length, "page")} to ${destName}`
@@ -52,15 +54,19 @@ export function ReviewStep({
     <>
       <p className="scan-sum" role="status">
         <b>{plural(cards, "card")} found</b>
-        {issues.length ? `. ${issues.join(", ")}.` : ". Everything looks good."}
+        {issues.length ? `. ${issues.join(", ")}.` : ". Review the empty pockets before saving."}
       </p>
       <p className="hint">
-        Tap any pocket to fix it. Confirm each Check before saving. Pick stays blank unless you choose a card.
+        Check proposed matches. For unread pockets, choose a card or confirm Empty. Retry keeps your confirmed
+        choices.
       </p>
       {first >= 0 ? <Button onClick={() => onFix(first)}>Review first uncertain pocket</Button> : null}
       {pages.map((pg, pi) => (
         <div className="page scan-page" key={pi}>
           <div className="page-label">Page {pi + 1}</div>
+          <Button className="mb-2" onClick={() => onRetry(pi)}>
+            Adjust page and retry
+          </Button>
           <div className="pockets" style={gridStyle}>
             {pg.map((c, ci) => {
               const i = pi * pockets + ci;
@@ -79,11 +85,12 @@ export function ReviewStep({
       ))}
       <div className="scan-foot">
         <p className="hint">
-          {add} new · {mark} moving from Want to Got · {all.length - cards} blank pockets. Saving {where}.
+          {add} new · {mark} moving from Want to Got · {all.length - cards - none} empty · {none} unread.
+          Saving {where}.
         </p>
-        <Button variant="default" className="w-full" disabled={!cards || check > 0} onClick={onSave}>
-          {check
-            ? "Check " + plural(check, "pocket") + " first"
+        <Button variant="default" className="w-full" disabled={!cards || check + none > 0} onClick={onSave}>
+          {check + none
+            ? "Check " + plural(check + none, "pocket") + " first"
             : cards
               ? "Save " + plural(cards, "card")
               : "Choose a card to save"}
@@ -139,7 +146,7 @@ function ScanTile({ cell, pocket, onClick }: ScanTileProps) {
             onError={() => setFailed(match)}
           />
           {state === "check" ? <span className="scan-flag">Check</span> : null}
-          {state === "none" ? <span className="scan-flag">Pick</span> : null}
+          {state === "none" ? <span className="scan-flag">Unread</span> : null}
         </>
       )}
     </button>
