@@ -1,3 +1,4 @@
+import { Pokedex } from "~/features/dex/Pokedex";
 import { Related } from "./Related";
 import { GemPrices } from "./gems/GemPrices";
 import { checklist } from "./gems/packs";
@@ -72,6 +73,7 @@ function UpcomingDetailSheet({ id, onClose }: { id: string; onClose: () => void 
               <div className="none">Unofficial preview · No TCGplayer price yet</div>
             </div>
           </div>
+          <Pokedex name={card.name} />
           {card.source ? (
             <p className="detail-note">
               <a href={card.source} target="_blank" rel="noopener noreferrer">
@@ -193,6 +195,7 @@ function LiveDetail({ card: d }: { card: LiveCard }) {
         <SignInHint line action="add cards" />
       )}
       <Related seed={d} />
+      <Pokedex name={d.name} />
       {d.gem ? (
         <p className="detail-note">
           <a
