@@ -590,6 +590,17 @@ body.selecting:not(:has(.bulk .inner > [data-slot="button"])) {
 }
 .detail-info .meta {
   font-size: 14px;
+  /* Keep short labels level with the 44px artist link. Flex wraps each
+     field as a unit before breaking a long label within the sheet. */
+  align-items: center;
+  column-gap: 12px;
+}
+.detail-info .meta > span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.detail-info .meta > span + span::before {
+  content: none;
 }
 .price {
   display: flex;

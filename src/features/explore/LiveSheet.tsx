@@ -1,3 +1,4 @@
+import { PrintingSummary } from "./PrintingSummary";
 import { PrintingNotice } from "~/features/cards/PrintingNotice";
 import { PriceHelp } from "~/features/cards/PriceHelp";
 import { Pokedex } from "~/features/dex/Pokedex";
@@ -233,9 +234,12 @@ function LiveActions({ card: d }: { card: LiveCard }) {
 
   return (
     <div className="save-strip">
-      <p className="text-xs break-words">
-        {d.set} · #{d.number} · {d.gem ? "CN" : d.jp ? "JP" : "EN"} {d.gem?.finish ?? d.rarity}
-      </p>
+      <PrintingSummary
+        set={d.set}
+        number={d.number}
+        lang={d.gem ? "CN" : d.jp ? "JP" : "EN"}
+        variant={d.gem?.finish ?? d.rarity}
+      />
       <CollectionDestination compact cardName={d.name} initial={quickAddTo} disabled={busy}>
         {(coll, editing) => (
           <>

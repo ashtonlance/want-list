@@ -1,3 +1,4 @@
+import { PrintingSummary } from "./PrintingSummary";
 import { PrintingNotice } from "~/features/cards/PrintingNotice";
 import { PriceHelp } from "~/features/cards/PriceHelp";
 import { Pokedex } from "~/features/dex/Pokedex";
@@ -138,9 +139,12 @@ function PickActions({ pick: p }: { pick: PickCard }) {
 
   return (
     <div className="save-strip">
-      <p className="text-xs break-words">
-        {p.set} · #{p.number} · {p.lang} {p.gemCard?.gem.finish ?? p.rarity}
-      </p>
+      <PrintingSummary
+        set={p.set}
+        number={p.number}
+        lang={p.lang}
+        variant={p.gemCard?.gem.finish ?? p.rarity}
+      />
       <CollectionDestination compact cardName={p.name} initial={initial} disabled={busy}>
         {(coll, editing) => (
           <>
