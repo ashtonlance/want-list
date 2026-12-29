@@ -45,7 +45,7 @@ const NONE: readonly KeptPick[] = Object.freeze([]);
 export const keptToday = (s: Shown, day: string): readonly KeptPick[] => (s.day === day ? s.picks : NONE);
 
 /** Remembers the refill picks on screen, so a pass, an add or newly loaded art doesn't reshuffle them. */
-export function rememberShown(picks: readonly PickCard[], day: string): void {
+export function rememberShown(picks: readonly PickCard[], day: string, { orderOnly = false } = {}): void {
   shownStore.set((prev) => {
     const kept = prev.day === day ? prev.picks : [];
     const known = new Set(kept.map((k) => `${k.coll}|${String(k.pid)}`));
@@ -60,7 +60,7 @@ export function rememberShown(picks: readonly PickCard[], day: string): void {
     const seen = new Set(same ? prev.seen : []);
     for (const p of picks) {
       ordered.add(p.id);
-      if (p.status === "new" && seen.size < 96) seen.add(artKey(p));
+      if (!orderOnly && p.status === "new" && seen.size < 96) seen.add(artKey(p));
     }
     if (same && !fresh.length && ordered.size === knownOrder.length && seen.size === prev.seen?.length)
       return prev;
