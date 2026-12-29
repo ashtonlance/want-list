@@ -1,5 +1,3 @@
-import { useLayoutEffect, useRef } from "react";
-import { holdPlace } from "~/lib/scroll";
 import { useSearch } from "@tanstack/react-router";
 import { AccountSheet } from "~/features/auth/AccountSheet";
 import { CardSheet } from "~/features/cards/CardSheet";
@@ -41,34 +39,9 @@ export function OverlayHost() {
  * rather than a class, so it holds as a virtual grid redraws its rows.
  */
 function CurrentTile({ id }: { id: string }) {
-  const current = useRef(id);
-  useLayoutEffect(() => {
-    current.current = id;
-  }, [id]);
-  useLayoutEffect(() => {
-    resizeGrid(current.current, true);
-    return () => resizeGrid(current.current, false);
-  }, []);
   const tile = `main [data-sr="${CSS.escape(id)}"]`;
   return (
     <style>{`${tile} .tile-img { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
 ${tile}.row { background: var(--sunk); }`}</style>
   );
-}
-
-// The virtual grid regroups every row when its width changes. Anchor the same
-// printing on both transitions, but always yield to a new input immediately.
-let resizing: AbortController | undefined;
-function resizeGrid(id: string, dock: boolean) {
-  resizing?.abort();
-  const settle = holdPlace(id);
-  document.body.toggleAttribute("data-docked", dock);
-  if (!window.matchMedia("(min-width: 1280px)").matches) return;
-  const controller = new AbortController();
-  resizing = controller;
-  const cancel = () => controller.abort();
-  for (const event of ["wheel", "touchstart", "pointerdown", "keydown"]) {
-    window.addEventListener(event, cancel, { passive: true, signal: controller.signal });
-  }
-  void settle(controller.signal).finally(cancel);
 }
