@@ -47,3 +47,21 @@ it("keeps the actual ids for identical copies without confusing languages or fin
   expect(find({ ...c, pid: 123, jp: false }).map((x) => x.id)).toEqual(["c1", "second"]);
   expect(find({ ...c, pid: 123, jp: true }).map((x) => x.id)).toEqual(["other"]);
 });
+
+it("clears a new Safari selection across a held card, but not other text", () => {
+  const { tile, touch } = setup();
+  expect(tile.closest("[data-card-menu]")).not.toBeNull();
+  const text = document.createElement("p");
+  text.textContent = "Keep this selectable";
+  document.body.append(text);
+  const selection = window.getSelection();
+  selection?.selectAllChildren(document.body);
+  vi.advanceTimersByTime(490);
+  expect(selection?.isCollapsed).toBe(true);
+  fireEvent.pointerUp(tile, touch);
+  selection?.selectAllChildren(text);
+  fireEvent.pointerDown(tile, touch);
+  vi.advanceTimersByTime(490);
+  expect(selection?.toString()).toBe("Keep this selectable");
+  text.remove();
+});

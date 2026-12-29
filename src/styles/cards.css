@@ -969,3 +969,11 @@ body.selecting:not(:has(.bulk .inner > [data-slot="button"])) {
     transform: rotate(45deg);
   }
 }
+
+/* Safari hit-tests the image, transparent open button or caption itself. */
+[data-card-menu],
+[data-card-menu] * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
