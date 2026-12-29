@@ -93,12 +93,12 @@
   white-space: nowrap;
 }
 
-/* ---------- desktop details pane ---------- */
+/* The fixed inspector uses the right gutter when it fits and overlays the grid otherwise.
+   Never resize the grid or its header when a card opens. Virtual rows must stay in place. */
 :root {
   --pane-w: clamp(340px, 30vw, 440px);
 }
 @media (min-width: 1024px) {
-  /* Smaller desktops keep the overlay to avoid crowding the list. */
   body[data-scroll-locked] {
     padding-left: var(--side-w) !important;
   }
@@ -122,8 +122,5 @@
 @media (min-width: 1280px) {
   :root {
     --pane-w: 384px;
-  }
-  body[data-docked]:has(.sidenav) :is(main.wrap, .topbar) {
-    margin-right: var(--pane-w);
   }
 }
