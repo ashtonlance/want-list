@@ -1282,7 +1282,7 @@ const offline = VitePWA({
   manifest: false,
   workbox: {
     globPatterns: ["**/*.{js,css,html,png,svg,webmanifest}"],
-    globIgnores: ["404.html", "share/**"],
+    globIgnores: ["404.html", "share/**", "icons/holo-v1/**"],
     navigateFallback: "index.html",
     // Opening a file directly (catalog.json, an icon) gets the file, not the app.
     navigateFallbackDenylist: [/\/[^/?]+\.[a-z0-9]+$/i],

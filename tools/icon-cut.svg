@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-178 -178 356 356">
+  <title>Poke Cards — Cut</title>
+  <!-- Opaque full bleed. Use a centered 448-unit viewBox for maskable exports. -->
+  <rect x="-224" y="-224" width="448" height="448" fill="#111213"/>
+  <path fill="#F8F1E4" d="
+    M -51 -135 H 100
+    C 116 -135 125 -124 122 -108
+    L 114 -63 35.68 -23
+    A 43 43 0 0 0 -42.974 2.5
+    L -110.5 30.5 -85 -107
+    C -82 -123 -68 -135 -51 -135 Z
+    M 54 135 H -100
+    C -116 135 -125 124 -122 108
+    L -116.5 83 -34.62 26.5
+    A 43 43 0 0 0 42.997 0.5
+    L 109 -25 86.5 107
+    C 83.5 123 70 135 54 135 Z"/>
+</svg>
