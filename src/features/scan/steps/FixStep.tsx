@@ -1,6 +1,6 @@
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
-import { SearchInput } from "~/ui/SearchInput";
+import { PokemonSearch } from "~/ui/PokemonSearch";
 import { Label } from "~/components/ui/label";
 import { useEffect, useMemo, useState } from "react";
 import { useCatalog } from "~/features/catalog/catalog";
@@ -116,12 +116,12 @@ function CardSearch({ initial, index, onChoose }: CardSearchProps) {
 
   return (
     <>
-      <SearchInput
+      <PokemonSearch
         value={text}
         placeholder="Name, set or number"
         aria-label="Search cards"
         enterKeyHint="search"
-        onChange={(e) => setText(e.target.value)}
+        onValueChange={setText}
       />
       <Label className="min-h-10 flex-row items-center gap-2 text-sm text-ink-2">
         <Checkbox checked={withJapanese} onCheckedChange={(v) => setWithJapanese(v === true)} />

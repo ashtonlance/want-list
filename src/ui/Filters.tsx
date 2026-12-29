@@ -55,7 +55,7 @@ export function ActiveFilters({
         </Button>
       ))}
       {items.length > 1 ? (
-        <Button variant="link" onClick={onClearAll}>
+        <Button variant="ghost" size="sm" onClick={onClearAll}>
           Clear all
         </Button>
       ) : null}

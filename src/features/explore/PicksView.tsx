@@ -26,7 +26,7 @@ import { useFilterSheet } from "~/ui/useFilterSheet";
 import { useStuck } from "~/ui/useStuck";
 import { SkeletonGrid } from "~/ui/Skeleton";
 import { AddedMark, ExCard, PassButton, PriceTag, QuickWant } from "./ExCard";
-import { SearchInput } from "~/ui/SearchInput";
+import { PokemonSearch } from "~/ui/PokemonSearch";
 import { useLiveCards } from "./live";
 import { useCatalog } from "~/features/catalog/catalog";
 import { sanitizedDates } from "~/features/catalog/feed";
@@ -390,12 +390,12 @@ export function PicksView() {
       </Rail>
       <div className="ex-tools" ref={tools}>
         <div className="ex-bar">
-          <SearchInput
+          <PokemonSearch
             wrapClassName="flex-1"
             placeholder="Search picks, sets or artists"
             aria-label="Search picks"
             value={ui.q}
-            onChange={(e) => patchPicksUi({ q: e.target.value })}
+            onValueChange={(q) => patchPicksUi({ q })}
           />
           <FilterButton on={onFilters.length > 0 || ui.sort !== DEFAULT_PICKS_UI.sort} onClick={sheet.show} />
         </div>

@@ -10,7 +10,7 @@ import { formatDate } from "~/lib/format";
 import { useScrollRestoration } from "~/lib/scroll";
 import { usePhotoFeed } from "~/ui/Lightbox";
 import { Rail, RailItem } from "~/ui/Rail";
-import { SearchInput } from "~/ui/SearchInput";
+import { PokemonSearch } from "~/ui/PokemonSearch";
 import { Select } from "~/ui/Select";
 import { useInSideBar } from "~/ui/sideSlot";
 import { useStuck } from "~/ui/useStuck";
@@ -36,6 +36,10 @@ export default function GemBrowse({ code }: { code: string }) {
   const finish = finishes.includes(requested) ? requested : "";
   const pack = packs.find((p) => p.code === code);
   const rows = useMemo(() => gemRows(code, q, finish), [code, q, finish]);
+  const available = useMemo(() => {
+    const names = [...new Set(gemRows(code, "", finish).map((card) => card.name.toLowerCase()))];
+    return (name: string) => names.some((card) => card.includes(name.toLowerCase()));
+  }, [code, finish]);
   const previews = rows.filter((row) => row.gem.preview).length;
   const key = JSON.stringify([code, q, finish]);
   const [typed, setTyped] = useState(q);
@@ -67,14 +71,15 @@ export default function GemBrowse({ code }: { code: string }) {
     <>
       <div className="ex-tools" ref={tools}>
         <div className="ex-bar">
-          <SearchInput
+          <PokemonSearch
             wrapClassName="flex-1"
             aria-label="Search Gem Packs"
             placeholder="Name or #"
             value={typed}
-            onChange={(e) => {
-              setTyped(e.target.value);
-              update(code, e.target.value, finish);
+            available={available}
+            onValueChange={(value) => {
+              setTyped(value);
+              update(code, value, finish);
             }}
           />
           <Select

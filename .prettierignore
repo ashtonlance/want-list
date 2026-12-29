@@ -14,3 +14,4 @@ types.json
 scenes.json
 src/features/explore/gems/printings.json
 public/gem-prices.json
+src/features/explore/recs/species.json

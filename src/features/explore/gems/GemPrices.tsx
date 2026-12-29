@@ -71,7 +71,7 @@ export function GemPrices({ card }: { card: Card | LiveCard }) {
       ) : null}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           disabled={guide.isFetching}
           onClick={() => {

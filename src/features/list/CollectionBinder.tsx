@@ -16,7 +16,7 @@ import { usePhotoGrid } from "~/ui/Lightbox";
 
 /** A pocket's move arrows: small dark squares over the card art. A disabled one lets taps through to the card. */
 const moveClass =
-  "pointer-events-auto size-7 rounded-[7px] bg-black/66 text-[11px] leading-none font-normal disabled:pointer-events-none disabled:opacity-30";
+  "pointer-events-auto size-7 rounded-[7px] bg-black/66 text-white ring-0 text-[11px] leading-none font-normal disabled:pointer-events-none disabled:opacity-30";
 
 interface Props {
   cards: readonly Card[];
@@ -68,7 +68,6 @@ export function CollectionBinder({ cards, coll, pockets, canWrite }: Props) {
         {canWrite ? (
           <div className="mv">
             <Button
-              variant="glass"
               size="icon"
               className={moveClass}
               aria-label={`Move ${c.name} earlier`}
@@ -78,7 +77,6 @@ export function CollectionBinder({ cards, coll, pockets, canWrite }: Props) {
               <ChevronLeftIcon className="size-3.5" />
             </Button>
             <Button
-              variant="glass"
               size="icon"
               className={moveClass}
               aria-label={`Move ${c.name} later`}

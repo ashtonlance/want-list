@@ -40,7 +40,7 @@ export function SetChecklist(props: Props) {
   const [active, setActive] = useState("");
   return (
     <>
-      <Button size="sm" variant="outline" onClick={() => setActive(props.set.key)}>
+      <Button size="sm" variant="secondary" onClick={() => setActive(props.set.key)}>
         <ClipboardListIcon />
         Checklist
       </Button>
@@ -146,7 +146,7 @@ function ChecklistSheet({ catalog, set, onClose }: Props & { onClose: () => void
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Seg label="Checklist display" value={show} options={SHOWS} onChange={setShow} />
                 {rows.length ? (
-                  <Button size="sm" variant="outline" onClick={() => setMaking(true)} disabled={!canMake}>
+                  <Button size="sm" variant="secondary" onClick={() => setMaking(true)} disabled={!canMake}>
                     Make binder from {show === "missing" ? "missing cards" : "all printings"}
                   </Button>
                 ) : null}

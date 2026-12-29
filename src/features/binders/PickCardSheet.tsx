@@ -14,7 +14,7 @@ import type { Card } from "~/features/cards/types";
 import { formatMoney } from "~/lib/format";
 import { tcgImage } from "~/lib/images";
 import { Checkbox } from "~/components/ui/checkbox";
-import { SearchInput } from "~/ui/SearchInput";
+import { PokemonSearch } from "~/ui/PokemonSearch";
 import { Label } from "~/components/ui/label";
 import { PickTile } from "~/ui/PickTile";
 import { Seg } from "~/ui/Seg";
@@ -77,13 +77,13 @@ export function PickCardSheet({ cards, inBinder, onPlace }: PickCardSheetProps) 
           setQ("");
         }}
       />
-      <SearchInput
+      <PokemonSearch
         value={q}
         placeholder={source === "ours" ? "Search your list" : "Search any card: name, set or number"}
         aria-label="Search cards"
         enterKeyHint="search"
         autoFocus={!coarse}
-        onChange={(e) => setQ(e.target.value)}
+        onValueChange={setQ}
       />
       <div className="pick-ctrls">
         {source === "ours" ? (

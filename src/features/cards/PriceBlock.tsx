@@ -134,11 +134,12 @@ function ManualPriceEdit({ card }: { card: Card }) {
     );
   return (
     <div className="manual-price-acts">
-      <Button variant="link" onClick={() => setEditing(true)}>
+      <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
         Change your price
       </Button>
       <Button
-        variant="link"
+        size="sm"
+        variant="destructive"
         onClick={() =>
           void save(card, { ask: NO_ASK }, "Price removed").then((ok) => {
             if (ok) void checkPrice({ ...card, ask: NO_ASK }).catch(() => undefined);

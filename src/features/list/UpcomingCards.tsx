@@ -88,7 +88,7 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
 
   return (
     <section aria-label="Upcoming cards in Explore">
-      <Button variant="link" onClick={onBack}>
+      <Button variant="ghost" size="sm" onClick={onBack}>
         Back to card search
       </Button>
       <p className="hint">
@@ -159,7 +159,7 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
             .map((d) => (
               <li key={upcomingId(d)}>
                 {d.name} · {d.set}{" "}
-                <Button variant="link" disabled={busy} onClick={() => setReview(d)}>
+                <Button variant="ghost" size="sm" disabled={busy} onClick={() => setReview(d)}>
                   Review draft
                 </Button>
               </li>
@@ -186,16 +186,22 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
               {canWrite &&
                 (confirmRemove === card.id ? (
                   <>
-                    <Button variant="link" disabled={busy} onClick={() => void remove(card.id)}>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      disabled={busy}
+                      onClick={() => void remove(card.id)}
+                    >
                       Confirm remove
                     </Button>
-                    <Button variant="link" onClick={() => setConfirmRemove(null)}>
+                    <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(null)}>
                       Cancel
                     </Button>
                   </>
                 ) : (
                   <Button
-                    variant="link"
+                    size="sm"
+                    variant="destructive"
                     aria-label={`Remove ${card.name}`}
                     onClick={() => setConfirmRemove(card.id)}
                   >

@@ -22,8 +22,6 @@ const CODE_INPUT =
   "pl-[0.4em] text-center text-[clamp(18px,5vw,26px)] font-semibold tracking-[0.25em] tabular-nums placeholder:text-muted-foreground placeholder:opacity-35";
 /** A note above the field: smaller corners and padding than a banner, to sit inside the sheet. */
 const MSG = "rounded-[10px] p-3";
-/** A link set under the form, dimmed while it works. */
-const CODE_LINK = "disabled:opacity-50";
 
 const onlyCodeChars = (v: string) => /^[\d\s-]*$/.test(v);
 
@@ -148,14 +146,14 @@ function CodeForm({ email, onResend, onBack }: CodeFormProps) {
       </Button>
       <div className="code-links">
         <Button
-          variant="link"
-          className={CODE_LINK}
+          variant="ghost"
+          size="sm"
           onClick={() => void resend()}
           disabled={busy || resending || seconds > 0}
         >
           {resending ? "Sending…" : seconds > 0 ? `Resend in ${seconds}s` : "Resend code"}
         </Button>
-        <Button variant="link" className={CODE_LINK} onClick={onBack} disabled={busy || resending}>
+        <Button variant="ghost" size="sm" onClick={onBack} disabled={busy || resending}>
           Change email
         </Button>
       </div>
@@ -235,8 +233,8 @@ function SignInForm() {
       </Button>
       <div className="code-links">
         <Button
-          variant="link"
-          className={CODE_LINK}
+          variant="ghost"
+          size="sm"
           disabled={state === "sending"}
           onClick={() => {
             if (!emailInput.current?.reportValidity()) return;

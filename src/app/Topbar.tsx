@@ -6,7 +6,6 @@ import { ExploreTabs } from "~/features/explore/ExploreTabs";
 import { useActiveCollection } from "~/features/list/useActiveCollection";
 import { useCollections } from "~/features/cards/useCollections";
 import { useShareLink } from "~/features/share/useShareLink";
-import { cn } from "~/lib/utils";
 import { PlusIcon, ShareIcon } from "~/ui/icons";
 import { useOverlayNav } from "./overlayNav";
 import { sectionOf } from "./sections";
@@ -81,11 +80,8 @@ export function Topbar() {
             </Button>
           ) : null}
           <Button
-            size="sm"
-            className={cn(
-              "h-9 min-w-9 rounded-full px-3.5 py-0",
-              email && "w-9 bg-foreground px-0 text-[15px] text-background",
-            )}
+            size={email ? "icon" : "sm"}
+            variant={email ? "default" : "secondary"}
             aria-label="Account and sign in"
             onClick={() => open({ panel: "account" })}
           >
