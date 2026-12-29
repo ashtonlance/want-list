@@ -112,3 +112,37 @@ it("hides the popup during IME composition, then accepts a tap", () => {
   fireEvent.click(screen.getByRole("option", { name: /Umbreon/ }));
   expect(input.value).toBe("Umbreon");
 });
+
+it("fits suggestions around a changing phone keyboard and releases the viewport on dismissal", () => {
+  const viewport = Object.assign(new EventTarget(), { offsetTop: 0, height: 600 });
+  vi.stubGlobal("visualViewport", viewport);
+  try {
+    render(
+      <main>
+        <Box submit={vi.fn()} />
+        <nav className="tabbar" />
+      </main>,
+    );
+    const input = screen.getByRole("combobox");
+    const tabs = screen.getByRole("navigation");
+    vi.spyOn(tabs, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 550, 320, 50));
+    fireEvent.change(input, { target: { value: "eevee" } });
+    const list = screen.getByRole("listbox");
+    const field = list.parentElement;
+    if (!field) throw new Error("Missing field");
+    vi.spyOn(field, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 172, 320, 44));
+    viewport.height = 370;
+    viewport.dispatchEvent(new Event("resize"));
+    expect(list.style.getPropertyValue("--room")).toBe("144px");
+    viewport.height = 266;
+    viewport.dispatchEvent(new Event("resize"));
+    expect(list.hasAttribute("data-above")).toBe(true);
+    expect(list.style.getPropertyValue("--room")).toBe("162px");
+    fireEvent.keyDown(input, { key: "Escape" });
+    viewport.height = 600;
+    viewport.dispatchEvent(new Event("resize"));
+    expect(list.style.getPropertyValue("--room")).toBe("162px");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

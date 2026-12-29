@@ -20,12 +20,17 @@ export function SignInHint({ line = false, action = "make changes" }: { line?: b
       </p>
     );
   return (
-    <Alert>
-      {email
-        ? `You're signed in as ${email}, which can view Ashton's list but not change it.`
-        : `You're viewing Ashton's list. Sign in to ${action}.`}{" "}
-      {button}
-    </Alert>
+    <>
+      <p className="m-0 text-[13px] text-muted-foreground lg:hidden">
+        {email ? "Ashton's list · View only" : "Ashton's list · Sign in to edit"}
+      </p>
+      <Alert className="max-lg:hidden">
+        {email
+          ? `You're signed in as ${email}, which can view Ashton's list but not change it.`
+          : `You're viewing Ashton's list. Sign in to ${action}.`}{" "}
+        {button}
+      </Alert>
+    </>
   );
 }
 

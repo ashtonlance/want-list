@@ -149,12 +149,16 @@ export function TradeView() {
 
   return (
     <div className="pb-4">
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-3 max-lg:mb-2 max-lg:items-center max-lg:gap-1">
         <div>
-          <h2 className="mb-1 text-lg font-semibold">
+          <h2 className="m-0 text-base font-semibold lg:hidden">{adding ? "Wanted cards" : "Shortlist"}</h2>
+          <p className="m-0 text-xs text-muted-foreground lg:hidden">
+            {adding ? "Pins don’t edit My list" : "On this device"}
+          </p>
+          <h2 className="mb-1 text-lg font-semibold max-lg:hidden">
             {adding ? "Choose wanted cards" : "At the trade table"}
           </h2>
-          <p className="m-0 max-w-2xl text-sm text-muted-foreground">
+          <p className="m-0 max-w-2xl text-sm text-muted-foreground max-lg:hidden">
             {adding
               ? "Pin exact printings from My list. Pinning doesn't change your shared list."
               : "Your shortlist stays on this device. Open it before you go so the app can cache the art."}
@@ -167,7 +171,7 @@ export function TradeView() {
       {!adding ? (
         <>
           <TradeControls filters={filters} onChange={setFilters} />
-          <p className="my-3 text-sm text-muted-foreground" role="status">
+          <p className="my-3 text-sm text-muted-foreground max-lg:my-1.5" role="status">
             {visible.length === active.length
               ? `${active.length} pinned`
               : `${visible.length} of ${active.length} pinned`}
@@ -253,7 +257,7 @@ export function TradeView() {
               setShow(PAGE);
             }}
           />
-          <p className="my-3 text-sm text-muted-foreground" role="status">
+          <p className="my-3 text-sm text-muted-foreground max-lg:my-1.5" role="status">
             {pinned.length} of {TRADE_LIMIT} slots used
           </p>
           {failed ? <Button onClick={retry}>Couldn't load My list. Retry</Button> : null}
@@ -312,6 +316,7 @@ function TradeControls({
       />
       <Select
         aria-label="Card language"
+        className="max-lg:w-auto max-lg:flex-1"
         value={filters.language}
         options={LANGUAGES}
         onChange={(language) => onChange({ ...filters, language })}

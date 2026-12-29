@@ -1,0 +1,89 @@
+/* Keep a single row of search tools below the safe area and navigation.
+   The rails and summaries scroll in normal flow, without resizing the grid. */
+@media (max-width: 1023px) {
+  :root {
+    --topbar-h: calc(48px + env(safe-area-inset-top, 0px));
+  }
+  .topbar-in {
+    height: 48px;
+    gap: 8px;
+  }
+  .tb-title h1 {
+    font-size: 20px;
+  }
+  .wrap:not(.share-wrap) {
+    padding-top: 4px;
+    gap: 6px;
+  }
+  .view,
+  .collbar,
+  .collhead {
+    gap: 6px;
+  }
+  .ex-tools,
+  .filters {
+    display: contents;
+  }
+  .ex-bar,
+  .filters > .filter-row:first-child {
+    position: sticky;
+    top: var(--topbar-h);
+    z-index: 20;
+    margin: -2px calc(-1 * var(--gx));
+    padding: 4px var(--gx);
+    background: var(--bg);
+  }
+  .ex-bar + [aria-label="Card language"] {
+    margin-block: 2px;
+  }
+  main [data-sr] {
+    scroll-margin-top: calc(var(--topbar-h) + 60px);
+  }
+  .ex-set-head {
+    gap: 3px 8px;
+    padding-block: 2px 4px;
+  }
+  .ex-set-head h2 {
+    font-size: 17px;
+    margin-bottom: 1px;
+  }
+  .ex-set-head > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .stats {
+    gap: 4px 12px;
+  }
+  .stats > span {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 4px;
+  }
+  .stats b,
+  .coll-progress-count strong {
+    font-size: 15px;
+  }
+  .collhead .progress {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 2px 10px;
+  }
+  .progress small {
+    grid-column: 1 / -1;
+  }
+  .bhead {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .bsum {
+    min-width: 9rem;
+  }
+  .bnav {
+    min-height: 44px;
+  }
+  .bspread.one .page-label {
+    display: none;
+  }
+}

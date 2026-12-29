@@ -4,7 +4,7 @@ import { useDesktop } from "~/lib/useMediaQuery";
 /**
  * A ref for a search and filter bar that sticks under the top bar on a desktop (desktop.css). While
  * it's pinned it carries data-stuck, so it can take over the top bar's hairline, and --tools-h follows
- * its height, so a tile scrolled into view clears it. Phones don't pin the bar, so nothing runs there.
+ * its height, so a tile scrolled into view clears it. Phones pin just the search row using CSS.
  */
 export function useStuck(): (el: HTMLElement | null) => (() => void) | undefined {
   const desktop = useDesktop();

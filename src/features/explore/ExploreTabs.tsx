@@ -39,7 +39,7 @@ export function ExploreTabs() {
       }}
     >
       {TABS.map((t) => (
-        <ToggleGroupItem key={t.value} value={t.value} className="min-h-[30px] px-3 py-1">
+        <ToggleGroupItem key={t.value} value={t.value} className="min-h-[30px] px-3 py-1 max-sm:px-1">
           {t.label}
         </ToggleGroupItem>
       ))}
