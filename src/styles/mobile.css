@@ -198,18 +198,3 @@
     padding-inline: 4px !important;
   }
 }
-:is(.sheet-card, .pane):has(.save-strip) {
-  scroll-padding-bottom: 160px;
-  scroll-padding-top: 64px;
-}
-@media (max-height: 520px) {
-  .save-strip {
-    position: static !important;
-  }
-}
-:is(.sheet-card, .pane):has(.save-strip) {
-  padding-bottom: 0 !important;
-}
-.save-strip {
-  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
-}

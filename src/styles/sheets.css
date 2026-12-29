@@ -124,3 +124,42 @@
     --pane-w: 384px;
   }
 }
+
+/* The dialog already owns the available height. Only the middle row scrolls.
+   Sheet titles and the grip stay outside it, including during rubber-banding. */
+:is(.sheet-card, .pane):has(> .detail-scroll) {
+  display: flex;
+  flex-direction: column;
+  /* Override the ordinary sheet's Tailwind overflow and safe-area utilities. */
+  overflow: clip !important;
+  padding-bottom: 0 !important;
+  > :not(.detail-scroll) {
+    flex-shrink: 0;
+  }
+  > [data-slot="sheet-header"] {
+    position: static !important;
+    overflow-wrap: anywhere;
+    /* The full name and printing are repeated in the scrollable details. */
+    > h3 {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+    }
+  }
+}
+.sheet-card:has(> .detail-scroll) {
+  height: 100%;
+}
+.detail-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 8px;
+  padding-bottom: 16px;
+  outline-offset: -2px;
+}
+.detail-scroll:last-of-type {
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+}

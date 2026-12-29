@@ -922,21 +922,48 @@ body.selecting:not(:has(.bulk .inner > [data-slot="button"])) {
   height: 100%;
   object-fit: contain;
 }
+/* Actions are siblings of the scrolling content. Give the home indicator
+   space once, inside the dock, never below it on the sheet as well. */
+.copy-bar,
+.save-strip {
+  border-top: 1px solid var(--line-2);
+  padding-block: 10px max(10px, env(safe-area-inset-bottom, 0px));
+  max-height: 55%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .copy-bar {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px));
-  position: sticky;
-  bottom: -1px;
-  margin-top: 14px;
-  background: var(--surface);
-  border-top: 1px solid var(--line-2);
-  z-index: 5;
+}
+.save-strip > p {
+  margin: 0 0 6px;
+}
+.save-strip [data-slot="native-select"] {
+  padding-inline: 10px 32px !important;
+}
+.save-strip [data-slot="native-select-icon"] {
+  width: 18px !important;
+  right: 8px !important;
+}
+.save-strip [data-size="sm"] {
+  padding-inline: 8px !important;
+  white-space: normal !important;
+}
+.save-strip .detail-acts {
+  margin-bottom: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.save-strip .detail-acts button,
+.copy-bar button {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
 }
 .copy-bar button {
-  min-height: 46px;
+  min-height: 44px;
   flex: auto;
-  padding: 0 8px;
+  padding-inline: 8px !important;
 }
 .copy-bar button:last-child {
   flex-grow: 3;
@@ -947,15 +974,6 @@ body.selecting:not(:has(.bulk .inner > [data-slot="button"])) {
 .pane .saved-printing .detail-img {
   width: 236px;
 }
-:is(.sheet-card, .pane):has(.copy-bar) {
-  scroll-padding-bottom: 84px;
-}
-@media (max-height: 520px) {
-  .copy-bar {
-    position: static;
-  }
-}
-
 /* Art enlarges, the caption opens details. Leave selection mode unambiguous. */
 @media (max-width: 1023px) {
   :is(.tile, .ex-card):has(.photo-open) :is(.tile-name, .ex-name)::after {

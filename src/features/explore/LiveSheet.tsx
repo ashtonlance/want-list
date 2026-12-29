@@ -16,7 +16,7 @@ import { formatDate, formatMoney } from "~/lib/format";
 import { CardImage, HeroImage } from "~/ui/CardImage";
 import { useLightbox } from "~/ui/Lightbox";
 import { LoadError } from "~/ui/LoadError";
-import { Sheet, SheetHead } from "~/ui/Sheet";
+import { CardScroll, Sheet, SheetHead } from "~/ui/Sheet";
 import { useCloseWhen } from "~/ui/useCloseWhen";
 import { exploreLightbox, listMark } from "./display";
 import { useLiveCard } from "./live";
@@ -127,89 +127,91 @@ function LiveDetail({ card: d }: { card: LiveCard }) {
 
   return (
     <>
-      <div className="detail-hero">
-        {img ? (
-          <button
-            className="detail-img"
-            type="button"
-            aria-label={`Show ${d.name} full screen`}
-            onClick={() => showPhoto(exploreLightbox(d, img, listMark(have)))}
-          >
-            <HeroImage key={img} src={img} name={d.name} />
-          </button>
-        ) : (
-          <div className="detail-img empty">No photo</div>
-        )}
-        <div className="detail-info">
-          <div className="name">
-            {d.name}
-            {d.gem ? (
-              <span className="ml-2 text-sm font-normal text-muted-foreground" lang="zh-Hans">
-                {d.gem.chinese}
-              </span>
-            ) : null}
-          </div>
-          <div className="meta">
-            <span>
-              {d.gem ? "CN" : d.jp ? "JP" : "EN"} · {d.set}
-              {d.gem ? " · " + d.setId : ""}
-            </span>
-            <span className="num">#{d.number}</span>
-          </div>
-          <div className="meta">
-            {d.rarity ? (
-              <span>
-                {d.rarity} {d.gem?.finish}
-              </span>
-            ) : null}
-            <ArtistCredit name={d.illustrator} pid={d.pid} />
-          </div>
-          {d.gem ? (
-            <>
-              <div className="none">
-                Simplified Chinese · {d.gem.preview ? "Preview · " : ""}
-                {formatDate(d.gem.date)}
-              </div>
-              <GemPrices card={d} />
-            </>
-          ) : d.market != null ? (
-            <div className="price">
-              <div className="ask">{formatMoney(d.market)}</div>
-              <div className="ask-label">
-                TCGplayer market
-                {d.low != null ? `, listings from ${formatMoney(d.low)}` : ""}
-                {d.upd ? ` · ${formatDate(d.upd)}` : ""}
-              </div>
-            </div>
+      <CardScroll>
+        <div className="detail-hero">
+          {img ? (
+            <button
+              className="detail-img"
+              type="button"
+              aria-label={`Show ${d.name} full screen`}
+              onClick={() => showPhoto(exploreLightbox(d, img, listMark(have)))}
+            >
+              <HeroImage key={img} src={img} name={d.name} />
+            </button>
           ) : (
-            <div className="none">No TCGplayer price yet</div>
+            <div className="detail-img empty">No photo</div>
           )}
+          <div className="detail-info">
+            <div className="name">
+              {d.name}
+              {d.gem ? (
+                <span className="ml-2 text-sm font-normal text-muted-foreground" lang="zh-Hans">
+                  {d.gem.chinese}
+                </span>
+              ) : null}
+            </div>
+            <div className="meta">
+              <span>
+                {d.gem ? "CN" : d.jp ? "JP" : "EN"} · {d.set}
+                {d.gem ? " · " + d.setId : ""}
+              </span>
+              <span className="num">#{d.number}</span>
+            </div>
+            <div className="meta">
+              {d.rarity ? (
+                <span>
+                  {d.rarity} {d.gem?.finish}
+                </span>
+              ) : null}
+              <ArtistCredit name={d.illustrator} pid={d.pid} />
+            </div>
+            {d.gem ? (
+              <>
+                <div className="none">
+                  Simplified Chinese · {d.gem.preview ? "Preview · " : ""}
+                  {formatDate(d.gem.date)}
+                </div>
+                <GemPrices card={d} />
+              </>
+            ) : d.market != null ? (
+              <div className="price">
+                <div className="ask">{formatMoney(d.market)}</div>
+                <div className="ask-label">
+                  TCGplayer market
+                  {d.low != null ? `, listings from ${formatMoney(d.low)}` : ""}
+                  {d.upd ? ` · ${formatDate(d.upd)}` : ""}
+                </div>
+              </div>
+            ) : (
+              <div className="none">No TCGplayer price yet</div>
+            )}
+          </div>
         </div>
-      </div>
-      {have ? (
-        <div className="detail-note" style={{ marginTop: 16 }}>
-          {isGot(have) ? "✓ Got it" : "✓ On your list"}
-        </div>
-      ) : canWrite ? null : (
-        <SignInHint line action="add cards" />
-      )}
-      {d.gem || d.market ? <PriceHelp /> : null}
-      <Pokedex name={d.name} />
-      <Related seed={d} />
-      {d.gem ? (
-        <p className="detail-note">
-          <a
-            className="font-semibold text-foreground underline underline-offset-2"
-            target="_blank"
-            rel="noopener noreferrer"
-            href={checklist(d.setId)}
-          >
-            View {d.gem.preview ? "PikaPanda previews" : "TCGGuy checklist"}
-          </a>
-        </p>
-      ) : (
-        <ShopLinks jp={d.jp} name={d.name} set={d.set} number={d.number} pid={d.pid} />
-      )}
+        {have ? (
+          <div className="detail-note" style={{ marginTop: 16 }}>
+            {isGot(have) ? "✓ Got it" : "✓ On your list"}
+          </div>
+        ) : canWrite ? null : (
+          <SignInHint line action="add cards" />
+        )}
+        {d.gem || d.market ? <PriceHelp /> : null}
+        <Pokedex name={d.name} />
+        <Related seed={d} />
+        {d.gem ? (
+          <p className="detail-note">
+            <a
+              className="font-semibold text-foreground underline underline-offset-2"
+              target="_blank"
+              rel="noopener noreferrer"
+              href={checklist(d.setId)}
+            >
+              View {d.gem.preview ? "PikaPanda previews" : "TCGGuy checklist"}
+            </a>
+          </p>
+        ) : (
+          <ShopLinks jp={d.jp} name={d.name} set={d.set} number={d.number} pid={d.pid} />
+        )}
+      </CardScroll>
       {canWrite && !have ? <LiveActions card={d} /> : null}
     </>
   );
@@ -228,7 +230,7 @@ function LiveActions({ card: d }: { card: LiveCard }) {
   };
 
   return (
-    <div className="save-strip sticky bottom-0 z-1 mt-3 border-t bg-card pt-2 pb-[max(8px,env(safe-area-inset-bottom))]">
+    <div className="save-strip">
       <p className="text-xs break-words">
         {d.set} · #{d.number} · {d.gem ? "CN" : d.jp ? "JP" : "EN"} {d.gem?.finish ?? d.rarity}
       </p>
