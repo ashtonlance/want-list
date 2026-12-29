@@ -203,7 +203,7 @@ function LiveDetail({ card: d }: { card: LiveCard }) {
           </a>
         </p>
       ) : (
-        <ShopLinks name={d.name} set={d.set} number={d.number} pid={d.pid} />
+        <ShopLinks jp={d.jp} name={d.name} set={d.set} number={d.number} pid={d.pid} />
       )}
     </>
   );

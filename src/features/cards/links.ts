@@ -1,3 +1,4 @@
+import { pidOf } from "./pricing";
 import { slugify } from "~/lib/format";
 import type { Card } from "./types";
 
@@ -5,6 +6,7 @@ export interface ShopLink {
   label: string;
   href: string;
   title?: string;
+  history?: boolean;
 }
 
 export const tcgProductUrl = (pid: number | string): string => `https://www.tcgplayer.com/product/${pid}`;
@@ -18,13 +20,16 @@ export const ebayBuyNowUrl = (q: string): string =>
 export const dhSetUrl = (set: string, jp = false): string =>
   `https://doubleholo.com/marketplace?sets=${encodeURIComponent("Pokemon " + (jp ? "Japanese " : "") + set)}`;
 
-type LinkCard = Pick<Card, "name" | "number" | "variant" | "set" | "lang" | "dhUrl" | "tcg">;
+type LinkCard = Pick<
+  Card,
+  "name" | "number" | "variant" | "set" | "lang" | "dhUrl" | "tcg" | "tcgProduct" | "listing"
+>;
 
-function queryText(c: LinkCard): string {
+export function queryText(c: LinkCard): string {
   return [
     c.lang === "CN" ? "Simplified Chinese" : c.lang === "JP" ? "Japanese" : "",
     c.name,
-    /reverse|1st/i.test(c.variant) ? c.variant : "",
+    c.lang === "CN" ? c.variant.split(" · ").at(-1) : /reverse|1st|foil/i.test(c.variant) ? c.variant : "",
     c.set,
     c.number,
   ]
@@ -33,17 +38,17 @@ function queryText(c: LinkCard): string {
 }
 
 function dhLink(c: LinkCard): ShopLink {
-  if (c.dhUrl) return { label: "DoubleHolo", href: c.dhUrl, title: "Open this card on DoubleHolo" };
+  if (c.dhUrl) return { label: "DoubleHolo", href: c.dhUrl, title: "Card page" };
   if (c.set)
     return {
       label: "DoubleHolo",
       href: dhSetUrl(c.set, c.lang === "JP"),
-      title: "Open this card's set on DoubleHolo",
+      title: "Browse set",
     };
   return {
     label: "DoubleHolo",
     href: `https://doubleholo.com/pokemon/${slugify(c.name.split(" ")[0])}`,
-    title: "Open this Pokémon on DoubleHolo",
+    title: "Browse Pokémon",
   };
 }
 
@@ -51,12 +56,13 @@ function dhLink(c: LinkCard): ShopLink {
 export function marketLinks(c: LinkCard): ShopLink[] {
   if (c.lang === "CN") return [{ label: "eBay", href: ebayBuyNowUrl(queryText(c)) }];
   const q = encodeURIComponent(queryText(c));
-  const short = [c.name, c.number].filter(Boolean).join(" ");
+  const pid = pidOf(c);
+  const short = queryText(c);
   return [
     dhLink(c),
     {
       label: "TCGplayer",
-      href: c.tcg?.productId ? tcgProductUrl(c.tcg.productId) : tcgSearchUrl(short, c.lang === "JP"),
+      href: pid ? tcgProductUrl(pid) : tcgSearchUrl(short, c.lang === "JP"),
     },
     {
       label: "eBay",
@@ -68,9 +74,14 @@ export function marketLinks(c: LinkCard): ShopLink[] {
       href: `https://www.cardmarket.com/en/Pokemon/Products/Search?searchString=${encodeURIComponent(short)}`,
     },
     { label: "Mercari", href: `https://www.mercari.com/search/?keyword=${q}+pokemon` },
-    { label: "PriceCharting", href: `https://www.pricecharting.com/search-products?type=prices&q=${q}` },
+    {
+      label: "PriceCharting",
+      history: true,
+      href: `https://www.pricecharting.com/search-products?type=prices&q=${q}`,
+    },
     {
       label: "eBay sold",
+      history: true,
       href: `https://www.ebay.com/sch/i.html?_nkw=${q}+pokemon&LH_Sold=1&LH_Complete=1`,
       title: "What it actually sold for",
     },
@@ -83,10 +94,17 @@ export function quickShopLinks(c: {
   set: string;
   number: string;
   pid: number | null;
+  jp: boolean;
 }): ShopLink[] {
   return [
-    { label: "TCGplayer", href: c.pid ? tcgProductUrl(c.pid) : tcgSearchUrl(`${c.name} ${c.number}`) },
-    { label: "eBay", href: ebayBuyNowUrl(`${c.name} ${c.set} ${c.number} pokemon`) },
-    { label: "DoubleHolo", href: dhSetUrl(c.set) },
+    {
+      label: "TCGplayer",
+      href: c.pid ? tcgProductUrl(c.pid) : tcgSearchUrl(`${c.name} ${c.number} ${c.set}`, c.jp),
+    },
+    {
+      label: "eBay",
+      href: ebayBuyNowUrl(`${c.jp ? "Japanese " : ""}${c.name} ${c.set} ${c.number} pokemon`),
+    },
+    { label: "DoubleHolo", href: dhSetUrl(c.set, c.jp), title: "Browse set" },
   ];
 }

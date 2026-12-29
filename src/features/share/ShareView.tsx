@@ -1,3 +1,4 @@
+import { ArrowUpRightIcon } from "lucide-react";
 import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { Empty, EmptyDescription } from "~/components/ui/empty";
@@ -75,7 +76,7 @@ function ShareTile({
               rel="noopener"
               aria-label={`Shop for ${c.name}, ${metadata}${printing ? `, ${printing}` : ""}`}
             >
-              Check listing ↗
+              Check listing <ArrowUpRightIcon aria-hidden="true" className="size-4" />
             </a>
           </Button>
         </div>
