@@ -148,3 +148,11 @@
     }
   }
 }
+:root {
+  --owned: #09634e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --owned: #a5f4cf;
+  }
+}

@@ -1,3 +1,4 @@
+import { ChevronDownIcon } from "lucide-react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useDesktop } from "~/lib/useMediaQuery";
 import { useEffect, useState } from "react";
@@ -52,7 +53,20 @@ export function Topbar() {
           </div>
         ) : (
           <div className="tb-title">
-            <h1 title={title}>{title}</h1>
+            <h1 title={title}>
+              {!desktop && coll && section === "list" && !trading ? (
+                <button
+                  className="flex w-full min-h-11 items-center gap-1 border-0 bg-transparent p-0 text-left"
+                  aria-label={`Switch or manage collections, ${title}`}
+                  onClick={() => open({ panel: "collections" })}
+                >
+                  <span className="truncate">{title}</span>
+                  <ChevronDownIcon size={18} className="shrink-0" />
+                </button>
+              ) : (
+                title
+              )}
+            </h1>
           </div>
         )}
         <div className="tb-acts">
@@ -60,7 +74,7 @@ export function Topbar() {
             <Button asChild size="sm" variant="ghost">
               <Link to="/">My list</Link>
             </Button>
-          ) : section === "list" ? (
+          ) : section === "list" && (desktop || !coll) ? (
             <Button asChild size="sm" variant="secondary">
               <Link to="/trade-night" aria-label="Trade Night">
                 <span>

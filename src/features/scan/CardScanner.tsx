@@ -135,9 +135,11 @@ export function CardScanner({ cat, failed, coll, addAs, onSearch }: CardScannerP
       {cam.kind === "off" ? (
         <div className="cam-off">
           <p>
-            {cam.denied
-              ? "Camera access is off for this site. Turn it on in Settings, or take a photo instead."
-              : "The camera isn't available here. Take a photo of the card instead."}
+            {picks?.rows.length
+              ? "Photo read. Check the number and finish below."
+              : cam.denied
+                ? "Camera access is off for this site. Turn it on in Settings, or take a photo instead."
+                : "The camera isn't available here. Take a photo of the card instead."}
           </p>
           <Button
             asChild

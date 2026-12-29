@@ -31,7 +31,7 @@ export function ArtistGallery({ artist }: { artist: string }) {
           <ArrowLeftIcon />
         </Button>
         <div className="min-w-0">
-          <div className="ex-meta">Art by</div>
+          <div className="ex-meta">Art by · EN / JP catalog</div>
           <h1 className="text-xl leading-tight font-bold [overflow-wrap:anywhere]">{artist}</h1>
         </div>
       </div>

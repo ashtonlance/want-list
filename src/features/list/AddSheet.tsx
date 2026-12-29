@@ -32,6 +32,11 @@ import { COLL_LIST, SET_LIST } from "./Datalists";
 import { PokemonSearch } from "~/ui/PokemonSearch";
 import { useActiveCollection } from "./useActiveCollection";
 
+import { useCollections } from "~/features/cards/useCollections";
+import { Select } from "~/ui/Select";
+import { LinkIcon } from "lucide-react";
+import { startSelecting } from "./state";
+const GemMatches = lazy(() => import("./GemMatches"));
 interface Draft {
   name: string;
   number: string;
@@ -104,7 +109,14 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
   const { create } = useCardWrites();
   const checkPrice = usePriceCheck();
   const { toast } = useToast();
-  const coll = useActiveCollection();
+  const scope = useActiveCollection();
+  const { collections } = useCollections();
+  const [destination, setDestination] = useState<string | null>(null);
+  const coll = destination ?? scope;
+  const [source, setSource] = useState<"auto" | "cn" | "main">("auto");
+  const [pasting, setPasting] = useState(false);
+  const [duplicate, setDuplicate] = useState("");
+
   const sets = useMemo(() => knownSets(cards), [cards]);
   const [quick, setQuick] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -115,6 +127,27 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
   const quickForm = useRef<HTMLFormElement>(null);
   const query = useDeferredValue(quick);
   const catalog = useCatalog();
+  const gem =
+    source === "cn" ||
+    (source === "auto" &&
+      /\b(?:cn|cbb\d+c|gem packs?)\b|\p{Script=Han}|\d{2} ?\d{2}\/\d{2}/iu.test(query) &&
+      !/[ぁ-ゟ゠-ヿ]/u.test(query));
+  const destinationRow = (
+    <div className="my-2 flex items-center gap-3">
+      <span className="shrink-0 text-sm text-muted-foreground">Add to</span>
+      <Select
+        aria-label="Add to collection"
+        className="min-w-0 flex-1"
+        value={coll ?? ""}
+        options={[
+          { value: "", label: "My list" },
+          ...collections.map((c) => ({ value: c.name, label: c.name })),
+        ]}
+        onChange={setDestination}
+      />
+    </div>
+  );
+
   const searching = !draft && !isUrl(query.trim()) && query.trim().length >= 2;
   useEffect(() => {
     if (catalog.isError) toast("Couldn't load the card catalog. Type the card in instead.");
@@ -131,7 +164,11 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
     const text = quick.trim();
     if (!text) return;
     if (!isUrl(text)) {
-      setDraft(draftFrom(parseQuick(text, sets), coll ?? "", ""));
+      setDraft({
+        ...draftFrom(parseQuick(text, sets), coll ?? "", ""),
+        status: addAs,
+        ...(gem ? { lang: "CN" as const } : {}),
+      });
       return;
     }
     const p = parseLink(text, sets);
@@ -142,7 +179,7 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
     const note0 = p.found
       ? `Filled in from your ${p.site} link. Check the details.`
       : `${p.site} links don't include the card name, so type it in. The link is saved with the card.`;
-    setDraft(draftFrom(p, coll ?? "", note0));
+    setDraft({ ...draftFrom(p, coll ?? "", note0), status: addAs });
   };
 
   const save = async (e: SubmitEvent) => {
@@ -166,6 +203,22 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
       status: got ? "got" : "want",
       ...(c ? { collections: [c], slots: { [c]: collectionCards(cards, c).length } } : {}),
     });
+    const fingerprint = JSON.stringify([
+      data.lang,
+      data.name,
+      data.set,
+      data.number,
+      data.variant,
+    ]).toLowerCase();
+    if (
+      duplicate !== fingerprint &&
+      cards.some(
+        (x) => JSON.stringify([x.lang, x.name, x.set, x.number, x.variant]).toLowerCase() === fingerprint,
+      )
+    ) {
+      setDuplicate(fingerprint);
+      return;
+    }
     let id = cardDocId([data.name, data.set, data.number, data.variant].join(" "));
     if (cards.some((x) => x.id === id)) id += "-" + Date.now().toString(36);
     setSaving(true);
@@ -183,8 +236,10 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
 
   const field = <K extends keyof Draft>(key: K) => ({
     value: draft?.[key] ?? "",
-    onChange: (e: { target: { value: string } }) =>
-      setDraft((d) => (d ? { ...d, [key]: e.target.value as Draft[K] } : d)),
+    onChange: (e: { target: { value: string } }) => {
+      setDuplicate("");
+      setDraft((d) => (d ? { ...d, [key]: e.target.value as Draft[K] } : d));
+    },
   });
 
   return (
@@ -217,12 +272,15 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
         </section>
       ) : (
         <section>
+          {!draft ? destinationRow : null}
           <form ref={quickForm} className="add-row" autoComplete="off" onSubmit={submitQuick}>
             <PokemonSearch
               wrapClassName="flex-1"
               value={quick}
               onValueChange={(value) => {
                 setQuick(value);
+                if (!value) setSource("auto");
+                setDuplicate("");
                 if (draft) setDraft(null);
               }}
               onPaste={() =>
@@ -232,49 +290,107 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
                 }, 0)
               }
               aria-label="Search for a card, or paste a listing link"
-              placeholder="Search cards, or paste a link"
+              placeholder={pasting ? "Paste a listing URL" : "Name, set, number or link"}
               enterKeyHint="search"
               autoCorrect="off"
               autoCapitalize="off"
               spellCheck={false}
-              autoFocus
+              autoFocus={!scope}
             />
-            <Button
-              size="icon-lg"
-              aria-label="Scan a card with the camera"
-              title="Scan a card"
-              onClick={() => setScanning(true)}
-            >
-              <CameraIcon />
-            </Button>
           </form>
           {!draft ? (
-            <Button variant="ghost" size="sm" onClick={() => setUpcoming(true)}>
-              Add or manage upcoming cards
-            </Button>
+            <>
+              <div className="my-3 flex gap-2">
+                <Button
+                  className="min-h-11 flex-1"
+                  aria-label="Scan a card with the camera"
+                  onClick={() => setScanning(true)}
+                >
+                  <CameraIcon />
+                  Scan card
+                </Button>
+                <Button
+                  className="min-h-11 flex-1"
+                  onClick={() => {
+                    setPasting(true);
+                    quickForm.current?.querySelector("input")?.select();
+                  }}
+                >
+                  <LinkIcon />
+                  Paste link
+                </Button>
+              </div>
+              {pasting ? (
+                <p className="hint">
+                  Paste a DoubleHolo, TCGplayer or eBay link in the search field. Other links can be saved
+                  manually.
+                </p>
+              ) : null}
+              {scope && !quick ? (
+                <Button
+                  className="w-full min-h-11"
+                  onClick={() => {
+                    onClose();
+                    startSelecting(scope, scope);
+                  }}
+                >
+                  Choose from My list
+                </Button>
+              ) : null}
+            </>
           ) : null}
           {searching ? (
             <>
               <div className="add-bar">
                 <Seg label="Add as" value={addAs} options={ADD_AS} onChange={setAddAs} />
-                {coll ? <span className="hint">Goes to {coll}</span> : null}
+                <Select
+                  aria-label="Search catalog"
+                  className="min-w-0 flex-1"
+                  value={gem ? "cn" : "main"}
+                  options={[
+                    { value: "main", label: "EN / JP" },
+                    { value: "cn", label: "CN Gems" },
+                  ]}
+                  onChange={(v: "cn" | "main") => setSource(v)}
+                />
               </div>
-              {catalog.data ? (
+              {query !== quick ? (
+                <p role="status">Searching…</p>
+              ) : gem ? (
+                <Suspense fallback={<p>Loading Gem Packs…</p>}>
+                  <GemMatches key={query} query={query} coll={coll ?? ""} addAs={addAs} />
+                </Suspense>
+              ) : catalog.data ? (
                 <CatalogMatches cat={catalog.data} query={query} coll={coll ?? ""} addAs={addAs} />
-              ) : catalog.isError ? null : (
-                <p className="hint">Loading every Pokémon card…</p>
+              ) : catalog.isError ? (
+                <Button onClick={() => void catalog.refetch()}>Retry catalog</Button>
+              ) : (
+                <p role="status">Loading catalog…</p>
               )}
-              <Button variant="ghost" size="sm" className="add-manual" onClick={next}>
-                Not here? Type in the details
-              </Button>
             </>
           ) : draft ? null : (
             <p className="hint">
-              Search by name, set or number, like &quot;umbreon prismatic 161&quot;, then tap a card to add
-              it. Add &quot;jp&quot; for Japanese cards. Or paste a link from DoubleHolo, TCGplayer, eBay or
-              anywhere else. Have the card in hand? Tap the camera to scan it.
+              Try Eevee, jp Pikachu or CBB2C 0610 for Chinese Gem Packs. Check the printing before adding.
             </p>
           )}
+          {!draft ? (
+            <div className="mt-2 grid">
+              <Button
+                variant="ghost"
+                className="min-h-11"
+                onClick={() =>
+                  quick.trim()
+                    ? next()
+                    : setDraft({ ...draftFrom(parseQuick("", sets), coll ?? "", ""), status: addAs })
+                }
+              >
+                Enter details manually
+              </Button>
+              <Button variant="ghost" className="min-h-11" onClick={() => setUpcoming(true)}>
+                Manage upcoming cards
+              </Button>
+            </div>
+          ) : null}
           {draft ? (
             <form className="confirm" onSubmit={(e) => void save(e)}>
               {draft.note0 ? <p className="parsed-note">{draft.note0}</p> : null}
@@ -299,6 +415,7 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
                 <NativeSelect {...field("lang")}>
                   <NativeSelectOption value="EN">English</NativeSelectOption>
                   <NativeSelectOption value="JP">Japanese</NativeSelectOption>
+                  <NativeSelectOption value="CN">Simplified Chinese</NativeSelectOption>
                 </NativeSelect>
               </Label>
               <Label>
@@ -324,12 +441,18 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
                   {...field("link")}
                 />
               </Label>
+              {duplicate ? (
+                <p role="alert" className="wide hint">
+                  Already on your list. Save again only for a separate record. Edit quantity for an extra
+                  copy.
+                </p>
+              ) : null}
               <div className="actions">
                 <Button className="flex-1" onClick={() => setDraft(null)}>
                   Cancel
                 </Button>
                 <Button variant="default" className="flex-1" type="submit" disabled={saving}>
-                  Save to list
+                  {duplicate ? "Save separately" : "Save to list"}
                 </Button>
               </div>
             </form>

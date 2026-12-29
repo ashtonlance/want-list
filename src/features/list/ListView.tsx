@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { ChevronDownIcon } from "lucide-react";
+import { useDesktop } from "~/lib/useMediaQuery";
 import { Link } from "@tanstack/react-router";
 import { Button } from "~/components/ui/button";
 import { prefs } from "~/app/prefs";
@@ -58,6 +60,7 @@ export function ListView() {
   const sort = useStore(prefs.sort);
   const { open } = useOverlayNav();
 
+  const desktop = useDesktop();
   const colls = useCollections().collections;
   const binder = coll !== null && view === "binder" && !ui.selecting;
   // While picking cards for the collection on screen, show the whole list so others can be added.
@@ -164,6 +167,9 @@ export function ListView() {
     return (
       <div className="view" aria-busy={!failed}>
         {body}
+        {!desktop && coll && !ui.selecting ? (
+          <Stats cards={cards} loaded={loaded} status={ui.status} coll={coll} />
+        ) : null}
       </div>
     );
   return (
@@ -176,7 +182,19 @@ export function ListView() {
           </Button>
         </div>
       ) : null}
-      {!coll || ui.status === "got" ? (
+      {!desktop && !coll ? (
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="px-0 text-base"
+            onClick={() => open({ panel: "collections" })}
+          >
+            All cards <ChevronDownIcon size={16} />
+          </Button>
+          <Stats cards={cards} loaded={loaded} status={ui.status} coll={null} compact />
+        </div>
+      ) : desktop && (!coll || ui.status === "got") ? (
         <Stats cards={cards} loaded={loaded} status={ui.status} coll={coll} />
       ) : null}
       <SignInHint />
@@ -186,6 +204,9 @@ export function ListView() {
       </section>
       {binder ? null : <Filters count={rows.length} />}
       {body}
+      {!desktop && coll && !ui.selecting ? (
+        <Stats cards={cards} loaded={loaded} status={ui.status} coll={coll} />
+      ) : null}
       {ui.selecting ? <BulkBar cards={cards} visible={rows} coll={coll} /> : null}
     </div>
   );

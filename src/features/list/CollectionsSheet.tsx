@@ -22,7 +22,7 @@ export function CollectionsSheet({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
-  const go = (n: string) => {
+  const go = (n: string | null) => {
     onClose();
     showCollection(n);
   };
@@ -31,6 +31,9 @@ export function CollectionsSheet({ onClose }: { onClose: () => void }) {
     <Sheet label="Collections" onClose={onClose}>
       <SheetHead title="Collections" />
       <div className="sheet-form">
+        <Button className="w-full min-h-11" onClick={() => go(null)}>
+          All cards
+        </Button>
         {canWrite ? (
           <form
             className="inline-form"
@@ -114,8 +117,8 @@ export function CollectionsSheet({ onClose }: { onClose: () => void }) {
           <p className="hint">No collections yet.</p>
         )}
         <p className="hint">
-          Tap a collection to open it, then Add cards to fill it. Deleting a collection keeps its cards on
-          your list.
+          Open a collection and use + to find a new card or choose from My list. Deleting a collection keeps
+          its cards on your list.
         </p>
       </div>
     </Sheet>
