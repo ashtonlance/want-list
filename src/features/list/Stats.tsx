@@ -48,12 +48,14 @@ export function Stats({
   loaded,
   status,
   coll,
+  compact = false,
 }: {
   cards: readonly Card[];
   loaded: boolean;
   status: StatusFilter;
   /** The collection on screen, which the Got totals cover; null for the whole list. */
   coll: string | null;
+  compact?: boolean;
 }) {
   const collCount = useCollections().collections.length;
   if (!loaded) {
@@ -63,26 +65,41 @@ export function Stats({
       </div>
     );
   }
-  if (status === "got")
+  const scoped = coll ? cards.filter((c) => c.collections.includes(coll)) : cards;
+  if (status === "got" && !compact)
     return <GotStats cards={coll ? cards.filter((c) => c.collections.includes(coll)) : cards} />;
-  const want = cards.filter((c) => !isGot(c));
+  const want = scoped.filter((c) => !isGot(c));
   const total = want.reduce((s, c) => s + (priceOf(c) ?? 0), 0);
   const unpriced = want.filter((c) => priceOf(c) == null).length;
   const deals = want.filter((c) => c.deal?.total != null).length;
+  const summary =
+    status === "got"
+      ? `${collectionValue(scoped).copies} copies`
+      : `${want.length} wanted${want.length > unpriced ? ` · ${dollars(total)} for ${want.length - unpriced}` : ""}`;
+  const numbers =
+    status === "got" ? (
+      <GotStats cards={scoped} />
+    ) : (
+      <div className="stats">
+        <Stat value={String(want.length)} label="wanted" />
+        {want.length > unpriced ? (
+          <Stat value={dollars(total)} label={`for ${want.length - unpriced} priced wants`} />
+        ) : null}
+        {unpriced ? (
+          <Stat
+            value={String(unpriced)}
+            label={want.some((c) => c.lang === "CN" && priceOf(c) == null) ? "outside total" : "unpriced"}
+          />
+        ) : null}
+        {deals ? <Stat value={String(deals)} label="shipped deals" /> : null}
+        {coll ? null : <Stat value={String(collCount)} label="collections" />}
+      </div>
+    );
+  if (!compact) return numbers;
   return (
-    <div className="stats">
-      <Stat value={String(want.length)} label="wanted" />
-      {want.length > unpriced ? (
-        <Stat value={dollars(total)} label={`for ${want.length - unpriced} priced wants`} />
-      ) : null}
-      {unpriced ? (
-        <Stat
-          value={String(unpriced)}
-          label={want.some((c) => c.lang === "CN" && priceOf(c) == null) ? "outside total" : "unpriced"}
-        />
-      ) : null}
-      {deals ? <Stat value={String(deals)} label="shipped deals" /> : null}
-      <Stat value={String(collCount)} label="collections" />
-    </div>
+    <details className="ml-auto text-right text-sm">
+      <summary className="min-h-11 cursor-pointer py-3 text-muted-foreground">{summary}</summary>
+      {numbers}
+    </details>
   );
 }

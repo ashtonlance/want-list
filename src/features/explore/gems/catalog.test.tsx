@@ -93,3 +93,24 @@ it("saves want and got in a collection without matching another finish or a TCGp
   );
   client.clear();
 });
+it("finds adjacent same-finish printings by full and compact number, across volumes", () => {
+  const pairs = gems
+    .filter(
+      (g, i) =>
+        !g.gem.preview &&
+        gems[i + 1]?.setId === g.setId &&
+        gems[i + 1]?.name === g.name &&
+        gems[i + 1]?.gem.finish === g.gem.finish,
+    )
+    .sort((a, b) => Number(b.gem.finish === "Master Ball") - Number(a.gem.finish === "Master Ball"))
+    .slice(0, 10);
+  expect(pairs).toHaveLength(10);
+  for (const a of pairs) {
+    for (const d of [a, gems[gems.indexOf(a) + 1]]) {
+      if (!d) throw Error("Missing pair");
+      for (const query of [d.id.slice(4), d.setId + " " + d.number, d.setId + " " + d.id.slice(-4)]) {
+        expect(gemRows("all", query, "").map((x) => x.id)).toEqual([d.id]);
+      }
+    }
+  }
+});

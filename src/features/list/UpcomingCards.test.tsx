@@ -99,7 +99,7 @@ vi.mock("~/ui/Sheet", () => ({
 it("opens the shared publisher through the Add sheet", async () => {
   const { AddSheet } = await import("./AddSheet");
   start(<AddSheet onClose={vi.fn()} />);
-  fireEvent.click(screen.getByRole("button", { name: "Add or manage upcoming cards" }));
+  fireEvent.click(screen.getByRole("button", { name: "Manage upcoming cards" }));
   expect(screen.getByRole("heading", { name: "Upcoming cards" })).toBeTruthy();
   await enter("Pikachu");
   expect(await screen.findByText("Pikachu")).toBeTruthy();

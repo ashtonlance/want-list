@@ -1,8 +1,9 @@
+import { Button } from "~/components/ui/button";
 import { useMemo, useState, type ReactNode } from "react";
 import { useCards } from "~/features/cards/api";
 import { useAddCards, type WantOrGot } from "~/features/cards/create";
 import { isGot } from "~/features/cards/pricing";
-import { realPrice, setOf, type Catalog, type CatalogCard } from "~/features/catalog/catalog";
+import { rarityOf, realPrice, setOf, type Catalog, type CatalogCard } from "~/features/catalog/catalog";
 import { catalogLiveCard } from "~/features/explore/live";
 import { listLookup } from "~/features/explore/onList";
 import { formatMoney } from "~/lib/format";
@@ -18,7 +19,7 @@ interface CatalogTilesProps {
   children?: ReactNode;
 }
 
-/** Catalog printings with pictures. A tap adds one straight to the list, or says it's already there. */
+/** Catalog printings with pictures. Confirm the exact printing and destination before saving. */
 export function CatalogTiles({ cat, rows, coll, addAs, children }: CatalogTilesProps) {
   const { cards } = useCards();
   const { fromLive } = useAddCards();
@@ -26,6 +27,7 @@ export function CatalogTiles({ cat, rows, coll, addAs, children }: CatalogTilesP
   const onList = useMemo(() => listLookup(cards), [cards]);
   const [adding, setAdding] = useState<ReadonlySet<number>>(new Set());
 
+  const [confirm, setConfirm] = useState<CatalogCard | null>(null);
   const add = async (c: CatalogCard) => {
     if (adding.has(c.pid)) return;
     const d = catalogLiveCard(cat, c);
@@ -49,6 +51,30 @@ export function CatalogTiles({ cat, rows, coll, addAs, children }: CatalogTilesP
 
   return (
     <div className="pick-grid add-results">
+      {confirm && rows.includes(confirm) ? (
+        <div tabIndex={-1} className="add-confirm col-span-full rounded-xl bg-secondary p-3">
+          <strong>
+            {confirm.name} · {setOf(cat, confirm).jp ? "JP" : "EN"} · #{confirm.number}
+          </strong>
+          <p className="hint">
+            {setOf(cat, confirm).name} · {rarityOf(cat, confirm)} · {coll || "My list"}
+          </p>
+          <div className="mt-2 flex gap-2">
+            <Button type="button" className="min-h-11 px-3" onClick={() => setConfirm(null)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              className="min-h-11 flex-1"
+              variant="default"
+              disabled={adding.has(confirm.pid)}
+              onClick={() => void add(confirm).then(() => setConfirm(null))}
+            >
+              {addAs === "got" ? "Mark Got" : "Add to Want"}
+            </Button>
+          </div>
+        </div>
+      ) : null}
       {rows.map((c) => {
         const set = setOf(cat, c);
         const market = realPrice(c.market);
@@ -69,7 +95,10 @@ export function CatalogTiles({ cat, rows, coll, addAs, children }: CatalogTilesP
             name={c.name}
             sub={`${set.jp ? "JP · " : ""}${set.name} · #${c.number}`}
             tag={tag}
-            onPick={() => void add(c)}
+            onPick={() => {
+              setConfirm(c);
+              requestAnimationFrame(() => document.querySelector<HTMLElement>(".add-confirm")?.focus());
+            }}
           />
         );
       })}

@@ -70,7 +70,7 @@ export function BulkBar({ cards, visible, coll }: Props) {
               size="sm"
               onClick={() => patchListUi({ selected: new Set([...selected, ...visible.map((c) => c.id)]) })}
             >
-              Select all
+              Select all · {visible.length}
             </Button>
             <Button size="sm" variant="default" onClick={stopSelecting}>
               Done
@@ -88,12 +88,14 @@ export function BulkBar({ cards, visible, coll }: Props) {
             aria-label="Collection name"
           />
           <Button variant="default" type="submit">
-            Add
+            Add ·{" "}
+            {cards.filter((c) => selected.has(c.id) && !c.collections.includes(cleanName(bulkColl))).length}
           </Button>
         </form>
         {coll && bulkColl.trim() === coll ? (
           <Button size="sm" variant="destructive" onClick={removeHere}>
-            Remove from this collection
+            Remove from collection ·{" "}
+            {cards.filter((c) => selected.has(c.id) && c.collections.includes(coll)).length}
           </Button>
         ) : null}
       </div>

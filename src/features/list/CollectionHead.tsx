@@ -1,3 +1,5 @@
+import { LayoutGridIcon, ListIcon } from "lucide-react";
+import { useDesktop } from "~/lib/useMediaQuery";
 import { useState, type SubmitEvent } from "react";
 import { POCKETS, prefs } from "~/app/prefs";
 import { collectionCards } from "~/features/cards/collections";
@@ -15,7 +17,7 @@ import { patchListUi, showCollection, startSelecting, useListUi } from "./state"
 
 const VIEWS = [
   { value: "list", label: "List" },
-  { value: "binder", label: "Binder" },
+  { value: "binder", label: "View gaps" },
 ] as const;
 /** A name field in an inline form: it takes the room left on the line, and wraps under below 180px. */
 const inlineInput = "w-auto flex-[1_1_180px]";
@@ -97,6 +99,7 @@ export function CollectionHead({ cards, coll, canWrite }: Props) {
   const view = useStore(prefs.view);
   const pockets = useStore(prefs.pockets);
   const writes = useCollectionWrites();
+  const desktop = useDesktop();
 
   if (!coll) return ui.collForm === "new" ? <NewCollectionForm /> : null;
 
@@ -108,6 +111,46 @@ export function CollectionHead({ cards, coll, canWrite }: Props) {
   const unpriced = wanted.filter((c) => priceOf(c) == null).length;
   const pct = inColl.length ? Math.round((got / inColl.length) * 100) : 0;
 
+  if (!desktop)
+    return (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <strong className="text-sm">
+            {got} / {inColl.length} owned
+          </strong>
+          <div className="bar max-w-24 flex-1" role="img" aria-label={`${pct}% collected`}>
+            <i style={{ width: String(pct) + "%", background: "var(--owned)" }} />
+          </div>
+        </div>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-pressed={view === "binder"}
+          onClick={() => prefs.view.set(view === "binder" ? "list" : "binder")}
+        >
+          {view === "binder" ? (
+            <>
+              <ListIcon size={16} />
+              List
+            </>
+          ) : (
+            <>
+              <LayoutGridIcon size={16} />
+              View gaps
+            </>
+          )}
+        </Button>
+        {view === "binder" ? (
+          <Select
+            aria-label="Pockets per page"
+            className="w-full"
+            value={pockets}
+            options={POCKET_OPTIONS}
+            onChange={(n) => prefs.pockets.set(n)}
+          />
+        ) : null}
+      </div>
+    );
   const rename = (to: string) => {
     patchListUi({ collForm: null });
     void writes.rename(coll, to);
@@ -158,7 +201,7 @@ export function CollectionHead({ cards, coll, canWrite }: Props) {
         {canWrite && ui.collForm !== "rename" ? (
           <>
             <Button size="sm" onClick={() => startSelecting(coll, coll)}>
-              Add cards
+              Choose from My list
             </Button>
             <Button size="sm" onClick={() => patchListUi({ collForm: "rename" })}>
               Rename

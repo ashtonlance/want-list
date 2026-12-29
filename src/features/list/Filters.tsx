@@ -56,7 +56,9 @@ export function Filters({ count }: { count: number }) {
             onChange={(s) => patchListUi({ status: s })}
           />
         )}
-        <span className="count">{plural(count, "card")}</span>
+        <span role="status" className="count">
+          {plural(count, "card")}
+        </span>
       </div>
     </div>
   );

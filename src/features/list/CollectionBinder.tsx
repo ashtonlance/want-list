@@ -96,7 +96,7 @@ export function CollectionBinder({ cards, coll, pockets, canWrite }: Props) {
     <div className="binder">
       {canWrite && ordered.length > 1 ? (
         <p className="hint" style={{ margin: 0 }}>
-          Use the arrows on a pocket to move a card earlier or later in the binder.
+          Arrows change collection order. Your named binders stay as they are.
         </p>
       ) : null}
       {spreads.map((s) => (

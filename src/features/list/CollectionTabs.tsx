@@ -1,3 +1,4 @@
+import { useDesktop } from "~/lib/useMediaQuery";
 import { PlusIcon } from "lucide-react";
 import type { CollectionSummary } from "~/features/cards/collections";
 import { useOverlayNav } from "~/app/overlayNav";
@@ -13,6 +14,8 @@ interface Props {
 
 export function CollectionTabs({ colls, current, cardCount, canWrite }: Props) {
   const { open } = useOverlayNav();
+  const desktop = useDesktop();
+  if (!desktop) return null;
   return (
     <Rail label="Collections">
       <RailItem
