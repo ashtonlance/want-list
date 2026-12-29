@@ -23,3 +23,12 @@ Never use these EUR amounts as USD prices, TCGplayer IDs, or individual sales.
   A missing field stays empty, even when the other column has a value.
 - New printings need independent review and explicit new keys. Never infer new IDs
   from adjacent numbers. Vol. 8 previews have marketplace searches only.
+
+## USD estimates
+
+The [ECB daily reference file](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml)
+quotes USD per EUR. The Pages build refreshes this independently of Cardmarket.
+Keep the newest valid date from the ECB observation, the previously published rate,
+or the pinned fallback in the snapshot (2026-12-28, 1 EUR = 1.0677 USD). If no valid
+rate remains, display EUR alone. A fallback is marked and dated in details.
+Conversion is for display only. Raw EUR, manual USD prices and totals stay separate.

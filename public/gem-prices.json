@@ -2,6 +2,7 @@
   "source": "Cardmarket",
   "currency": "EUR",
   "asOf": "2026-12-28T01:41:38.000Z",
+  "fx": {"source": "ECB", "date": "2026-12-28", "usdPerEur": 1.0677, "fallback": true},
   "items": {
     "CBB1C 01 01/09 Sprigatito ● · Type": [806289, "holo", 0.04, 0.02],
     "CBB1C 01 02/09 Sprigatito ● · Poké Ball": [806290, "holo", 0.04, 0.02],

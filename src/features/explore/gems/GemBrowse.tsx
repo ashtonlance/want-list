@@ -22,7 +22,7 @@ import { listLookup } from "../onList";
 import { useQuickAddTo } from "../quickAdd";
 import { patchLiveUi } from "../state";
 import { finishes, gemRows, type GemCard } from "./catalog";
-import { eur, gemIdentity, useGemPrices } from "./prices";
+import { gemPrice, gemIdentity, useGemPrices } from "./prices";
 import { packs, volume } from "./packs";
 
 const options = [{ value: "", label: "All finishes" }, ...finishes.map((value) => ({ value, label: value }))];
@@ -129,7 +129,16 @@ export default function GemBrowse({ code }: { code: string }) {
         ) : null}
         {rows.length > previews ? (
           <p className="ex-meta w-full">
-            Cardmarket · 30-day average in EUR{guide ? " · " + formatDate(guide.asOf.slice(0, 10)) : ""}
+            Cardmarket · 30-day average{guide ? " · " + formatDate(guide.asOf.slice(0, 10)) : ""}
+            {guide?.fx ? (
+              <>
+                <br />
+                USD estimates · {guide.fx.fallback ? "Saved ECB rate" : "ECB rate"} ·{" "}
+                {formatDate(guide.fx.date)}
+              </>
+            ) : guide ? (
+              " · EUR"
+            ) : null}
           </p>
         ) : null}
       </section>
@@ -194,8 +203,13 @@ function GemGrid({
           line={
             <>
               {average ? (
-                <span className="ex-price" title="Cardmarket 30-day average">
-                  {eur(average)}
+                <span
+                  className="ex-price"
+                  title={
+                    guide.fx ? "Cardmarket 30-day average converted to USD" : "Cardmarket 30-day average"
+                  }
+                >
+                  {gemPrice(average, guide.fx)}
                 </span>
               ) : null}
               <span lang="zh-Hans" className="ex-meta truncate">

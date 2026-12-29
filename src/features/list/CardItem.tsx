@@ -1,4 +1,4 @@
-import { eur, gemIdentity, useGemPrices } from "~/features/explore/gems/prices";
+import { gemPrice, gemIdentity, useGemPrices } from "~/features/explore/gems/prices";
 import { CheckIcon } from "lucide-react";
 import { Toggle } from "~/components/ui/toggle";
 import { compareCollectionNames } from "~/features/cards/collections";
@@ -64,8 +64,8 @@ function GemListPrice({ card, row = false }: { card: Card; row?: boolean }) {
   const key = gemIdentity(card)?.key;
   const { data } = useGemPrices(!!key);
   const amount = key && data?.items[key]?.average;
-  const value = amount ? eur(amount) : null;
-  const label = value ? "30d avg" : "No price yet";
+  const value = amount ? gemPrice(amount, data.fx) : null;
+  const label = !value ? "No price yet" : data?.fx ? "30d est." : "30d avg";
   if (row)
     return (
       <>

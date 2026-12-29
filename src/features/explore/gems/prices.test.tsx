@@ -5,7 +5,7 @@ import snapshot from "../../../../public/gem-prices.json";
 import { testCard } from "~/features/cards/testCard";
 import { gems } from "./catalog";
 import { GemPrices } from "./GemPrices";
-import { gemIdentity, parseGuide } from "./prices";
+import { gemIdentity, gemPrice, parseGuide } from "./prices";
 
 const saved = testCard({
   name: "Umbreon",
@@ -72,6 +72,7 @@ it("checks the latest guide from a saved card without writing or sending card in
       source: "Cardmarket",
       currency: "EUR",
       asOf: snapshot.asOf,
+      fx: { source: "ECB", date: "2025-01-02", usdPerEur: 1.0677, fallback: true },
       items: { [key]: [825389, "holo", average, 0.19] },
     });
   const get = vi.fn().mockResolvedValueOnce(reply(0.59)).mockResolvedValueOnce(reply(0.62));
@@ -82,6 +83,9 @@ it("checks the latest guide from a saved card without writing or sending card in
     </QueryClientProvider>,
   );
   await screen.findByText("€0.59");
+  expect(screen.getByText("≈$0.63")).toBeTruthy();
+  expect(screen.getByText("≈$0.20")).toBeTruthy();
+  expect(screen.getByText(/Saved ECB rate/).textContent).toContain("Jan 2, 2025");
   expect(screen.getByText("€0.19")).toBeTruthy();
   expect(screen.getByText("Cardmarket").getAttribute("href")).toContain("idProduct=825389");
   expect(decodeURIComponent(screen.getByText("eBay sold").getAttribute("href") ?? "")).toContain(
@@ -89,9 +93,59 @@ it("checks the latest guide from a saved card without writing or sending card in
   );
   fireEvent.click(screen.getByText("Check price"));
   await screen.findByText("€0.62");
+  expect(screen.getByText("≈$0.66")).toBeTruthy();
   expect(get).toHaveBeenCalledTimes(2);
   expect(get).toHaveBeenLastCalledWith(
     import.meta.env.BASE_URL + "gem-prices.json",
     expect.objectContaining({ cache: "no-cache" }),
   );
+});
+
+it("keeps the original EUR guide intact and never converts with invalid rates", () => {
+  const rate = { source: "ECB", date: "2025-01-02", usdPerEur: 1.0677 };
+  const base = {
+    source: "Cardmarket",
+    currency: "EUR",
+    asOf: snapshot.asOf,
+    items: { "CBB1C a": [33, "holo", 12.34, 0.19] },
+  };
+  for (const fx of [
+    undefined,
+    null,
+    { ...rate, source: "other" },
+    { ...rate, date: "2025-02-30" },
+    { ...rate, date: "2999-12-31" },
+    ...[0, NaN, Infinity, -1, 100, "1.2"].map((usdPerEur) => ({ ...rate, usdPerEur })),
+  ]) {
+    const parsed = parseGuide({ ...base, fx });
+    expect(parsed.fx).toBeNull();
+    expect(gemPrice(12.34, parsed.fx)).toBe("€12.34");
+  }
+  const parsed = parseGuide({ ...base, fx: rate });
+  expect(gemPrice(12.34, parsed.fx)).toBe("≈$13.18");
+  expect(parsed.items["CBB1C a"]?.average).toBe(12.34);
+});
+
+it("still shows the original quote if the published guide lacks an FX observation", async () => {
+  const key = gemIdentity(saved)?.key ?? "";
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(
+      Response.json({
+        source: "Cardmarket",
+        currency: "EUR",
+        asOf: snapshot.asOf,
+        items: { [key]: [825389, "holo", 0.59, null] },
+      }),
+    ),
+  );
+  render(
+    <QueryClientProvider client={client}>
+      <GemPrices card={saved} />
+    </QueryClientProvider>,
+  );
+  await screen.findByText("€0.59");
+  expect(screen.getByText(/USD rate unavailable/)).toBeTruthy();
+  expect(screen.queryByText(/\$/)).toBeNull();
+  expect(screen.getByText("—")).toBeTruthy();
 });

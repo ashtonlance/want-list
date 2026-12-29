@@ -104,7 +104,7 @@ export function CollectionHead({ cards, coll, canWrite }: Props) {
   const got = inColl.filter(isGot).length;
   const wanted = inColl.filter((c) => !isGot(c));
   const cost = wanted.reduce((s, c) => s + (priceOf(c) ?? 0), 0);
-  const hasEuroGuide = wanted.some((c) => c.lang === "CN" && priceOf(c) == null);
+  const hasGemGuide = wanted.some((c) => c.lang === "CN" && priceOf(c) == null);
   const unpriced = wanted.filter((c) => priceOf(c) == null).length;
   const pct = inColl.length ? Math.round((got / inColl.length) * 100) : 0;
 
@@ -133,10 +133,10 @@ export function CollectionHead({ cards, coll, canWrite }: Props) {
           <small>
             {wanted.length > unpriced
               ? `${formatMoney(cost)} estimated for priced wants`
-              : hasEuroGuide
-                ? "No USD prices yet"
+              : hasGemGuide
+                ? "Gem Pack estimates excluded"
                 : "No prices yet"}
-            {unpriced ? ` · ${unpriced} ${hasEuroGuide ? "without USD price" : "unpriced"}` : ""}
+            {unpriced ? ` · ${unpriced} ${hasGemGuide ? "outside total" : "unpriced"}` : ""}
           </small>
         ) : null}
       </div>

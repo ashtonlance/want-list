@@ -1,5 +1,5 @@
 import type { StatusFilter } from "~/features/cards/filters";
-import { collectionValue, gainWord, signedMoney } from "~/features/cards/owned";
+import { collectionValue, gainWord, signedMoney, valueEach } from "~/features/cards/owned";
 import { formatMoney } from "~/lib/format";
 import { isGot, priceOf } from "~/features/cards/pricing";
 import type { Card } from "~/features/cards/types";
@@ -25,7 +25,14 @@ function GotStats({ cards }: { cards: readonly Card[] }) {
   return (
     <div className="stats">
       <Stat value={String(v.cards)} label={v.copies > v.cards ? `cards, ${v.copies} copies` : "got"} />
-      <Stat value={dollars(v.worth)} label="worth" />
+      <Stat
+        value={dollars(v.worth)}
+        label={
+          cards.some((c) => c.lang === "CN" && isGot(c) && valueEach(c) == null)
+            ? "worth excluding Gem Pack estimates"
+            : "worth"
+        }
+      />
       {v.hasPaid ? (
         <Stat value={signedMoney(gain, dollars)} label={`${gainWord(gain)} on ${dollars(v.paid)} paid`} />
       ) : null}
@@ -66,7 +73,7 @@ export function Stats({
       {unpriced ? (
         <Stat
           value={String(unpriced)}
-          label={want.some((c) => c.lang === "CN" && priceOf(c) == null) ? "without USD price" : "unpriced"}
+          label={want.some((c) => c.lang === "CN" && priceOf(c) == null) ? "outside total" : "unpriced"}
         />
       ) : null}
       {deals ? <Stat value={String(deals)} label="shipped deals" /> : null}
