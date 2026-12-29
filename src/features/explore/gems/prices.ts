@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Card } from "~/features/cards/types";
+import { formatMoney } from "~/lib/format";
 import { isRecord } from "~/lib/json";
 import type { LiveCard } from "../tcgdex";
 
@@ -35,6 +36,29 @@ export interface GemQuote {
 }
 const positive = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
 
+function parseRate(fx: unknown) {
+  if (
+    !isRecord(fx) ||
+    fx.source !== "ECB" ||
+    typeof fx.date !== "string" ||
+    !/^\d{4}-\d\d-\d\d$/.test(fx.date) ||
+    !(Date.parse(fx.date) <= Date.now()) ||
+    !new Date(fx.date).toISOString().startsWith(fx.date) ||
+    typeof fx.usdPerEur !== "number" ||
+    !Number.isFinite(fx.usdPerEur) ||
+    fx.usdPerEur < 0.5 ||
+    fx.usdPerEur > 2
+  )
+    return null;
+  return { date: fx.date, usdPerEur: fx.usdPerEur, fallback: fx.fallback === true };
+}
+
+// Return only display text. Converted guide estimates never enter stored prices or totals.
+export function gemPrice(amount: number, fx: ReturnType<typeof parseRate> | undefined) {
+  if (!fx) return eur(amount);
+  return "≈" + formatMoney(amount * fx.usdPerEur);
+}
+
 export function parseGuide(data: unknown) {
   if (
     !isRecord(data) ||
@@ -59,7 +83,7 @@ export function parseGuide(data: unknown) {
       items[key] = { product, average: positive(tuple[2]), low: positive(tuple[3]) };
   }
   if (!Object.keys(items).length) throw Error("Empty Gem Pack guide");
-  return { asOf: new Date(data.asOf).toISOString(), items };
+  return { asOf: new Date(data.asOf).toISOString(), fx: parseRate(data.fx), items };
 }
 
 export function useGemPrices(enabled = true) {

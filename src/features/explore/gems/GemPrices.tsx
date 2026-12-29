@@ -3,7 +3,7 @@ import { Button } from "~/components/ui/button";
 import type { Card } from "~/features/cards/types";
 import { formatDate } from "~/lib/format";
 import type { LiveCard } from "../tcgdex";
-import { eur, gemIdentity, useGemPrices } from "./prices";
+import { eur, gemPrice, gemIdentity, useGemPrices } from "./prices";
 
 /** The same read-only check for guest browsing, owned cards and the want list. */
 export function GemPrices({ card }: { card: Card | LiveCard }) {
@@ -13,6 +13,7 @@ export function GemPrices({ card }: { card: Card | LiveCard }) {
   if (!identity) return <p className="ex-meta">No exact Gem Pack number for this card.</p>;
   const quote = guide.data?.items[identity.key];
   const date = guide.data?.asOf;
+  const fx = guide.data?.fx;
   const stale = date && guide.dataUpdatedAt - Date.parse(date) > 72 * 3600_000;
   const feedback = guide.isError
     ? guide.data
@@ -31,17 +32,34 @@ export function GemPrices({ card }: { card: Card | LiveCard }) {
       {quote && date ? (
         <>
           <div className="grid grid-cols-2 gap-2 tabular-nums">
-            <div>
-              <div className="ex-meta">30-day average</div>
-              <strong className="text-lg">{quote.average ? eur(quote.average) : "—"}</strong>
-            </div>
-            <div>
-              <div className="ex-meta">Lowest ask</div>
-              <strong className="text-lg">{quote.low ? eur(quote.low) : "—"}</strong>
-            </div>
+            {(
+              [
+                ["30-day average", quote.average],
+                ["Lowest ask", quote.low],
+              ] as const
+            ).map(([label, amount]) => (
+              <div key={label}>
+                <div className="ex-meta">{label}</div>
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <strong className="text-lg">{amount ? gemPrice(amount, fx) : "—"}</strong>
+                  {fx && amount ? <span className="ex-meta">{eur(amount)}</span> : null}
+                </div>
+              </div>
+            ))}
           </div>
           <p className="ex-meta">
-            Cardmarket · EUR ·{" "}
+            {fx ? (
+              <>
+                USD estimates · {fx.fallback ? "Saved ECB rate" : "ECB"} ·{" "}
+                <time dateTime={fx.date}>{formatDate(fx.date)}</time>
+                <br />
+                €1 = ${fx.usdPerEur} · Cardmarket EUR
+              </>
+            ) : (
+              "Cardmarket EUR · USD rate unavailable"
+            )}
+            <br />
+            Guide updated{" "}
             <time dateTime={date}>
               {formatDate(date.slice(0, 10))} · {date.slice(11, 16)} UTC
             </time>
