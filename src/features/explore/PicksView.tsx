@@ -366,6 +366,9 @@ export function PicksView() {
     const io = new IntersectionObserver(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
+        // A fling can outrun the scroll debounce, or continue while the worker
+        // ranks the next page. Preserve this page without logging unseen art.
+        if (refilled) rememberShown(shown, day, { orderOnly: true });
         setLastPage({ view: searched, shown: shown.length });
         showDeeper(tab, day, reach, isAll ? ALL_PAGE : PAGE, MAX_DEPTH);
       },
@@ -373,7 +376,7 @@ export function PicksView() {
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [more, tab, day, reach, isAll, searched, shown.length]);
+  }, [more, tab, day, reach, isAll, searched, shown, refilled]);
 
   const scrollKey = `picks:${tab ?? ""}:${artist}`;
   useScrollRestoration(scrollKey, loaded, reach);
@@ -577,8 +580,11 @@ export function PicksView() {
           ) : null}
         </FilterSheet>
       ) : null}
-      {shown.length > 36 ? (
+      {/* Pagination must never replace a scrolled grid with the empty layout
+          probe. Even one layout read at that height clamps the window to zero. */}
+      {shown.length ? (
         <VirtualGrid
+          key={scrollKey}
           items={shown}
           renderItem={renderPick}
           ref={grid}
@@ -587,12 +593,7 @@ export function PicksView() {
         />
       ) : (
         <div className="ex-grid" ref={grid}>
-          {shown.map(renderPick)}
-          {shown.length ? null : (
-            <Empty>
-              {filtered ? "No picks match these filters." : "No more cards like these right now."}
-            </Empty>
-          )}
+          <Empty>{filtered ? "No picks match these filters." : "No more cards like these right now."}</Empty>
         </div>
       )}
       {more ? (
