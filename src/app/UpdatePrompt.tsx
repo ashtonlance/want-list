@@ -1,3 +1,5 @@
+import { useIsMutating } from "@tanstack/react-query";
+import { useLocation } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -11,6 +13,12 @@ const ID = "update";
  * quietly at the bottom (a toast that stays) until tapped.
  */
 export function UpdatePrompt() {
+  const busy = useIsMutating() > 0;
+  const task = useLocation({
+    select: (l) =>
+      l.pathname.startsWith("/binders/scan") ||
+      !!(l.search.panel || l.search.card || l.search.pick || l.search.live || l.search.sheet),
+  });
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
@@ -26,7 +34,7 @@ export function UpdatePrompt() {
   });
 
   useEffect(() => {
-    if (!needRefresh) return;
+    if (!needRefresh || busy || task) return;
     toast("A new version is ready.", {
       id: ID,
       duration: Infinity,
@@ -38,7 +46,7 @@ export function UpdatePrompt() {
     return () => {
       toast.dismiss(ID);
     };
-  }, [needRefresh, setNeedRefresh, updateServiceWorker]);
+  }, [busy, task, needRefresh, setNeedRefresh, updateServiceWorker]);
 
   return null;
 }

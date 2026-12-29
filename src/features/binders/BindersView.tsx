@@ -1,3 +1,5 @@
+import { CardImage } from "~/ui/CardImage";
+import { Select } from "~/ui/Select";
 import { PlusIcon } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useOverlayNav } from "~/app/overlayNav";
@@ -47,7 +49,7 @@ export function BindersView() {
   const navigate = useNavigate();
   const { open } = useOverlayNav();
   const addToList = useAddToList();
-  const changeSlots = useSlotChange(save);
+  const changeSlots = useSlotChange(save, binders, local);
   const curId = useStore(prefs.binder);
   const binder = binders.find((b) => b.id === curId) ?? binders[0] ?? null;
   const wantedPage = useBinderPage(binder?.id);
@@ -147,6 +149,7 @@ export function BindersView() {
     changeSlots(binder, slots, slots[from] ? "Swapped" : "Moved");
   };
 
+  const source = moving === null ? null : infos[moving];
   const pages = binder ? pageCount(binder) : 1;
   const clamped = Math.min(wantedPage, pages - 1);
   const page = clamped - (clamped % per);
@@ -162,7 +165,7 @@ export function BindersView() {
     </Alert>
   ) : null;
   return (
-    <section className="view">
+    <section className={moving === null ? "view" : "view choosing-pocket"}>
       {desktop || !binder ? notice : null}
       {deviceOnly.length ? (
         <Alert>
@@ -180,41 +183,55 @@ export function BindersView() {
           </div>
         </Alert>
       ) : null}
-      <Rail label="Binders">
-        {binders.map((b) => {
-          const filled = b.slots.filter(Boolean).length;
-          return (
-            <RailItem
-              key={b.id}
-              label={b.name}
-              sub={`${filled} of ${b.slots.length} pockets`}
-              progress={b.slots.length ? filled / b.slots.length : 0}
-              pressed={b.id === binder?.id}
-              onPick={() => choose(b.id)}
+      {!desktop && binder ? (
+        moving === null ? (
+          <div className="flex items-center gap-2">
+            <Select
+              className="min-w-0 flex-1"
+              aria-label="Current binder"
+              value={binder.id}
+              options={binders.map((b) => ({ label: b.name, value: b.id }))}
+              onChange={choose}
             />
-          );
-        })}
-        <RailAction onClick={() => openSheet({ kind: "new" })}>
-          <PlusIcon />
-          New binder
-        </RailAction>
-      </Rail>
+            <Button aria-label="New binder" size="icon-lg" onClick={() => openSheet({ kind: "new" })}>
+              <PlusIcon />
+            </Button>
+            <Button size="sm" onClick={() => openSheet({ kind: "options" })}>
+              Binder options
+            </Button>
+          </div>
+        ) : null
+      ) : (
+        <Rail label="Binders">
+          {binders.map((b) => {
+            const filled = b.slots.filter(Boolean).length;
+            return (
+              <RailItem
+                key={b.id}
+                label={b.name}
+                sub={`${filled} of ${b.slots.length} pockets`}
+                progress={b.slots.length ? filled / b.slots.length : 0}
+                pressed={b.id === binder?.id}
+                onPick={() => choose(b.id)}
+              />
+            );
+          })}
+          <RailAction onClick={() => openSheet({ kind: "new" })}>
+            <PlusIcon />
+            New binder
+          </RailAction>
+        </Rail>
+      )}
       {binder ? (
         <>
-          <BinderHead
-            binder={binder}
-            infos={infos}
-            local={local}
-            onScan={canScan ? scan : undefined}
-            onOptions={() => openSheet({ kind: "options" })}
-          />
-          {moving !== null ? (
-            <div className="movebar" role="status">
-              <span>Tap the pocket where it should go.</span>
-              <Button size="sm" className="bg-background text-foreground" onClick={() => setMoving(null)}>
-                Cancel
-              </Button>
-            </div>
+          {moving === null ? (
+            <BinderHead
+              binder={binder}
+              infos={infos}
+              local={local}
+              onScan={canScan ? scan : undefined}
+              onOptions={desktop ? () => openSheet({ kind: "options" }) : undefined}
+            />
           ) : null}
           <BinderPages
             binder={binder}
@@ -227,25 +244,58 @@ export function BindersView() {
             onPocket={onPocket}
             onMove={onMove}
           />
-          <div className="binder-tools">
-            <Button
-              size="sm"
-              onClick={() => {
-                const next = { ...binder, slots: [...binder.slots, ...emptySlots(binder.pockets)] };
-                setPage(pageCount(next) - 1);
-                void save(next, `Added page ${pageCount(next)}`);
-              }}
-            >
-              <PlusIcon />
-              Add a page
-            </Button>
-            <span className="hint m-0">
-              {mouse
-                ? "Click an empty pocket to add a card. Drag a card to move or swap it, or click it for more."
-                : "Hold and drag a card to move or swap it. Pause at either screen edge to turn the page."}
-            </span>
-          </div>
-          {!desktop ? notice : null}
+          {moving !== null ? (
+            <div className="move-tray" role="status">
+              <div className="flex items-center gap-3">
+                {source?.img ? (
+                  <span className="pick-img w-10 shrink-0">
+                    <CardImage src={source.img} name={source.name} />
+                  </span>
+                ) : null}
+                <div className="min-w-0 flex-1">
+                  <b className="block truncate">Moving {source?.name ?? "card"}</b>
+                  <div className="text-sm text-muted-foreground">
+                    Page {Math.floor(moving / binder.pockets) + 1} · Pocket {(moving % binder.pockets) + 1}
+                  </div>
+                </div>
+                <Button onClick={() => setMoving(null)}>Cancel</Button>
+              </div>
+              <div className="mt-2 text-sm">Choose an empty pocket to move or a card to swap.</div>
+              {pages > per ? (
+                <Select
+                  aria-label="Go to binder page"
+                  className="mt-2 w-full"
+                  value={page}
+                  onChange={setPage}
+                  options={Array.from({ length: Math.ceil(pages / per) }, (_, n) => ({
+                    value: n * per,
+                    label:
+                      per === 1 ? `Page ${n + 1}` : `Pages ${n * per + 1}–${Math.min(pages, (n + 1) * per)}`,
+                  }))}
+                />
+              ) : null}
+            </div>
+          ) : (
+            <div className="binder-tools">
+              <Button
+                size="sm"
+                onClick={() => {
+                  const next = { ...binder, slots: [...binder.slots, ...emptySlots(binder.pockets)] };
+                  setPage(pageCount(next) - 1);
+                  void save(next, `Added page ${pageCount(next)}`);
+                }}
+              >
+                <PlusIcon />
+                Add a page
+              </Button>
+              <span className="hint m-0">
+                {mouse
+                  ? "Click an empty pocket to add a card. Drag a card to move or swap it, or click it for more."
+                  : "Hold and drag a card to move or swap it. Pause at either screen edge to turn the page."}
+              </span>
+            </div>
+          )}
+          {!desktop && moving === null ? notice : null}
         </>
       ) : loaded ? (
         <Empty>
@@ -286,7 +336,7 @@ interface BinderHeadProps {
   infos: readonly (SlotInfo | null)[];
   local: boolean;
   onScan?: () => void;
-  onOptions: () => void;
+  onOptions?: () => void;
 }
 
 function BinderHead({ binder, infos, local, onScan, onOptions }: BinderHeadProps) {
@@ -298,10 +348,11 @@ function BinderHead({ binder, infos, local, onScan, onOptions }: BinderHeadProps
       <div className="bsum">
         <span className="b-storage">{local ? "Edits on this device" : "Shared binder"}</span>
         <p className="m-0">
-          <span className="max-lg:hidden">
+          <span>
             {filled.length} of {binder.slots.length} pockets filled ·{" "}
           </span>
-          {owned} owned · {formatMoney(cost)} to finish
+          {owned} owned
+          {filled.some((x) => !x.got && x.price !== null) ? ` · ${formatMoney(cost)} priced wants` : ""}
         </p>
       </div>
       <div className="row-btns">
@@ -310,9 +361,11 @@ function BinderHead({ binder, infos, local, onScan, onOptions }: BinderHeadProps
             Scan pages
           </Button>
         ) : null}
-        <Button size="sm" onClick={onOptions}>
-          Binder options
-        </Button>
+        {onOptions ? (
+          <Button size="sm" onClick={onOptions}>
+            Binder options
+          </Button>
+        ) : null}
       </div>
     </div>
   );

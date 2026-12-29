@@ -82,12 +82,12 @@ export function TradeView() {
       toast("Shortlist full. Remove a card before adding more.");
       return;
     }
-    reportStorage(
-      updateTradeShortlist((items) => [
-        ...items.filter((item) => item.id !== card.id),
-        ...(matches ? [] : [card]),
-      ]),
-    );
+    const saved = updateTradeShortlist((items) => [
+      ...items.filter((item) => item.id !== card.id),
+      ...(matches ? [] : [card]),
+    ]);
+    if (saved) toast(matches ? "Unpinned on this device" : "Saved on this device");
+    else reportStorage(false);
   }
 
   function removePin(card: TradeCard) {
@@ -228,7 +228,12 @@ export function TradeView() {
                       ? card.priceLabel
                       : `${formatMoney(card.price)} · ${card.priceLabel}`}
                   </p>
-                  <div className="flex flex-wrap items-center gap-1">
+                  {canWrite ? (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {online ? "Got updates My list" : "Reconnect to mark Got"}
+                    </p>
+                  ) : null}
+                  <div className="flex flex-wrap items-center gap-2">
                     {canWrite ? (
                       <Button
                         size="sm"

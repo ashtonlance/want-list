@@ -130,7 +130,7 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
   const gem =
     source === "cn" ||
     (source === "auto" &&
-      /\b(?:cn|cbb\d+c|gem packs?)\b|\p{Script=Han}|\d{2} ?\d{2}\/\d{2}/iu.test(query) &&
+      /\bcbb\d+c|\b(?:cn|gem packs?)\b|\p{Script=Han}|\d{2} ?\d{2}\/\d{2}/iu.test(query) &&
       !/[ぁ-ゟ゠-ヿ]/u.test(query));
   const destinationRow = (
     <div className="my-2 flex items-center gap-3">

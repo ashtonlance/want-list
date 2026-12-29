@@ -366,6 +366,17 @@ function Browse() {
           ) : null}
         </div>
       )}
+      <span role="status" className="sr-only">
+        {[
+          LANG_WORD[ui.lang],
+          picked?.name ?? "All sets",
+          ...active.filter((f) => f.key !== "set").map((f) => f.label),
+          FEED_SORTS.find((s) => s.value === ui.feedSort)?.label,
+          rows ? `${rows.length} cards` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </span>
       {!desktop && active.length ? (
         <ActiveFilters items={active} onClearAll={() => clearFilters(!picked)} />
       ) : null}

@@ -22,17 +22,21 @@ const dollars = (n: number) => formatMoney(Math.round(n)).replace(/\.00$/, "");
 function GotStats({ cards }: { cards: readonly Card[] }) {
   const v = collectionValue(cards);
   const gain = Math.round(v.gain);
+  const valued = cards.filter((c) => isGot(c) && valueEach(c) != null).length;
   return (
     <div className="stats">
       <Stat value={String(v.cards)} label={v.copies > v.cards ? `cards, ${v.copies} copies` : "got"} />
-      <Stat
-        value={dollars(v.worth)}
-        label={
-          cards.some((c) => c.lang === "CN" && isGot(c) && valueEach(c) == null)
-            ? "worth excluding Gem Pack estimates"
-            : "worth"
-        }
-      />
+      {valued ? <Stat value={dollars(v.worth)} label="worth" /> : null}
+      {valued < v.cards ? (
+        <Stat
+          value={String(v.cards - valued)}
+          label={
+            cards.some((c) => isGot(c) && c.lang === "CN" && valueEach(c) == null)
+              ? "outside total · Gem estimates excluded"
+              : "without a value"
+          }
+        />
+      ) : null}
       {v.hasPaid ? (
         <Stat
           value={signedMoney(gain, dollars)}

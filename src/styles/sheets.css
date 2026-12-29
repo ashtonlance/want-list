@@ -98,7 +98,7 @@
   --pane-w: clamp(340px, 30vw, 440px);
 }
 @media (min-width: 1024px) {
-  /* The pane overlays the right side instead of changing the grid's available width. */
+  /* Smaller desktops keep the overlay to avoid crowding the list. */
   body[data-scroll-locked] {
     padding-left: var(--side-w) !important;
   }
@@ -118,4 +118,12 @@
 }
 .pane .detail-img {
   width: min(280px, 100%);
+}
+@media (min-width: 1280px) {
+  :root {
+    --pane-w: 384px;
+  }
+  body[data-docked]:has(.sidenav) :is(main.wrap, .topbar) {
+    margin-right: var(--pane-w);
+  }
 }

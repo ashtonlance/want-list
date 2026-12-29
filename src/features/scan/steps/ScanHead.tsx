@@ -18,7 +18,7 @@ export function ScanHead({ title, onBack, onClose }: ScanHeadProps) {
       ) : (
         <span className="scan-sp" />
       )}
-      <h3>{title}</h3>
+      <h3 aria-live="polite">{title}</h3>
       <Button size="icon-sm" aria-label="Close" onClick={onClose}>
         <XIcon />
       </Button>

@@ -38,7 +38,8 @@ export function ReviewStep({
   );
   const add = [...unique.values()].filter((c) => !c).length;
   const mark = [...unique.values()].filter((c) => c && !isGot(c)).length;
-  const first = all.findIndex((c) => c.state === "none" || c.state === "check");
+  const uncertain = all.findIndex((c) => c.state === "check");
+  const first = uncertain >= 0 ? uncertain : all.findIndex((c) => c.state === "none");
   const check = all.filter((c) => c.state === "check").length;
   const none = all.filter((c) => c.state === "none").length;
   const issues = [check ? `${check} to check` : "", none ? `${none} I couldn't read` : ""].filter(Boolean);
@@ -54,7 +55,7 @@ export function ReviewStep({
         {issues.length ? `. ${issues.join(", ")}.` : ". Everything looks good."}
       </p>
       <p className="hint">
-        Tap any pocket to fix it. Pockets marked Pick stay empty unless you choose a card.
+        Tap any pocket to fix it. Confirm each Check before saving. Pick stays blank unless you choose a card.
       </p>
       {first >= 0 ? <Button onClick={() => onFix(first)}>Review first uncertain pocket</Button> : null}
       {pages.map((pg, pi) => (
@@ -80,8 +81,12 @@ export function ReviewStep({
         <p className="hint">
           {add} new · {mark} moving from Want to Got · {all.length - cards} blank pockets. Saving {where}.
         </p>
-        <Button variant="default" className="w-full" disabled={!cards} onClick={onSave}>
-          {cards ? "Save " + plural(cards, "card") : "Choose a card to save"}
+        <Button variant="default" className="w-full" disabled={!cards || check > 0} onClick={onSave}>
+          {check
+            ? "Check " + plural(check, "pocket") + " first"
+            : cards
+              ? "Save " + plural(cards, "card")
+              : "Choose a card to save"}
         </Button>
         <Button className="w-full" onClick={onStartOver}>
           Start over

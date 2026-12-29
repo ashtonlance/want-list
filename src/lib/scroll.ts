@@ -126,17 +126,21 @@ function findAnchor(id: string): HTMLElement | null {
  * the returned settle() follows the card for a moment afterwards, scrolling so it stays put, into rows a
  * virtual grid hasn't drawn yet if need be. Polls with timers, so it also runs inside a view transition.
  */
-export function holdPlace(id: string): () => Promise<void> {
+export function holdPlace(id: string): (signal?: AbortSignal) => Promise<void> {
   const el = findAnchor(id);
   if (!el) return () => Promise.resolve();
   const off = el.getBoundingClientRect().top;
   const item = itemOf(el);
   const key = el.closest<HTMLElement>("[data-scroll-key]")?.dataset.scrollKey;
-  return () =>
+  return (signal) =>
     new Promise((resolve) => {
       let tries = 0;
       let still = 0;
       const step = () => {
+        if (signal?.aborted) {
+          resolve();
+          return;
+        }
         tries += 1;
         const now = findAnchor(id);
         const rowTop = !now && item !== undefined && key ? rowFinders.get(key)?.(item) : undefined;

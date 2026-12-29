@@ -136,3 +136,58 @@ body:has(.share-wrap) {
   color: var(--muted);
   text-align: center;
 }
+.share-budget-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 410px;
+  width: 100%;
+}
+.share-budget-options button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+}
+@media (max-width: 700px) {
+  .share {
+    gap: 14px;
+  }
+  .share .list.grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 12px;
+  }
+  .share .share-tile {
+    display: grid;
+    grid-template-columns: clamp(82px, 28vw, 122px) minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    border-radius: 16px;
+    background: var(--surface);
+  }
+  .share .share-name {
+    font-size: 17px;
+  }
+  .share .share-buy {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .share .share-buy a {
+    min-height: 44px;
+  }
+  .share .share-quote {
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 3px 6px;
+  }
+  .share .share-price {
+    font-size: 15px;
+  }
+  .share .share-printing {
+    font-size: 13px;
+  }
+  .share-foot {
+    text-align: left;
+    font-size: 14px;
+  }
+}

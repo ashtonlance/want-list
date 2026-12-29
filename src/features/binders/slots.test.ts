@@ -17,3 +17,17 @@ describe("startingSlots", () => {
     expect(slots).toEqual([{ k: "c", id: "a" }, { k: "c", id: "b" }, null, null, null, null, null, null]);
   });
 });
+
+import { swapSlots, repage, fillEmpty } from "./slots";
+it("moves and swaps across pages without losing gaps or changing the source layout", () => {
+  const slots = startingSlots(4, ["a", "b", "c", "d", "e"]);
+  const next = swapSlots(slots, 0, 4);
+  expect(next[0]).toEqual({ k: "c", id: "e" });
+  expect(swapSlots(next, 4, 0)).toEqual(slots);
+  const moved = swapSlots(slots, 0, 7);
+  expect(moved[0]).toBeNull();
+  expect(moved[7]).toEqual(slots[0]);
+  expect(repage(moved, 9).slice(0, 8)).toEqual(moved);
+  expect(fillEmpty(moved, 4, ["extra"])[0]).toEqual({ k: "c", id: "extra" });
+  expect(slots[0]).toEqual({ k: "c", id: "a" });
+});

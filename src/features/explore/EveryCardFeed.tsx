@@ -176,7 +176,9 @@ export function EveryCardFeed({
           {emptyAction ? <div className="mt-3">{emptyAction}</div> : null}
         </Empty>
       )}
-      {total ? <p className="hint lv-foot">That&apos;s all {total.toLocaleString()} cards.</p> : null}
+      {total ? (
+        <p className="hint lv-foot">{total === 1 ? "1 card" : `All ${total.toLocaleString()} cards`}</p>
+      ) : null}
       <p className="hint">
         {artistMarks
           ? "English and Japanese cards with artist credits from TCGdex."

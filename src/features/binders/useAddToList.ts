@@ -1,6 +1,6 @@
 import { useCallback } from "react";
-import { cardDocId, useCardWrites, useCards } from "~/features/cards/api";
-import { marketAsk, newCard } from "~/features/cards/create";
+import { useCardWrites, useCards } from "~/features/cards/api";
+import { marketAsk, newCard, findOnList, printingId } from "~/features/cards/create";
 import { parseCard } from "~/features/cards/parse";
 import { usePriceCheck } from "~/features/cards/priceCheck";
 import { tcgProductUrl } from "~/features/cards/links";
@@ -16,13 +16,15 @@ export function useAddToList(): (s: WebSlot) => Promise<string | null> {
   const { toast } = useToast();
   return useCallback(
     async (s) => {
-      const id = cardDocId([s.n, s.s, s.no].join(" "));
-      if (cards.some((c) => c.id === id)) {
+      const id = printingId(cards, [s.n, s.s, s.no].join(" "), s.pid);
+      if (findOnList(cards, { name: s.n, set: s.s, number: s.no, pid: s.pid, jp: s.jp, rarity: s.r })) {
         toast("Already on your list");
         return null;
       }
       const data = newCard({
         name: s.n,
+        tcgProduct: s.pid,
+        variant: s.r,
         number: s.no,
         set: s.s,
         lang: s.jp ? "JP" : "EN",

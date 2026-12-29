@@ -24,7 +24,7 @@ export function PickTile({ src, name, sub, tag, already = false, onPick }: PickT
       </span>
       <span className="pick-name">{name}</span>
       <span className="pick-sub">{sub}</span>
-      {tag ? <span className="pick-tag">{already ? "In binder" : tag}</span> : null}
+      {tag ? <span className="pick-tag">{already ? `In binder · ${tag}` : tag}</span> : null}
     </button>
   );
 }

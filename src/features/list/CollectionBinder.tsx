@@ -1,6 +1,7 @@
 import { useCallback, useMemo, type CSSProperties } from "react";
 import { useOverlayNav } from "~/app/overlayNav";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { Button } from "~/components/ui/button";
 import type { Pockets } from "~/app/prefs";
 import { useCardWrites } from "~/features/cards/api";
@@ -98,6 +99,13 @@ export function CollectionBinder({ cards, coll, pockets, canWrite }: Props) {
         <p className="hint" style={{ margin: 0 }}>
           Arrows change collection order. Your named binders stay as they are.
         </p>
+      ) : null}
+      {ordered.length ? (
+        <Button asChild>
+          <Link to="/binders" search={{ sheet: "new" }} state={{ binderStart: { coll, pockets } }}>
+            Make a separate binder
+          </Link>
+        </Button>
       ) : null}
       {spreads.map((s) => (
         <div

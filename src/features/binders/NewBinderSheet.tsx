@@ -1,4 +1,5 @@
 import { useMemo, useState, type SubmitEvent } from "react";
+import { useLocation } from "@tanstack/react-router";
 import { POCKETS, type Pockets } from "~/app/prefs";
 import { useCollections } from "~/features/cards/useCollections";
 import { cleanName, plural } from "~/lib/format";
@@ -7,6 +8,11 @@ import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Select } from "~/ui/Select";
 
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    binderStart?: { coll: string; pockets: Pockets };
+  }
+}
 interface NewBinderSheetProps {
   canScan: boolean;
   /** `from` is a collection whose cards fill the pockets in collection order, or "" for empty pages. */
@@ -18,12 +24,14 @@ interface NewBinderSheetProps {
 const POCKET_OPTIONS = POCKETS.map((n) => ({ value: n, label: `${n} pockets` }));
 
 export function NewBinderSheet({ canScan, onMake, onImport, onScan }: NewBinderSheetProps) {
-  const [name, setName] = useState("");
-  const [pockets, setPockets] = useState<Pockets>(9);
-  const [from, setFrom] = useState("");
-  // True while the name is one this sheet filled in, so picking another collection may replace it.
-  const [autoName, setAutoName] = useState(false);
   const { collections } = useCollections();
+  const seed = useLocation({ select: (l) => l.state.binderStart });
+  const initial = collections.find((c) => c.name === seed?.coll && c.total > 0)?.name ?? "";
+  const [name, setName] = useState(initial);
+  const [pockets, setPockets] = useState<Pockets>(seed?.pockets ?? 9);
+  const [from, setFrom] = useState(initial);
+  // True while the name is one this sheet filled in, so picking another collection may replace it.
+  const [autoName, setAutoName] = useState(Boolean(initial));
   const fromOptions = useMemo(
     () => [
       { value: "", label: "Empty pages" },
@@ -57,7 +65,7 @@ export function NewBinderSheet({ canScan, onMake, onImport, onScan }: NewBinderS
         <Input
           placeholder="e.g. Gengar binder"
           required
-          autoFocus
+          autoFocus={!initial}
           value={name}
           onChange={(e) => {
             setName(e.target.value);
@@ -73,6 +81,11 @@ export function NewBinderSheet({ canScan, onMake, onImport, onScan }: NewBinderS
         Pockets per page
         <Select value={pockets} options={POCKET_OPTIONS} onChange={setPockets} />
       </Label>
+      {from ? (
+        <p className="hint">
+          Copies the current collection order. Moving pockets won’t change the collection.
+        </p>
+      ) : null}
       <Button variant="default" type="submit">
         Make binder
       </Button>
