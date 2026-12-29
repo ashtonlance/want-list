@@ -100,7 +100,14 @@ function Actions({ anchor }: { anchor: CardAnchor }) {
       <Popover.Anchor virtualRef={{ current: { getBoundingClientRect: () => new DOMRect(x, y, 0, 0) } }} />
       <Popover.Portal>
         <div>
-          <div className="fixed inset-0 z-[79] bg-black/15" aria-hidden onClick={close} />
+          {/* WebKit can re-hit-test under a stationary finger after the portal mounts. */}
+          <div
+            data-card-backdrop=""
+            className="fixed inset-0 z-[79] bg-black/15"
+            aria-hidden
+            onContextMenu={(e) => e.preventDefault()}
+            onClick={close}
+          />
           <Popover.Content
             aria-label={name + " actions"}
             className="z-[80] max-h-[min(80dvh,var(--radix-popover-content-available-height))] w-[min(18rem,calc(100vw-24px))] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-2 text-foreground shadow-xl"

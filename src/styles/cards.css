@@ -970,7 +970,10 @@ body.selecting:not(:has(.bulk .inner > [data-slot="button"])) {
   }
 }
 
-/* Safari hit-tests the image, transparent open button or caption itself. */
+/* The finger can start on a photo or caption in a virtual row and end on
+   the portal backdrop. Keep that entire path free of iOS text callouts. */
+.list.grid,
+[data-card-backdrop],
 [data-card-menu],
 [data-card-menu] * {
   -webkit-touch-callout: none;
