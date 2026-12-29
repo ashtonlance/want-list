@@ -8,7 +8,7 @@ type Identity = LiveCard | Pick<Card, "lang" | "set" | "number" | "name" | "vari
 
 // Match the full saved printing, including finish. Never use the TCGplayer
 // product/price fields, which also drive USD totals and collection history.
-export function gemIdentity(card: Identity) {
+function gemPrint(card: Identity) {
   const volume = /^Gem Pack Vol\. ([1-9]\d*)$/.exec(card.set)?.[1];
   if (!volume || !/^\d\d \d\d\/\d\d$/.test(card.number)) return null;
   const code = `CBB${volume}C`;
@@ -20,10 +20,19 @@ export function gemIdentity(card: Identity) {
     if (!card.gem || card.setId !== code) return null;
     variant = `${card.rarity} · ${card.gem.finish}`;
   }
+  return { code, key: `${code} ${card.number} ${card.name} ${variant}` };
+}
+
+export const gemKey = (card: Identity) => gemPrint(card)?.key;
+
+export function gemIdentity(card: Identity) {
+  const match = gemPrint(card);
+  if (!match) return null;
+  const { code, key } = match;
   const number = card.number.replace(" ", "");
   const query = encodeURIComponent(`${card.name} ${code} "${number}"`);
   return {
-    key: `${code} ${card.number} ${card.name} ${variant}`,
+    key,
     sold: `https://www.ebay.com/sch/i.html?_nkw=${query}&LH_Sold=1&LH_Complete=1`,
     asking: `https://www.ebay.com/sch/i.html?_nkw=${query}&LH_BIN=1&_sop=15`,
   };

@@ -1,3 +1,4 @@
+import { PrintingNotice } from "~/features/cards/PrintingNotice";
 import { useMemo, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { useOverlayNav } from "~/app/overlayNav";
@@ -64,23 +65,26 @@ export default function GemMatches({
           </span>
         </button>
         {active && !inPlace ? (
-          <Button
-            className="mt-2 min-h-11 w-full whitespace-normal"
-            variant="default"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              try {
-                if (await fromLive(d, addAs, coll)) setSelected("");
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            {busy
-              ? "Saving…"
-              : `${owned ? "Keep Got" : addAs === "got" ? "Got" : "Want"} · ${coll || "My list"}`}
-          </Button>
+          <>
+            <PrintingNotice cards={cards} candidate={d} collection={coll} />
+            <Button
+              className="mt-2 min-h-11 w-full whitespace-normal"
+              variant="default"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  if (await fromLive(d, addAs, coll)) setSelected("");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {busy
+                ? "Saving…"
+                : `${owned ? "Keep Got" : addAs === "got" ? "Got" : "Want"} · ${coll || "My list"}`}
+            </Button>
+          </>
         ) : null}
       </div>
     );

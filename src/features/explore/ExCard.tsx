@@ -1,3 +1,4 @@
+import type { PrintMatch } from "~/features/cards/printingMatches";
 import { cardMenu, type MenuTarget } from "~/features/cards/cardMenu";
 import type { Lang } from "~/features/cards/types";
 import { useState, type ReactNode } from "react";
@@ -11,6 +12,7 @@ import { quickWantLabels } from "./display";
 
 interface ExCardProps {
   actions?: MenuTarget;
+  match?: PrintMatch;
   /** The scroll-restoration anchor id. */
   sr: string;
   label: string;
@@ -42,6 +44,7 @@ interface ExCardProps {
  */
 export function ExCard({
   actions,
+  match,
   sr,
   label,
   img,
@@ -70,7 +73,19 @@ export function ExCard({
           name={name}
           referrerPolicy={privateImageRequest ? "no-referrer" : undefined}
         />
-        {badge ? <span className="tile-badge">{badge}</span> : null}
+        {badge || match ? (
+          <span
+            className="tile-badge flex max-w-[calc(100%-10px)] flex-wrap gap-x-2 gap-y-1"
+            title={match?.text}
+          >
+            {badge ? <span>{badge}</span> : null}
+            {match ? (
+              <span>
+                {match.alternate ? "Same art" : "Saved"} · {match.card.lang} · {match.status}
+              </span>
+            ) : null}
+          </span>
+        ) : null}
         {onPhoto ? (
           <button
             className="photo-open"
@@ -103,12 +118,14 @@ const quick = "text-foreground [&_svg:not([class*='size-'])]:size-4";
 
 /** The + on a tile: adds the card as wanted, showing a tick straight away and going back if it fails. */
 export function QuickWant({
+  match,
   name,
   coll,
   onWant,
 }: {
   name: string;
   coll: string;
+  match?: PrintMatch;
   onWant: () => Promise<boolean>;
 }) {
   const [done, setDone] = useState(false);
@@ -119,7 +136,8 @@ export function QuickWant({
       // Solid ink once added; it stays that way rather than greying out while disabled.
       className={cn(quick, done && "bg-foreground text-background disabled:opacity-100")}
       aria-label={label}
-      title={title}
+      aria-description={match ? match.text : undefined}
+      title={match ? title + " · " + match.text : title}
       // W on a desktop presses it (app/useShortcuts.ts).
       data-act="want"
       disabled={done}

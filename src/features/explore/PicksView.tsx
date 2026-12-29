@@ -1,6 +1,7 @@
+import { printingMatches } from "~/features/cards/printingMatches";
 import { TodaySheet } from "./TodaySheet";
 import { ResumeComparison } from "./ResumeComparison";
-import { chineseFocus, mixedPage } from "./recs/mix";
+import { chineseFocus, mixedPage, newArtFirst, printingFocus } from "./recs/mix";
 import { titleIntent } from "./recs/title";
 import { distinct, printKey } from "./recs/identity";
 import { printings } from "./recs/illustrations";
@@ -254,7 +255,8 @@ export function PicksView() {
     const focused =
       (!isAll && !!tab && !!cat && titleIntent(tab, cat).lang === "CN") ||
       chineseFocus(isAll ? cards : cards.filter((c) => tab && c.collections.includes(tab)));
-    return mixedPage(distinct(out), focused);
+    const collectingPrints = !isAll && tab && cat && printingFocus(tab, cat);
+    return mixedPage(distinct(collectingPrints ? out : newArtFirst(out, cards)), focused);
   }, [
     ui.language,
     tab,
@@ -307,7 +309,7 @@ export function PicksView() {
       const coll = quickCollOf(p);
       const want =
         !p.revealId && canWrite && p.status !== "passed"
-          ? { coll, run: () => fromPick(p, "want", coll) }
+          ? { coll, match: printingMatches(cards, p, coll)[0], run: () => fromPick(p, "want", coll) }
           : null;
       return {
         ...catalogLightbox(p, src, pickMark(cards, p), want),
@@ -390,6 +392,10 @@ export function PicksView() {
       const avg = p.gemCard ? guide?.items[gemIdentity(p.gemCard)?.key ?? ""]?.average : null;
       const mark = pickMark(cards, p);
       const quickColl = quickCollOf(p);
+      const match =
+        canWrite && !p.revealId && p.status !== "passed" && !mark
+          ? printingMatches(cards, p, quickColl)[0]
+          : undefined;
       return (
         <Fragment key={p.id}>
           <ExCard
@@ -418,6 +424,7 @@ export function PicksView() {
             }
             onOpen={() => open(p.revealId ? { live: p.id } : { pick: p.id }, p.id)}
             onPhoto={photoOf(index)}
+            match={match}
             line={
               <>
                 {avg && guide ? (
@@ -433,7 +440,12 @@ export function PicksView() {
                 ) : !p.revealId && canWrite && p.status !== "passed" ? (
                   <span className="ex-acts">
                     <PassButton name={p.name} onPass={() => pass(p)} />
-                    <QuickWant name={p.name} coll={quickColl} onWant={() => fromPick(p, "want", quickColl)} />
+                    <QuickWant
+                      match={match}
+                      name={p.name}
+                      coll={quickColl}
+                      onWant={() => fromPick(p, "want", quickColl)}
+                    />
                   </span>
                 ) : null}
               </>

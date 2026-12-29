@@ -464,12 +464,16 @@
  * 44px name field, plus the 8px gap and 36px "Remove from this collection" button when that shows.
  * The taller height is the fallback where :has() isn't supported.
  */
+body.selecting:has(.bulk-matches) {
+  /* Keep the last selectable row above the bounded list of matches. */
+  --extra-matches: calc(6rem + 8px);
+}
 body.selecting {
-  --bulk: calc(153px + env(safe-area-inset-bottom, 0px));
+  --bulk: calc(153px + var(--extra-matches, 0px) + env(safe-area-inset-bottom, 0px));
   padding-bottom: calc(var(--bulk) + 24px);
 }
 body.selecting:not(:has(.bulk .inner > [data-slot="button"])) {
-  --bulk: calc(109px + env(safe-area-inset-bottom, 0px));
+  --bulk: calc(109px + var(--extra-matches, 0px) + env(safe-area-inset-bottom, 0px));
 }
 .bulk {
   position: fixed;

@@ -1,3 +1,4 @@
+import { PrintingNotice } from "~/features/cards/PrintingNotice";
 import { Related } from "../explore/Related";
 import { Images, Check, FolderInput, Trash2, BadgeDollarSign, Plus, X, Info } from "lucide-react";
 import { Popover } from "radix-ui";
@@ -225,6 +226,7 @@ function Actions({ anchor }: { anchor: CardAnchor }) {
                     >
                       Add to {coll || "My list"} · Change
                     </button>
+                    {seed ? <PrintingNotice cards={cards} candidate={seed} collection={coll} /> : null}
                     <Row run={() => add("want")}>
                       <Plus />
                       Want it
