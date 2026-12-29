@@ -105,6 +105,7 @@ export function LiveResults({ set }: { set: string }) {
             <ExCard
               key={b.id}
               sr={b.id}
+              actions={d ? { live: d } : undefined}
               label={b.name + (d?.set ? `, ${d.set}` : "")}
               img={b.image ? `${b.image}/low.webp` : d?.img}
               name={b.name}

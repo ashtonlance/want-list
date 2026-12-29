@@ -28,7 +28,7 @@ export function useOverlayNav() {
    * instead, which keeps the tile in place itself (ui/Sheet.tsx).
    */
   const open = useCallback(
-    (search: RootSearch, from?: string) => {
+    (search: RootSearch, from?: string, stack = false) => {
       const go = (replace: boolean) =>
         navigate({
           to: ".",
@@ -42,7 +42,7 @@ export function useOverlayNav() {
         exit?.cancel();
         exit = null;
         // Another card while the pane is open shows in its place, and back still closes the pane.
-        void go(detailOf(router.state.location.search) !== undefined);
+        void go(!stack && detailOf(router.state.location.search) !== undefined);
         return;
       }
       morph({ from: from ? tilePicture(from) : null, update: () => go(false), to: sheetPicture });

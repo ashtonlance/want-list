@@ -303,6 +303,7 @@ function GemGrid({
         <ExCard
           key={d.id}
           sr={d.id}
+          actions={{ live: d }}
           label={`${d.name}, ${d.set}, ${d.number}, ${d.gem.finish}`}
           name={d.name}
           img={d.img}

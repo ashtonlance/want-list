@@ -1,3 +1,4 @@
+import { Related } from "./Related";
 import { ArtistCredit } from "~/features/explore/ArtistCredit";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
@@ -102,6 +103,7 @@ function PickDetail({ pick }: { pick: PickCard }) {
       ) : (
         <SignInHint line action="add cards" />
       )}
+      <Related seed={p} />
       <ShopLinks jp={p.lang === "JP"} name={p.name} set={p.set} number={p.number} pid={p.tcgProduct} />
     </>
   );

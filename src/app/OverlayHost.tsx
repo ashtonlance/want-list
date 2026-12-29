@@ -1,3 +1,4 @@
+import { CardMenuHost } from "~/features/cards/CardMenuHost";
 import { useSearch } from "@tanstack/react-router";
 import { AccountSheet } from "~/features/auth/AccountSheet";
 import { CardSheet } from "~/features/cards/CardSheet";
@@ -20,6 +21,7 @@ export function OverlayHost() {
   const shown = desktop ? detailOf(search) : undefined;
   return (
     <>
+      <CardMenuHost />
       {shown ? <CurrentTile id={shown} /> : null}
       {search.card ? <CardSheet id={search.card} onClose={close} /> : null}
       {search.pick ? <PickSheet id={search.pick} onClose={close} /> : null}

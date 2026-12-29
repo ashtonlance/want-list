@@ -1,0 +1,81 @@
+import { useMemo } from "react";
+import { useOverlayNav } from "~/app/overlayNav";
+import { useCatalog } from "../catalog/catalog";
+import { matchCatalog } from "../catalog/match";
+import { pidOf } from "../cards/pricing";
+import { CardImage } from "~/ui/CardImage";
+import { useArtIndex } from "./recs/useArtIndex";
+import { exact, related } from "./recs/similar";
+import { printings } from "./recs/illustrations";
+import { gems } from "./gems/catalog";
+import { gemIdentity } from "./gems/prices";
+import type { Seed } from "./Related";
+import type { LiveCard } from "./tcgdex";
+export default function RelatedResults({ seed, menuClose }: { seed: Seed; menuClose?: () => void }) {
+  const { data: cat, isError } = useCatalog();
+  const index = useArtIndex();
+  const { open } = useOverlayNav();
+  const data = useMemo(() => {
+    if (!cat) return null;
+    let id = seed.id;
+    if ("status" in seed) {
+      if ("collections" in seed) {
+        if (seed.lang === "CN") {
+          const key = gemIdentity(seed)?.key;
+          id = gems.find((g) => key && gemIdentity(g)?.key === key)?.id ?? "";
+        } else {
+          const match = pidOf(seed) ? { pid: pidOf(seed) } : matchCatalog(cat, seed);
+          id = "pid" in match && match.pid ? "cat:" + String(match.pid) : "";
+        }
+      } else if (seed.tcgProduct) id = "cat:" + String(seed.tcgProduct);
+    } else if (seed.pid) id = "cat:" + String(seed.pid);
+    const source = exact(cat, id) ?? {
+      id,
+      name: seed.name,
+      illustrator: "illustrator" in seed ? seed.illustrator : "",
+    };
+    return {
+      alternates: printings(id)
+        .filter((k) => k !== id)
+        .flatMap((k) => exact(cat, k) ?? []),
+      matches: related(cat, index, source),
+    };
+  }, [cat, seed, index]);
+  if (!data) return <p className="hint">{isError ? "Catalog unavailable" : "Finding cards…"}</p>;
+  const tile = (d: LiveCard, why: string) => (
+    <button
+      type="button"
+      key={d.id}
+      className="min-w-0 rounded-md bg-transparent text-left text-xs"
+      onClick={() => {
+        menuClose?.();
+        open({ live: d.id }, undefined, true);
+      }}
+    >
+      <span className="relative block aspect-[5/7] overflow-hidden rounded-md">
+        <CardImage src={d.img} name={d.name} referrerPolicy="no-referrer" />
+      </span>
+      <b className="mt-1 block truncate">{d.name}</b>
+      <span className="block">
+        {d.gem ? "CN" : d.jp ? "JP" : "EN"} #{d.number}
+      </span>
+      <span className="block truncate">{d.set}</span>
+      <span className="text-muted-foreground">{why}</span>
+    </button>
+  );
+  return (
+    <>
+      {data.alternates.length ? (
+        <>
+          <h4 className="mt-3 mb-2 text-sm font-semibold">Compare printings</h4>
+          <div className="grid grid-cols-2 gap-3">
+            {data.alternates.map((d) => tile(d, d.gem?.finish ?? d.rarity))}
+          </div>
+        </>
+      ) : null}
+      <h4 className="mt-3 mb-2 text-sm font-semibold">Similar cards</h4>
+      <div className="grid grid-cols-2 gap-3">{data.matches.map((m) => tile(m.card, m.why))}</div>
+      {!data.matches.length ? <p className="hint">No close matches yet.</p> : null}
+    </>
+  );
+}
