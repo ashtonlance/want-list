@@ -67,6 +67,16 @@ export function ArtistGallery({ artist }: { artist: string }) {
                   : "No cards by this artist on your want list yet."}
               </Empty>
             )}
+            {filter !== "all" ? (
+              <Button
+                onClick={() => {
+                  setFilter("all");
+                  window.scrollTo({ top: 0 });
+                }}
+              >
+                See all {gallery.all.length} · EN + JP
+              </Button>
+            ) : null}
           </>
         ) : (
           <Empty>No cards credited to this artist in the catalog yet.</Empty>

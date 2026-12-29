@@ -1,3 +1,4 @@
+import { PriceHelp } from "~/features/cards/PriceHelp";
 import { Pokedex } from "~/features/dex/Pokedex";
 import { Related } from "../explore/Related";
 import { ArrowUpRightIcon } from "lucide-react";
@@ -186,6 +187,7 @@ function CardDetail({
           {got ? null : <PriceBlock card={c} />}
         </div>
       </div>
+      <PriceHelp />
       <Pokedex name={c.name} />
       {c.note ? (
         <div className="detail-note" style={{ marginTop: 14 }}>

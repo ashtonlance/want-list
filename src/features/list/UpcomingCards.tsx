@@ -1,3 +1,4 @@
+import { NativeSelect, NativeSelectOption } from "~/components/ui/native-select";
 import { useState, type SubmitEvent } from "react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -20,6 +21,7 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
   const { mutateAsync, isPending } = useDocWrite("layouts");
   const [drafts, setDrafts] = useState(readLocalDrafts);
   const [review, setReview] = useState<UpcomingCard | null>(null);
+  const [preview, setPreview] = useState<UpcomingCard | null>(null);
   const [error, setError] = useState("");
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const busy = isPending || loading || failed;
@@ -59,8 +61,18 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
       setError("Enter a card and set name, and use HTTPS for source and image links.");
       return;
     }
+    if (!preview) {
+      setError("");
+      setPreview(card);
+      return;
+    }
+    if (JSON.stringify(card) !== JSON.stringify(preview)) {
+      setPreview(card);
+      return;
+    }
     void publish({ ...card, imageLang: values.get("exact") === "on" ? card.lang : undefined }).then((ok) => {
       if (!ok) return;
+      setPreview(null);
       form.reset();
       if (review) {
         const left = readLocalDrafts().filter((c) => upcomingId(c) !== upcomingId(review));
@@ -96,7 +108,12 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
         visible to anyone in Explore.
       </p>
       {canWrite ? (
-        <form key={review ? upcomingId(review) : "new"} className="confirm" onSubmit={add}>
+        <form
+          key={review ? upcomingId(review) : "new"}
+          className="confirm"
+          onChange={() => setPreview(null)}
+          onSubmit={add}
+        >
           <Label className="wide">
             Card name
             <Input name="name" required maxLength={100} defaultValue={review?.name} />
@@ -111,11 +128,12 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
           </Label>
           <Label>
             Language
-            <select name="lang" defaultValue={review?.lang ?? "EN"} className="rounded border p-2">
-              <option value="EN">English</option>
-              <option value="JP">Japanese</option>
-            </select>
+            <NativeSelect name="lang" defaultValue={review?.lang ?? "EN"} className="rounded border p-2">
+              <NativeSelectOption value="EN">English</NativeSelectOption>
+              <NativeSelectOption value="JP">Japanese</NativeSelectOption>
+            </NativeSelect>
           </Label>
+          <h4 className="full">Source and printing proof</h4>
           <Label className="full">
             Public source link (optional)
             <Input
@@ -137,13 +155,32 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
               defaultValue={review?.image}
             />
           </Label>
-          <Label className="full">
-            <input name="exact" type="checkbox" required />
+          <Label className="full flex! flex-row! items-center gap-2">
+            <input className="w-5! h-5! shrink-0" name="exact" type="checkbox" required />
             This image shows the exact printing in the selected language
           </Label>
+          {preview ? (
+            <div className="full flex items-center gap-3 text-sm">
+              <img
+                referrerPolicy="no-referrer"
+                src={preview.image}
+                alt={preview.name}
+                className="w-20 rounded"
+              />
+              <p>
+                <b>
+                  {preview.name} · {preview.lang} {preview.number}
+                </b>
+                <br />
+                {preview.set}
+                <br />
+                Unofficial preview · Visible to everyone in Explore
+              </p>
+            </div>
+          ) : null}
           <div className="actions">
-            <Button type="submit" disabled={busy}>
-              Publish to Explore
+            <Button type="submit" variant="default" disabled={busy}>
+              {preview ? "Publish to Explore" : "Preview public card"}
             </Button>
           </div>
         </form>
@@ -159,7 +196,15 @@ export function UpcomingCards({ onBack }: { onBack: () => void }) {
             .map((d) => (
               <li key={upcomingId(d)}>
                 {d.name} · {d.set}{" "}
-                <Button variant="ghost" size="sm" disabled={busy} onClick={() => setReview(d)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => {
+                    setPreview(null);
+                    setReview(d);
+                  }}
+                >
                   Review draft
                 </Button>
               </li>

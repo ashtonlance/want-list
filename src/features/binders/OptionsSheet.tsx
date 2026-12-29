@@ -22,13 +22,22 @@ interface OptionsSheetProps {
   local: boolean;
   onSave: (b: Binder) => void;
   onFill: (slots: Slots, message: string) => void;
+  onImport: () => void;
   onDelete: () => void;
 }
 
 const PAGE_SIZES = POCKETS.map((n) => ({ value: n, label: `${n} pockets per page` }));
 const HOW_TO_IMPORT = "Open Binders, tap + New binder, then Import a shared code, and paste this:\n\n";
 
-export function OptionsSheet({ binder: b, cards, local, onSave, onFill, onDelete }: OptionsSheetProps) {
+export function OptionsSheet({
+  binder: b,
+  cards,
+  local,
+  onSave,
+  onFill,
+  onImport,
+  onDelete,
+}: OptionsSheetProps) {
   const { toast } = useToast();
   const [name, setName] = useState(b.name);
   const [pockets, setPockets] = useState<Pockets>(b.pockets);
@@ -121,14 +130,17 @@ export function OptionsSheet({ binder: b, cards, local, onSave, onFill, onDelete
       ) : null}
       <Button onClick={fill}>Fill empty pockets</Button>
 
-      <h4>Share a snapshot</h4>
+      <h4>Share snapshot</h4>
       <p className="hint">The code copies this layout once. Later changes stay in this binder.</p>
       <p className="hint">
         {local
           ? "Copy this code and text it to Ashton. He can import it from his binders."
           : "Copy this code to send the layout to someone who isn't signed in, or to keep a backup."}
       </p>
-      <Button asChild variant="default">
+      <Button onClick={() => void copy()} variant="default">
+        Copy share code
+      </Button>
+      <Button asChild>
         <a
           href={
             "sms:?&body=" +
@@ -150,7 +162,9 @@ export function OptionsSheet({ binder: b, cards, local, onSave, onFill, onDelete
           Email it
         </a>
       </Button>
-      <Button onClick={() => void copy()}>Copy share code</Button>
+      <Button variant="ghost" onClick={onImport}>
+        Import a shared code
+      </Button>
       {showCode ? <CodeBox code={code} /> : null}
 
       <h4>Delete</h4>

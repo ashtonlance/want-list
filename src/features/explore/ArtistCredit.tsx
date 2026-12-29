@@ -31,17 +31,16 @@ export function ArtistCredit({ name, pid, card }: { name?: string; pid?: number 
   const here = location.pathname === "/explore" && sameName(location.search.artist ?? "", artist);
   return (
     <span>
-      Art by{" "}
       {here ? (
-        artist
+        <>Art by {artist}</>
       ) : (
         <Link
-          className="font-semibold text-foreground underline underline-offset-2 [overflow-wrap:anywhere]"
+          className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-2 [overflow-wrap:anywhere]"
           to="/explore"
           search={{ artist }}
           state={{ fromArtistCredit: true }}
         >
-          {artist}
+          Art by {artist}
         </Link>
       )}
     </span>

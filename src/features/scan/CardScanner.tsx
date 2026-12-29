@@ -132,22 +132,30 @@ export function CardScanner({ cat, failed, coll, addAs, onSearch }: CardScannerP
 
   return (
     <div className={cn("cardscan", cam.kind === "on" && picks?.rows.length && "has-match")}>
+      {picks ? (
+        <div className="cam-result" aria-live="polite">
+          <p className="hint">{picks.note}</p>
+          {cat && picks.rows.length ? (
+            <CatalogTiles reviewFirst cat={cat} rows={picks.rows} coll={coll} addAs={addAs} />
+          ) : null}
+        </div>
+      ) : null}
       {cam.kind === "off" ? (
         <div className="cam-off">
           <p>
             {picks?.rows.length
-              ? "Photo read. Check the number and finish below."
+              ? "Check the number and finish before saving."
               : cam.denied
                 ? "Camera access is off for this site. Turn it on in Settings, or take a photo instead."
                 : "The camera isn't available here. Take a photo of the card instead."}
           </p>
           <Button
             asChild
-            variant="default"
+            variant={picks?.rows.length ? "secondary" : "default"}
             className={cn((busy || !cat) && "pointer-events-none opacity-50")}
           >
             <label>
-              {busy ? "Reading…" : "Take a photo"}
+              {busy ? "Reading…" : picks?.rows.length ? "Retake photo" : "Take a photo"}
               <input
                 type="file"
                 accept="image/*"
@@ -186,14 +194,6 @@ export function CardScanner({ cat, failed, coll, addAs, onSearch }: CardScannerP
       <Button variant="ghost" size="sm" className="add-manual" onClick={() => onSearch(hint)}>
         Search by name instead
       </Button>
-      {picks ? (
-        <div className="cam-result" aria-live="polite">
-          <p className="hint">{picks.note}</p>
-          {cat && picks.rows.length ? (
-            <CatalogTiles cat={cat} rows={picks.rows} coll={coll} addAs={addAs} />
-          ) : null}
-        </div>
-      ) : null}
     </div>
   );
 }

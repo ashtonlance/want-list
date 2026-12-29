@@ -1,3 +1,4 @@
+import { pokemonSuggestions } from "~/ui/pokemonSuggestions";
 import { ResumeComparison } from "./ResumeComparison";
 import { XIcon } from "lucide-react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
@@ -140,6 +141,10 @@ function Browse() {
     () => feedUpcoming(previews, catalog.data, ui, q, set),
     [previews, catalog.data, ui, q, set],
   );
+  const suggestion =
+    rows && !rows.length && q && !unofficial.length
+      ? pokemonSuggestions(q).find((s) => s.kind === "Close match")
+      : null;
   const total = (rows?.length ?? 0) + unofficial.length;
   const qMatchesJapanese = useMemo(
     () =>
@@ -444,7 +449,12 @@ function Browse() {
           changed={active.some((f) => f.key !== "set") || sorted}
           showLabel={rows ? `Show ${total.toLocaleString()} ${total === 1 ? "card" : "cards"}` : "Done"}
         >
-          <Choices label="Sort" value={ui.feedSort} options={FEED_SORTS} onChange={feed("feedSort")} />
+          <details>
+            <summary className="cursor-pointer min-h-11 py-3 font-semibold">
+              Sort · {FEED_SORTS.find((s) => s.value === ui.feedSort)?.label}
+            </summary>
+            <Choices label="Sort" value={ui.feedSort} options={FEED_SORTS} onChange={feed("feedSort")} />
+          </details>
           <Choices label="Card look" value={ui.look} options={LOOK_OPTIONS} onChange={feed("look")} />
           <Choices
             label="Price"
@@ -492,25 +502,36 @@ function Browse() {
           {!q && (soon || (picked && !picked.released)) ? (
             <ComingSoon cat={catalog.data} rows={rows} previews={unofficial} lang={ui.lang} set={set} />
           ) : null}
-          <EveryCardFeed
-            key={`${set}:${q}`}
-            cat={catalog.data}
-            rows={rows}
-            alternateImages={alternateImages}
-            lang={ui.lang}
-            q={q}
-            filtered={active.length > 0}
-            upcoming={unofficial}
-            sort={ui.feedSort}
-            emptyAction={
-              qMatchesJapanese ? (
-                <Button variant="secondary" size="sm" onClick={() => chooseLanguage("jp")}>
-                  Show Japanese results
-                </Button>
-              ) : undefined
-            }
-            scrollKey={`live:all:${JSON.stringify([q, set, browseParams(ui)])}`}
-          />
+          {!q && (soon || (picked && !picked.released)) && !total ? null : (
+            <EveryCardFeed
+              key={`${set}:${q}`}
+              cat={catalog.data}
+              rows={rows}
+              alternateImages={alternateImages}
+              lang={ui.lang}
+              q={q}
+              filtered={active.length > 0}
+              upcoming={unofficial}
+              sort={ui.feedSort}
+              emptyAction={
+                suggestion ? (
+                  <Button
+                    onClick={() => {
+                      setTyped(suggestion.value);
+                      commit(suggestion.value);
+                    }}
+                  >
+                    Did you mean {suggestion.name}?
+                  </Button>
+                ) : qMatchesJapanese ? (
+                  <Button variant="secondary" size="sm" onClick={() => chooseLanguage("jp")}>
+                    Show Japanese results
+                  </Button>
+                ) : undefined
+              }
+              scrollKey={`live:all:${JSON.stringify([q, set, browseParams(ui)])}`}
+            />
+          )}
         </>
       ) : (
         <SkeletonGrid className="ex-grid" count={6} />

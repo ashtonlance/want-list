@@ -17,7 +17,7 @@ const STATUSES: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "All" },
 ];
 
-export function Filters({ count }: { count: number }) {
+export function Filters({ count, onSelect }: { count: number; onSelect: (() => void) | undefined }) {
   const { q, status, prio } = useListUi();
   const sort = useStore(prefs.sort);
   const { open } = useOverlayNav();
@@ -56,6 +56,11 @@ export function Filters({ count }: { count: number }) {
             onChange={(s) => patchListUi({ status: s })}
           />
         )}
+        {onSelect ? (
+          <Button size="sm" variant="ghost" className="px-1" onClick={onSelect}>
+            Select
+          </Button>
+        ) : null}
         <span role="status" className="count">
           {plural(count, "card")}
         </span>

@@ -190,7 +190,7 @@ export default function GemBrowse({ code }: { code: string }) {
           </BrowseHeader>
           {finish ? (
             <ActiveFilters
-              items={[{ key: "finish", label: finish, clear: () => update(code, q, "") }]}
+              items={[{ key: "finish", label: "Finish · " + finish, clear: () => update(code, q, "") }]}
               onClearAll={() => update(code, q, "")}
             />
           ) : null}

@@ -6,15 +6,17 @@ interface PickTileProps {
   sub: string;
   tag?: string;
   /** Dimmed with an "In binder" tag when the card is already placed. */
+  active?: boolean;
   already?: boolean;
   onPick: () => void;
 }
 
 /** A small tappable card used in pickers. */
-export function PickTile({ src, name, sub, tag, already = false, onPick }: PickTileProps) {
+export function PickTile({ src, name, sub, tag, active, already = false, onPick }: PickTileProps) {
   return (
     <button
-      className={"pick" + (already ? " dim" : "")}
+      aria-pressed={active}
+      className={"pick" + (active ? " ring-2 ring-foreground" : "") + (already ? " dim" : "")}
       type="button"
       onClick={onPick}
       aria-label={`${name}, ${sub}${already ? ", already in this binder" : ""}`}

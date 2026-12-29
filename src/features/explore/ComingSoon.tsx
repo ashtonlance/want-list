@@ -113,7 +113,7 @@ export function ComingSoon({ cat, rows, lang, previews = NO_PREVIEWS, set = "" }
                   ? plural(s.cards, "card") + " listed so far"
                   : s.previews
                     ? plural(s.previews, "unofficial preview")
-                    : "card list not out yet"}
+                    : "No preview cards yet"}
               </small>
             </li>
           ))}
@@ -121,10 +121,7 @@ export function ComingSoon({ cat, rows, lang, previews = NO_PREVIEWS, set = "" }
       ) : (
         <p className="hint">No announced sets in this language right now.</p>
       )}
-      <p className="hint">
-        Official listings and labeled unofficial previews appear below. Preview details can change before
-        release.
-      </p>
+      {previews.length ? <p className="hint">Unofficial previews can change before release.</p> : null}
     </div>
   );
 }

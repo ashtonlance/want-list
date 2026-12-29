@@ -72,7 +72,8 @@ export function ScanView() {
 
   // Escape steps out of fixing a pocket, else leaves the scan (asking first if there's work to lose).
   const onEscape = () => {
-    if (step === "fix") dispatch({ type: "closeFix" });
+    if (step === "crop" && state.retry !== undefined) stop();
+    else if (step === "fix") dispatch({ type: "closeFix" });
     else leave();
   };
 
@@ -112,11 +113,13 @@ export function ScanView() {
   }
 
   const back =
-    step === "fix"
-      ? () => dispatch({ type: "closeFix" })
-      : step === "crop" && state.cur > 0
-        ? () => dispatch({ type: "back" })
-        : null;
+    step === "crop" && state.retry !== undefined
+      ? stop
+      : step === "fix"
+        ? () => dispatch({ type: "closeFix" })
+        : step === "crop" && state.cur > 0
+          ? () => dispatch({ type: "back" })
+          : null;
 
   return (
     // A full-screen shadcn/ui Dialog (Radix): holds focus, keeps the page behind still, Escape steps out.
@@ -183,7 +186,14 @@ export function ScanView() {
             rows={rows}
             index={state.cur}
             total={state.photos.length}
-            nextLabel={last ? `Read ${several ? "the pages" : "this page"}` : "Next photo"}
+            retrying={state.retry !== undefined}
+            nextLabel={
+              state.retry !== undefined
+                ? "Retry this page"
+                : last
+                  ? `Read ${several ? "the pages" : "this page"}`
+                  : "Next photo"
+            }
             loadImage={imageOf}
             onCorners={(corners) => dispatch({ type: "corners", corners })}
             onGuess={onGuess}
@@ -208,6 +218,7 @@ export function ScanView() {
               dispatch({ type: "fix", fix });
             }}
             onSave={() => void save()}
+            onRetry={(page) => dispatch({ type: "adjust", page })}
             onStartOver={() => dispatch({ type: "startOver" })}
           />
         );

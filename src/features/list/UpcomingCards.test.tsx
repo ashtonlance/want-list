@@ -31,7 +31,7 @@ function start(children = <UpcomingCards onBack={vi.fn()} />) {
 }
 
 async function enter(name: string, source = "") {
-  const button = screen.getByRole<HTMLButtonElement>("button", { name: "Publish to Explore" });
+  const button = screen.getByRole<HTMLButtonElement>("button", { name: "Preview public card" });
   await waitFor(() => expect(button.disabled).toBe(false));
   fireEvent.change(screen.getByLabelText("Card name"), { target: { value: name } });
   fireEvent.change(screen.getByLabelText("Set name"), { target: { value: "New Set" } });
@@ -44,6 +44,9 @@ async function enter(name: string, source = "") {
   const form = button.closest("form");
   if (!form) throw new Error("Missing upcoming card form");
   fireEvent.submit(form);
+  expect(backend.docs.size).toBe(0);
+  const confirm = screen.queryByRole("button", { name: "Publish to Explore" });
+  if (confirm) fireEvent.click(confirm);
 }
 
 it("publishes for other browsers to read and only removes after confirmation", async () => {
@@ -79,7 +82,7 @@ it("offers no write controls to a visitor", async () => {
   backend.canWrite = false;
   start();
   expect(await screen.findByText("Sign in as an editor to publish.")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Publish to Explore" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Preview public card" })).toBeNull();
 });
 
 vi.mock("~/features/cards/api", () => ({

@@ -219,6 +219,12 @@ function Actions({ anchor }: { anchor: CardAnchor }) {
                 printing &&
                 !(p && (p.status === "added" || p.status === "owned")) ? (
                   <>
+                    <button
+                      className="block min-h-11 w-full truncate rounded-lg border-0 bg-secondary px-3 text-left text-sm font-semibold"
+                      onClick={details}
+                    >
+                      Add to {coll || "My list"} · Change
+                    </button>
                     <Row run={() => add("want")}>
                       <Plus />
                       Want it
@@ -227,12 +233,6 @@ function Actions({ anchor }: { anchor: CardAnchor }) {
                       <Check />
                       Got it
                     </Row>
-                    <button
-                      className="block min-h-11 w-full truncate bg-transparent px-3 text-left text-xs text-muted-foreground"
-                      onClick={details}
-                    >
-                      Add to {coll || "My list"} · Change
-                    </button>
                   </>
                 ) : null}
                 {card || printing ? (

@@ -32,6 +32,7 @@ export function useSaveScan() {
    */
   return useCallback(
     async (s: ScanState, onCard: () => void): Promise<boolean> => {
+      if (s.pages.flat().some((c) => c.state === "check" || c.state === "none")) return false;
       // A printing that shows up in several pockets is marked or added once.
       const done = new Map<number, string>();
       // Two different products on this page can share a name, set and collector number.

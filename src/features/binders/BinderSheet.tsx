@@ -103,6 +103,7 @@ function sheetBody({
           local={local}
           onSave={actions.saveOptions}
           onFill={actions.changeSlots}
+          onImport={() => actions.open({ kind: "import" })}
           onDelete={actions.deleteBinder}
         />
       ),

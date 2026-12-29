@@ -35,12 +35,12 @@ interface PickCardSheetProps {
 }
 
 const SOURCES: readonly { value: Source; label: string }[] = [
-  { value: "ours", label: "Our cards" },
+  { value: "ours", label: "My list" },
   { value: "web", label: "Any card" },
 ];
 const SHOWS: readonly { value: Show; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "got", label: "Have" },
+  { value: "got", label: "Got" },
   { value: "want", label: "Want" },
 ];
 const OURS_LIMIT = 120;
@@ -147,20 +147,28 @@ function OurResults({ cards, inBinder, query, show, coll, onPlace }: OurResultsP
   }, [cards, inBinder, query, show, coll]);
 
   if (!rows.length) return <p className="hint">No cards match. Try Any card to search everything.</p>;
-  return rows.slice(0, OURS_LIMIT).map((c) => {
-    const price = priceOf(c);
-    return (
-      <PickTile
-        key={c.id}
-        src={cardImageSrc(c)}
-        name={c.name}
-        sub={[c.set, c.number ? "#" + c.number : ""].filter(Boolean).join(" · ")}
-        tag={isGot(c) ? "Got it" : price != null ? formatMoney(price) : "Want"}
-        already={inBinder.has(c.id)}
-        onPick={() => onPlace({ k: "c", id: c.id }, c.name)}
-      />
-    );
-  });
+  const placed = rows.filter((c) => inBinder.has(c.id)).length;
+  return (
+    <>
+      <div className="col-span-full text-sm text-muted-foreground">
+        {rows.length - placed} available · {placed} already placed
+      </div>
+      {rows.slice(0, OURS_LIMIT).map((c) => {
+        const price = priceOf(c);
+        return (
+          <PickTile
+            key={c.id}
+            src={cardImageSrc(c)}
+            name={c.name}
+            sub={[c.lang, c.set, c.number ? "#" + c.number : ""].filter(Boolean).join(" · ")}
+            tag={isGot(c) ? "Got it" : price != null ? formatMoney(price) : "Want"}
+            already={inBinder.has(c.id)}
+            onPick={() => onPlace({ k: "c", id: c.id }, c.name)}
+          />
+        );
+      })}
+    </>
+  );
 }
 
 interface WebResultsProps {

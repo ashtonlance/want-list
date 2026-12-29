@@ -342,6 +342,7 @@ interface BinderHeadProps {
 function BinderHead({ binder, infos, local, onScan, onOptions }: BinderHeadProps) {
   const filled = infos.flatMap((i) => (i ? [i] : []));
   const owned = filled.filter((i) => i.got).length;
+  const priced = filled.filter((x) => !x.got && x.price != null).length;
   const cost = filled.reduce((sum, i) => sum + (i.got ? 0 : (i.price ?? 0)), 0);
   return (
     <div className="bhead">
@@ -352,7 +353,7 @@ function BinderHead({ binder, infos, local, onScan, onOptions }: BinderHeadProps
             {filled.length} of {binder.slots.length} pockets filled ·{" "}
           </span>
           {owned} owned
-          {filled.some((x) => !x.got && x.price !== null) ? ` · ${formatMoney(cost)} priced wants` : ""}
+          {priced ? ` · ${formatMoney(cost)} for ${priced} of ${filled.length - owned} wants` : ""}
         </p>
       </div>
       <div className="row-btns">

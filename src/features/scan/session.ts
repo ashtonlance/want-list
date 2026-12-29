@@ -46,6 +46,7 @@ export interface ScanCell {
   m: Match;
   pick: Entry | null;
   state: CellState;
+  confirmed?: boolean;
 }
 
 export interface Progress {
@@ -68,6 +69,7 @@ export interface ScanState {
   /** The photo being lined up. */
   cur: number;
   pages: ScanCell[][];
+  retry?: number;
   /** The pocket being fixed, counted across all pages. */
   fix: number;
   prog: Progress;
@@ -105,6 +107,8 @@ export type ScanAction =
   | { type: "skip"; skip: boolean }
   | { type: "advance" }
   | { type: "noPhotos" }
+  | { type: "adjust"; page: number }
+  | { type: "replace"; cells: ScanCell[] }
   | { type: "reading"; pages: number }
   | { type: "index"; index: ScanIndex; asOf: string }
   | { type: "progress"; prog: Partial<Progress> }
@@ -155,11 +159,26 @@ export function scanReducer(s: ScanState, a: ScanAction): ScanState {
       return { ...s, cur: Math.min(s.photos.length - 1, s.cur + 1) };
     case "noPhotos":
       return { ...s, photos: [], step: "setup" };
+    case "adjust": {
+      const photo = s.photos.filter((p) => !p.skip)[a.page];
+      if (!photo || !s.pages[a.page]) return s;
+      return { ...s, step: "crop", retry: a.page, cur: s.photos.indexOf(photo) };
+    }
+    case "replace":
+      if (s.retry === undefined || a.cells.length !== s.pockets) return s;
+      return {
+        ...s,
+        step: "review",
+        retry: undefined,
+        pages: s.pages.map((pg, i) =>
+          i === s.retry ? pg.map((old, j) => (old.confirmed ? old : (a.cells[j] ?? old))) : pg,
+        ),
+      };
     case "reading":
       return {
         ...s,
         step: "read",
-        pages: [],
+        pages: s.retry === undefined ? [] : s.pages,
         prog: {
           page: 0,
           pages: a.pages,
@@ -179,6 +198,7 @@ export function scanReducer(s: ScanState, a: ScanAction): ScanState {
     case "review":
       return { ...s, step: "review" };
     case "stop":
+      if (s.retry !== undefined) return { ...s, step: "review", retry: undefined };
       return { ...s, step: "setup", pages: [] };
     case "fix":
       return { ...s, fix: a.fix, step: "fix" };
@@ -186,7 +206,9 @@ export function scanReducer(s: ScanState, a: ScanAction): ScanState {
       // Choosing a card confirms it; choosing none marks the pocket empty.
       const state: CellState = a.pick ? "sure" : "empty";
       let k = 0;
-      const pages = s.pages.map((pg) => pg.map((c) => (k++ === s.fix ? { ...c, pick: a.pick, state } : c)));
+      const pages = s.pages.map((pg) =>
+        pg.map((c) => (k++ === s.fix ? { ...c, pick: a.pick, state, confirmed: true } : c)),
+      );
       return { ...s, pages, step: "review" };
     }
     case "closeFix":
