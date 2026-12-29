@@ -173,3 +173,13 @@ export function SheetHead({ title }: { title: string }) {
     </SheetHeader>
   );
 }
+
+/** Scroll the card independently of its header and actions. The keyed detail
+ * remounts this region on a printing change, including desktop next/previous. */
+export function CardScroll({ children }: { children: ReactNode }) {
+  return (
+    <div className="detail-scroll" role="region" aria-label="Card information" tabIndex={0}>
+      {children}
+    </div>
+  );
+}

@@ -77,7 +77,9 @@ export default function RelatedResults({ seed, menuClose }: { seed: Seed; menuCl
       ).find((x) => x.dataset.print === anchor.result);
       const sheet = tile?.closest(".sheet-card,.pane");
       if (sheet && tile) {
-        sheet.scrollTop +=
+        // Keep saved comparison offsets relative to the sheet, including older bookmarks.
+        const scroller = tile.closest(".detail-scroll") ?? sheet;
+        scroller.scrollTop +=
           tile.getBoundingClientRect().top - sheet.getBoundingClientRect().top - anchor.offset;
         tile.focus({ preventScroll: true });
       }

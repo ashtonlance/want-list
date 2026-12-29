@@ -13,7 +13,7 @@ import { useAddCards, type WantOrGot } from "~/features/cards/create";
 import { formatDate, formatMoney } from "~/lib/format";
 import { HeroImage } from "~/ui/CardImage";
 import { useLightbox } from "~/ui/Lightbox";
-import { Sheet, SheetHead } from "~/ui/Sheet";
+import { CardScroll, Sheet, SheetHead } from "~/ui/Sheet";
 import { useCloseWhen } from "~/ui/useCloseWhen";
 import { exploreLightbox } from "./display";
 import { useLiveCard } from "./live";
@@ -50,71 +50,73 @@ function PickDetail({ pick }: { pick: PickCard }) {
   return (
     <>
       <SheetHead title={`${p.name} · ${p.lang} #${p.number}`} />
-      <div className="detail-hero">
-        {src ? (
-          <button
-            className="detail-img"
-            type="button"
-            aria-label={`Show ${p.name} full screen`}
-            onClick={() => showPhoto(exploreLightbox(p, src, mark))}
-          >
-            <HeroImage key={src} src={src} name={p.name} />
-          </button>
-        ) : (
-          <div className="detail-img empty">No photo</div>
-        )}
-        <div className="detail-info">
-          <div className="name">{p.name}</div>
-          <div className="meta">
-            <span>
-              {p.lang} · {p.set}
-              {p.preview ? " · Preview" : ""}
-            </span>
-            <span className="num">#{p.number}</span>
-          </div>
-          <div className="meta">
-            {p.rarity ? (
-              <span>
-                {p.rarity} {p.gemCard?.gem.finish}
-              </span>
-            ) : null}
-            <ArtistCredit name={p.illustrator} pid={p.tcgProduct} />
-          </div>
-          {p.gemCard ? (
-            <GemPrices card={p.gemCard} />
-          ) : p.market != null ? (
-            <div className="price">
-              <div className="ask">~{formatMoney(p.market)}</div>
-              <div className="ask-label">
-                {p.live ? "Live TCGplayer market" : "TCGplayer market"}, before shipping
-                {p.priceAsOf ? ` · ${formatDate(p.priceAsOf)}` : ""}
-              </div>
-            </div>
+      <CardScroll>
+        <div className="detail-hero">
+          {src ? (
+            <button
+              className="detail-img"
+              type="button"
+              aria-label={`Show ${p.name} full screen`}
+              onClick={() => showPhoto(exploreLightbox(p, src, mark))}
+            >
+              <HeroImage key={src} src={src} name={p.name} />
+            </button>
           ) : (
-            <div className="none">No market price yet</div>
+            <div className="detail-img empty">No photo</div>
           )}
+          <div className="detail-info">
+            <div className="name">{p.name}</div>
+            <div className="meta">
+              <span>
+                {p.lang} · {p.set}
+                {p.preview ? " · Preview" : ""}
+              </span>
+              <span className="num">#{p.number}</span>
+            </div>
+            <div className="meta">
+              {p.rarity ? (
+                <span>
+                  {p.rarity} {p.gemCard?.gem.finish}
+                </span>
+              ) : null}
+              <ArtistCredit name={p.illustrator} pid={p.tcgProduct} />
+            </div>
+            {p.gemCard ? (
+              <GemPrices card={p.gemCard} />
+            ) : p.market != null ? (
+              <div className="price">
+                <div className="ask">~{formatMoney(p.market)}</div>
+                <div className="ask-label">
+                  {p.live ? "Live TCGplayer market" : "TCGplayer market"}, before shipping
+                  {p.priceAsOf ? ` · ${formatDate(p.priceAsOf)}` : ""}
+                </div>
+              </div>
+            ) : (
+              <div className="none">No market price yet</div>
+            )}
+          </div>
         </div>
-      </div>
-      {why ? (
-        <p className="detail-why" style={{ marginTop: 14 }}>
-          {why}
-        </p>
-      ) : null}
-      {mark ? (
-        <div className="detail-note" style={{ marginTop: 16 }}>
-          ✓ {mark}
-        </div>
-      ) : canWrite ? (
-        <PickFeedback pick={p} />
-      ) : (
-        <SignInHint line action="add cards" />
-      )}
-      {p.gemCard || p.market ? <PriceHelp /> : null}
-      <Pokedex name={p.name} />
-      <Related seed={p.gemCard ?? p} count={printings(printKey(p)).length} />
-      {!p.gemCard ? (
-        <ShopLinks jp={p.lang === "JP"} name={p.name} set={p.set} number={p.number} pid={p.tcgProduct} />
-      ) : null}
+        {why ? (
+          <p className="detail-why" style={{ marginTop: 14 }}>
+            {why}
+          </p>
+        ) : null}
+        {mark ? (
+          <div className="detail-note" style={{ marginTop: 16 }}>
+            ✓ {mark}
+          </div>
+        ) : canWrite ? (
+          <PickFeedback pick={p} />
+        ) : (
+          <SignInHint line action="add cards" />
+        )}
+        {p.gemCard || p.market ? <PriceHelp /> : null}
+        <Pokedex name={p.name} />
+        <Related seed={p.gemCard ?? p} count={printings(printKey(p)).length} />
+        {!p.gemCard ? (
+          <ShopLinks jp={p.lang === "JP"} name={p.name} set={p.set} number={p.number} pid={p.tcgProduct} />
+        ) : null}
+      </CardScroll>
       {canWrite && !mark ? <PickActions pick={p} /> : null}
     </>
   );
@@ -133,7 +135,7 @@ function PickActions({ pick: p }: { pick: PickCard }) {
   };
 
   return (
-    <div className="save-strip sticky bottom-0 z-1 mt-3 border-t bg-card pt-2 pb-[max(8px,env(safe-area-inset-bottom))]">
+    <div className="save-strip">
       <p className="text-xs break-words">
         {p.set} · #{p.number} · {p.lang} {p.gemCard?.gem.finish ?? p.rarity}
       </p>

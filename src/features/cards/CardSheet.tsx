@@ -24,7 +24,7 @@ import { StarIcon } from "~/ui/icons";
 import { useCloseWhen } from "~/ui/useCloseWhen";
 import { useToast } from "~/ui/Toast";
 import { useLightbox } from "~/ui/Lightbox";
-import { Sheet, SheetHead } from "~/ui/Sheet";
+import { CardScroll, Sheet, SheetHead } from "~/ui/Sheet";
 import { useCardWrites, useCards } from "./api";
 import { CollChip } from "./CollChip";
 import { compareCollectionNames, knownSets } from "./collections";
@@ -126,174 +126,176 @@ function CardDetail({
   return (
     <>
       <SheetHead title={`${c.name} · ${c.lang}${c.number ? " #" + c.number : ""}`} />
-      <p className="text-sm text-muted-foreground">
-        {canWrite
-          ? got
-            ? "In your collection"
-            : "On your want list"
-          : got
-            ? "In Ashton's collection"
-            : "On Ashton's want list"}
-      </p>
-      {canWrite ? null : <SignInHint line />}
-      <div className="detail-hero saved-printing">
-        {src ? (
-          <button
-            className="detail-img"
-            type="button"
-            aria-label={`Show ${c.name} full screen`}
-            onClick={() => showPhoto(lightboxItem(c, src))}
-          >
-            <HeroImage key={src} src={src} name={c.name} />
-          </button>
-        ) : canWrite ? (
-          <button className="detail-img empty can" type="button" onClick={photo.pick}>
-            + Add photo
-          </button>
-        ) : (
-          <div className="detail-img empty">No photo yet</div>
-        )}
-        <div className="detail-info">
-          <div className="name">
-            {c.name}
-            {c.variant ? <span className="tag">{c.variant}</span> : null}
-            {c.lang === "CN" ? <span className="tag">Simplified Chinese</span> : null}
-            {c.lang === "JP" ? <span className="tag">Japanese</span> : null}
-          </div>
-          <div className="meta">
-            <span>{c.set || "Set unknown"}</span>
-            {c.number ? <span className="num">#{c.number}</span> : <span>number not shown</span>}
-          </div>
-          <div className="meta">
-            <ArtistCredit card={c} />
-            <span>Added {formatDate(c.addedAt)}</span>
-          </div>
-          {c.priority || c.collections.length ? (
-            <div className="flags">
-              {c.priority ? <span className="flag">★ Priority</span> : null}
-              {[...c.collections].sort(compareCollectionNames).map((n) => (
-                <CollChip
-                  key={n}
-                  name={n}
-                  onClick={() => {
-                    showCollection(n);
-                    onClose();
-                  }}
-                />
-              ))}
+      <CardScroll>
+        <p className="text-sm text-muted-foreground">
+          {canWrite
+            ? got
+              ? "In your collection"
+              : "On your want list"
+            : got
+              ? "In Ashton's collection"
+              : "On Ashton's want list"}
+        </p>
+        {canWrite ? null : <SignInHint line />}
+        <div className="detail-hero saved-printing">
+          {src ? (
+            <button
+              className="detail-img"
+              type="button"
+              aria-label={`Show ${c.name} full screen`}
+              onClick={() => showPhoto(lightboxItem(c, src))}
+            >
+              <HeroImage key={src} src={src} name={c.name} />
+            </button>
+          ) : canWrite ? (
+            <button className="detail-img empty can" type="button" onClick={photo.pick}>
+              + Add photo
+            </button>
+          ) : (
+            <div className="detail-img empty">No photo yet</div>
+          )}
+          <div className="detail-info">
+            <div className="name">
+              {c.name}
+              {c.variant ? <span className="tag">{c.variant}</span> : null}
+              {c.lang === "CN" ? <span className="tag">Simplified Chinese</span> : null}
+              {c.lang === "JP" ? <span className="tag">Japanese</span> : null}
             </div>
-          ) : null}
-          {c.lang === "CN" ? <GemPrices card={c} /> : null}
-          {got ? null : <PriceBlock card={c} />}
-        </div>
-      </div>
-      <PriceHelp />
-      <Pokedex name={c.name} />
-      {c.note ? (
-        <div className="detail-note" style={{ marginTop: 14 }}>
-          {c.note}
-        </div>
-      ) : null}
-
-      {got ? (
-        <div ref={copy}>
-          <OwnedSection card={c} editing={editingCopy && canWrite} onDone={() => setEditingCopy(false)} />
-        </div>
-      ) : null}
-      <PriceTrend card={c} />
-      <Related seed={c} />
-
-      <div className="sec" ref={shop} tabIndex={-1}>
-        <h4 className="sec-title">Shop</h4>
-        {canWrite && !got && c.lang !== "CN" ? (
-          <Button className="mb-2 w-full" disabled={checking} onClick={() => void runCheck()}>
-            {checking ? "Checking price…" : "Check price"}
-          </Button>
-        ) : null}
-        <div className="shop">
-          {c.deal?.url ? (
-            <a className="deal" href={c.deal.url} target="_blank" rel="noopener">
-              Buy the deal<small>{formatMoney(c.deal.total)} shipped</small>
-              <ArrowUpRightIcon aria-hidden="true" className="size-4 shrink-0" />
-            </a>
-          ) : null}
-          {c.listing?.url ? (
-            <a className="mine" href={c.listing.url} target="_blank" rel="noopener">
-              Your {c.listing.site || "listing"} link
-              <ArrowUpRightIcon aria-hidden="true" className="size-4 shrink-0" />
-            </a>
-          ) : null}
-          {shops.filter((l) => !l.history).map(outbound)}
-        </div>
-        {historyLinks.length ? (
-          <>
-            <h4 className="sec-title mt-3">Prices and sold listings</h4>
-            <div className="shop">{historyLinks.map(outbound)}</div>
-          </>
-        ) : null}
-      </div>
-
-      {canWrite ? (
-        <div className="sec" ref={manage} tabIndex={-1}>
-          <h4 className="sec-title">Manage</h4>
-          <div className="mb-3 flex flex-wrap gap-2">
-            {got ? (
-              <Button onClick={() => void save(c, { status: "want" }, "Moved back to want")}>
-                Move back to want
-              </Button>
-            ) : null}
-            <Button aria-pressed={c.priority} onClick={() => void save(c, { priority: !c.priority })}>
-              <StarIcon filled={c.priority} />
-              {c.priority ? "Priority" : "Mark priority"}
-            </Button>
-          </div>
-          <Accordion
-            type="single"
-            collapsible
-            value={panel === "tags" || panel === "edit" ? panel : ""}
-            onValueChange={(v) => setPanel(v === "tags" || v === "edit" ? v : null)}
-          >
-            <AccordionItem value="tags">
-              <AccordionTrigger>Collections</AccordionTrigger>
-              <AccordionContent>
-                <TagPicker card={c} cards={cards} />
-              </AccordionContent>
-            </AccordionItem>
-            <AccordionItem value="edit">
-              <AccordionTrigger>Edit details</AccordionTrigger>
-              <AccordionContent>
-                <EditForm card={c} knownSets={sets} onPhoto={photo.pick} onSaved={() => setPanel(null)} />
-              </AccordionContent>
-            </AccordionItem>
-            <Button variant="ghost" className={cn(accordionRowClass, actionRow)} onClick={photo.pick}>
-              {c.img && /^https?:/.test(c.img) ? "Replace photo" : "Add your own photo"}
-              <ChevronRightIcon aria-hidden="true" className="size-5 text-faint" />
-            </Button>
-            {panel === "remove" ? (
-              <div className="border-t-[0.5px] border-input px-3.5 py-3.5">
-                <p className="hint mb-2.5">
-                  Remove {c.name} from My list and all its collections? Any binder pockets using it will show
-                  a removed card.
-                </p>
-                <div className="row-btns">
-                  <Button onClick={() => setPanel(null)}>Keep</Button>
-                  <Button variant="destructive" onClick={() => void remove(c)}>
-                    Yes, remove
-                  </Button>
-                </div>
+            <div className="meta">
+              <span>{c.set || "Set unknown"}</span>
+              {c.number ? <span className="num">#{c.number}</span> : <span>number not shown</span>}
+            </div>
+            <div className="meta">
+              <ArtistCredit card={c} />
+              <span>Added {formatDate(c.addedAt)}</span>
+            </div>
+            {c.priority || c.collections.length ? (
+              <div className="flags">
+                {c.priority ? <span className="flag">★ Priority</span> : null}
+                {[...c.collections].sort(compareCollectionNames).map((n) => (
+                  <CollChip
+                    key={n}
+                    name={n}
+                    onClick={() => {
+                      showCollection(n);
+                      onClose();
+                    }}
+                  />
+                ))}
               </div>
-            ) : (
-              <Button
-                variant="ghost"
-                className={cn(accordionRowClass, actionRow, "text-destructive")}
-                onClick={() => setPanel("remove")}
-              >
-                Remove from list
-              </Button>
-            )}
-          </Accordion>
+            ) : null}
+            {c.lang === "CN" ? <GemPrices card={c} /> : null}
+            {got ? null : <PriceBlock card={c} />}
+          </div>
         </div>
-      ) : null}
+        <PriceHelp />
+        <Pokedex name={c.name} />
+        {c.note ? (
+          <div className="detail-note" style={{ marginTop: 14 }}>
+            {c.note}
+          </div>
+        ) : null}
+
+        {got ? (
+          <div ref={copy}>
+            <OwnedSection card={c} editing={editingCopy && canWrite} onDone={() => setEditingCopy(false)} />
+          </div>
+        ) : null}
+        <PriceTrend card={c} />
+        <Related seed={c} />
+
+        <div className="sec" ref={shop} tabIndex={-1}>
+          <h4 className="sec-title">Shop</h4>
+          {canWrite && !got && c.lang !== "CN" ? (
+            <Button className="mb-2 w-full" disabled={checking} onClick={() => void runCheck()}>
+              {checking ? "Checking price…" : "Check price"}
+            </Button>
+          ) : null}
+          <div className="shop">
+            {c.deal?.url ? (
+              <a className="deal" href={c.deal.url} target="_blank" rel="noopener">
+                Buy the deal<small>{formatMoney(c.deal.total)} shipped</small>
+                <ArrowUpRightIcon aria-hidden="true" className="size-4 shrink-0" />
+              </a>
+            ) : null}
+            {c.listing?.url ? (
+              <a className="mine" href={c.listing.url} target="_blank" rel="noopener">
+                Your {c.listing.site || "listing"} link
+                <ArrowUpRightIcon aria-hidden="true" className="size-4 shrink-0" />
+              </a>
+            ) : null}
+            {shops.filter((l) => !l.history).map(outbound)}
+          </div>
+          {historyLinks.length ? (
+            <>
+              <h4 className="sec-title mt-3">Prices and sold listings</h4>
+              <div className="shop">{historyLinks.map(outbound)}</div>
+            </>
+          ) : null}
+        </div>
+
+        {canWrite ? (
+          <div className="sec" ref={manage} tabIndex={-1}>
+            <h4 className="sec-title">Manage</h4>
+            <div className="mb-3 flex flex-wrap gap-2">
+              {got ? (
+                <Button onClick={() => void save(c, { status: "want" }, "Moved back to want")}>
+                  Move back to want
+                </Button>
+              ) : null}
+              <Button aria-pressed={c.priority} onClick={() => void save(c, { priority: !c.priority })}>
+                <StarIcon filled={c.priority} />
+                {c.priority ? "Priority" : "Mark priority"}
+              </Button>
+            </div>
+            <Accordion
+              type="single"
+              collapsible
+              value={panel === "tags" || panel === "edit" ? panel : ""}
+              onValueChange={(v) => setPanel(v === "tags" || v === "edit" ? v : null)}
+            >
+              <AccordionItem value="tags">
+                <AccordionTrigger>Collections</AccordionTrigger>
+                <AccordionContent>
+                  <TagPicker card={c} cards={cards} />
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="edit">
+                <AccordionTrigger>Edit details</AccordionTrigger>
+                <AccordionContent>
+                  <EditForm card={c} knownSets={sets} onPhoto={photo.pick} onSaved={() => setPanel(null)} />
+                </AccordionContent>
+              </AccordionItem>
+              <Button variant="ghost" className={cn(accordionRowClass, actionRow)} onClick={photo.pick}>
+                {c.img && /^https?:/.test(c.img) ? "Replace photo" : "Add your own photo"}
+                <ChevronRightIcon aria-hidden="true" className="size-5 text-faint" />
+              </Button>
+              {panel === "remove" ? (
+                <div className="border-t-[0.5px] border-input px-3.5 py-3.5">
+                  <p className="hint mb-2.5">
+                    Remove {c.name} from My list and all its collections? Any binder pockets using it will
+                    show a removed card.
+                  </p>
+                  <div className="row-btns">
+                    <Button onClick={() => setPanel(null)}>Keep</Button>
+                    <Button variant="destructive" onClick={() => void remove(c)}>
+                      Yes, remove
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button
+                  variant="ghost"
+                  className={cn(accordionRowClass, actionRow, "text-destructive")}
+                  onClick={() => setPanel("remove")}
+                >
+                  Remove from list
+                </Button>
+              )}
+            </Accordion>
+          </div>
+        ) : null}
+      </CardScroll>
       {canWrite && !panel && !editingCopy ? (
         <div className="copy-bar">
           <Button
