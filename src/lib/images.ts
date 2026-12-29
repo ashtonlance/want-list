@@ -45,6 +45,14 @@ export function imageCandidates(src: string): string[] {
 
 declare const __PATTERN_BASE_ART__: Readonly<Partial<Record<string, number>>>;
 
+// Vite inlines a large literal here. Share it across image retries and
+// vector lookups. The Node metadata publisher uses only exact images,
+// so it must be able to import this module without the Vite define.
+let basePrints: typeof __PATTERN_BASE_ART__ | undefined;
+export function patternBaseArt() {
+  return (basePrints ??= __PATTERN_BASE_ART__);
+}
+
 // These originals have verified full-size images but no usable display-size file in the audit.
 const LARGE_BASE_ART = new Set([283953, 283960, 284018, 284051, 488105, 497541, 497544, 497545, 654470]);
 
@@ -54,7 +62,7 @@ export function baseArtwork(src: string): string | undefined {
     /^https:\/\/tcgplayer-cdn\.tcgplayer\.com\/product\/(\d+)(?:_400w|_200w|_in_1000x1000)?\.jpg$/.exec(
       src,
     )?.[1];
-  const base = pid ? __PATTERN_BASE_ART__[pid] : undefined;
+  const base = pid ? patternBaseArt()[pid] : undefined;
   return base ? tcgImage(base, LARGE_BASE_ART.has(base)) : undefined;
 }
 

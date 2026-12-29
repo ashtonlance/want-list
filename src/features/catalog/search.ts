@@ -3,17 +3,31 @@ import { setOf, type Catalog, type CatalogCard } from "./catalog";
 
 const hayCache = new WeakMap<Catalog, string[]>();
 
-/** Each card's searchable text, in catalog order. */
-export function hayOf(cat: Catalog): string[] {
+// One append-only index per catalog. Idle work can be cancelled on navigation
+// and resumed, or finished immediately by a real search.
+function extendHay(cat: Catalog, limit: number) {
   let hay = hayCache.get(cat);
-  if (!hay) {
-    hay = cat.cards.map((c) => {
-      const st = setOf(cat, c);
-      return `${c.name} ${st.name} ${c.number.split("/")[0]?.trim() ?? ""} ${numberTag(c.number)} ${st.jp ? "japanese jp" : ""}`.toLowerCase();
-    });
-    hayCache.set(cat, hay);
+  if (!hay) hayCache.set(cat, (hay = []));
+  for (let i = hay.length; i < limit; i++) {
+    const c = cat.cards[i];
+    if (!c) continue;
+    const st = setOf(cat, c);
+    hay.push(
+      `${c.name} ${st.name} ${c.number.split("/")[0]?.trim() ?? ""} ${numberTag(c.number)} ${st.jp ? "japanese jp" : ""}`.toLowerCase(),
+    );
   }
   return hay;
+}
+export function warmSearch(cat: Catalog) {
+  const steps = [];
+  for (let i = hayCache.get(cat)?.length ?? 0; i < cat.cards.length; i += 1500) {
+    const end = Math.min(i + 1500, cat.cards.length);
+    steps.push(() => void extendHay(cat, end));
+  }
+  return steps;
+}
+export function hayOf(cat: Catalog): string[] {
+  return extendHay(cat, cat.cards.length);
 }
 
 /** Whether a card's name starts with the query's first word, so "gengar" puts Gengar before Dark Gengar. */

@@ -4,7 +4,7 @@ import { inEra, type Era } from "./era";
 import { textMatcher } from "~/lib/textSearch";
 import { LOOK_OPTIONS, lookCards, rarityTiers, type Look } from "./looks";
 import { sameName } from "./names";
-import { hayOf, nameStartsWith } from "./search";
+import { hayOf, nameStartsWith, warmSearch } from "./search";
 
 export type FeedLang = "en" | "jp" | "both";
 export type FeedSort = "new" | "old" | "rare" | "high" | "low" | "name" | "number" | "number-asc";
@@ -289,6 +289,6 @@ export function feedWarmUps(cat: Catalog, lang: FeedLang): (() => void)[] {
     ),
     () => void lookCounts(cat, lang),
     () => void rarityNames(cat),
-    () => void hayOf(cat),
+    ...warmSearch(cat),
   ];
 }
