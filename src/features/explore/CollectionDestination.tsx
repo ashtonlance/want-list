@@ -7,6 +7,7 @@ import { cleanName } from "~/lib/format";
 import { useCollections, useCollectionWrites } from "~/features/cards/useCollections";
 
 interface Props {
+  compact?: boolean;
   cardName: string;
   initial: string;
   disabled: boolean;
@@ -19,7 +20,7 @@ interface Edit {
 }
 
 /** Create or rename in place; only the separate Want it/Got it buttons add the card. */
-export function CollectionDestination({ cardName, initial, disabled, children }: Props) {
+export function CollectionDestination({ compact, cardName, initial, disabled, children }: Props) {
   const { collections, loaded } = useCollections();
   const { create, rename } = useCollectionWrites();
   const [picked, setPicked] = useState<string | null>(null);
@@ -49,16 +50,28 @@ export function CollectionDestination({ cardName, initial, disabled, children }:
 
   return (
     <>
-      <Label className="mb-2.5">
-        <span>Add to</span>
-        <Select
-          aria-label={`Collection for ${cardName}`}
-          value={collection}
-          options={options}
-          disabled={disabled || saving || editor !== null}
-          onChange={setPicked}
-        />
-      </Label>
+      <div className="mb-1 flex items-center gap-2">
+        <Label className="min-w-0 flex-1">
+          <span className={compact ? "sr-only" : ""}>Add to</span>
+          <Select
+            aria-label={`Collection for ${cardName}`}
+            value={collection}
+            options={options}
+            disabled={disabled || saving || editor !== null}
+            onChange={setPicked}
+          />
+        </Label>
+        {compact && !editor ? (
+          <Button
+            size="sm"
+            disabled={!loaded || disabled}
+            aria-label="New collection"
+            onClick={() => setEditor({ from: null, text: "" })}
+          >
+            + New
+          </Button>
+        ) : null}
+      </div>
       {editor ? (
         <form
           className="inline-form mb-3"
@@ -84,7 +97,7 @@ export function CollectionDestination({ cardName, initial, disabled, children }:
             Cancel
           </Button>
         </form>
-      ) : (
+      ) : compact ? null : (
         <div className="mb-3 flex flex-wrap gap-2">
           <Button
             size="sm"

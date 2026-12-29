@@ -29,7 +29,7 @@ export function Filters({ count }: { count: number }) {
           wrapClassName="flex-1"
           value={q}
           onValueChange={(q) => patchListUi({ q })}
-          placeholder="Search name, set or number"
+          placeholder="Name, set or #"
           aria-label="Search"
           enterKeyHint="search"
         />

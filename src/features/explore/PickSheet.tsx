@@ -48,7 +48,7 @@ function PickDetail({ pick }: { pick: PickCard }) {
 
   return (
     <>
-      <SheetHead title={p.coll === WILDCARDS ? "Wildcard pick" : `Pick for ${p.coll}`} />
+      <SheetHead title={`${p.name} · ${p.lang} #${p.number}`} />
       <div className="detail-hero">
         {src ? (
           <button
@@ -104,15 +104,16 @@ function PickDetail({ pick }: { pick: PickCard }) {
           ✓ {mark}
         </div>
       ) : canWrite ? (
-        <PickActions pick={p} />
+        <PickFeedback pick={p} />
       ) : (
         <SignInHint line action="add cards" />
       )}
-      <Related seed={p.gemCard ?? p} count={printings(printKey(p)).length} />
       <Pokedex name={p.name} />
+      <Related seed={p.gemCard ?? p} count={printings(printKey(p)).length} />
       {!p.gemCard ? (
         <ShopLinks jp={p.lang === "JP"} name={p.name} set={p.set} number={p.number} pid={p.tcgProduct} />
       ) : null}
+      {canWrite && !mark ? <PickActions pick={p} /> : null}
     </>
   );
 }
@@ -130,8 +131,11 @@ function PickActions({ pick: p }: { pick: PickCard }) {
   };
 
   return (
-    <div className="sec">
-      <CollectionDestination cardName={p.name} initial={initial} disabled={busy}>
+    <div className="save-strip sticky bottom-0 z-1 mt-3 border-t bg-card pt-2 pb-[max(8px,env(safe-area-inset-bottom))]">
+      <p className="text-xs break-words">
+        {p.set} · #{p.number} · {p.lang} {p.gemCard?.gem.finish ?? p.rarity}
+      </p>
+      <CollectionDestination compact cardName={p.name} initial={initial} disabled={busy}>
         {(coll, editing) => (
           <div className="detail-acts" style={{ marginTop: 4 }}>
             <Button
@@ -149,7 +153,6 @@ function PickActions({ pick: p }: { pick: PickCard }) {
           </div>
         )}
       </CollectionDestination>
-      {!busy ? <PickFeedback pick={p} /> : null}
     </div>
   );
 }

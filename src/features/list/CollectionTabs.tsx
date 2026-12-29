@@ -3,7 +3,7 @@ import { PlusIcon } from "lucide-react";
 import type { CollectionSummary } from "~/features/cards/collections";
 import { useOverlayNav } from "~/app/overlayNav";
 import { Rail, RailAction, RailItem } from "~/ui/Rail";
-import { patchListUi, showCollection } from "./state";
+import { showCollection } from "./state";
 
 interface Props {
   colls: readonly CollectionSummary[];
@@ -37,12 +37,11 @@ export function CollectionTabs({ colls, current, cardCount, canWrite }: Props) {
       {canWrite ? (
         <RailAction
           onClick={() => {
-            showCollection(null);
-            patchListUi({ collForm: "new" });
+            open({ panel: "collections" });
           }}
         >
           <PlusIcon />
-          New collection
+          Create collection
         </RailAction>
       ) : null}
       <RailAction onClick={() => open({ panel: "collections" })}>

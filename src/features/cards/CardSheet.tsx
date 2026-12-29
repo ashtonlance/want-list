@@ -124,17 +124,16 @@ function CardDetail({
   );
   return (
     <>
-      <SheetHead
-        title={
-          canWrite
-            ? got
-              ? "In your collection"
-              : "On your want list"
-            : got
-              ? "In Ashton's collection"
-              : "On Ashton's want list"
-        }
-      />
+      <SheetHead title={`${c.name} · ${c.lang}${c.number ? " #" + c.number : ""}`} />
+      <p className="text-sm text-muted-foreground">
+        {canWrite
+          ? got
+            ? "In your collection"
+            : "On your want list"
+          : got
+            ? "In Ashton's collection"
+            : "On Ashton's want list"}
+      </p>
       {canWrite ? null : <SignInHint line />}
       <div className="detail-hero saved-printing">
         {src ? (
@@ -187,6 +186,7 @@ function CardDetail({
           {got ? null : <PriceBlock card={c} />}
         </div>
       </div>
+      <Pokedex name={c.name} />
       {c.note ? (
         <div className="detail-note" style={{ marginTop: 14 }}>
           {c.note}
@@ -200,7 +200,6 @@ function CardDetail({
       ) : null}
       <PriceTrend card={c} />
       <Related seed={c} />
-      <Pokedex name={c.name} />
 
       <div className="sec" ref={shop} tabIndex={-1}>
         <h4 className="sec-title">Shop</h4>

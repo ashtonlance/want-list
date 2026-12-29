@@ -40,3 +40,15 @@ describe("allCollections", () => {
     ]);
   });
 });
+it("counts only priced wants in a mixed collection", () => {
+  const wants = Array.from({ length: 5 }, (_, i) => card(String(i), ["Family"]));
+  const first = wants[0];
+  if (!first) throw Error();
+  first.tcg = { productId: 1, market: 18.28, sub: "Normal", low: null, asOf: "2026-12-01" };
+  expect(allCollections([...wants, { ...first, id: "owned", status: "got" }])[0]).toMatchObject({
+    total: 6,
+    got: 1,
+    priced: 1,
+    cost: 18.28,
+  });
+});

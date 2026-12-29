@@ -43,29 +43,39 @@ export function GemPrices({ card }: { card: Card | LiveCard }) {
                 <div className="ex-meta">{label}</div>
                 <div className="flex flex-wrap items-baseline gap-x-2">
                   <strong className="text-2xl tracking-tight">{amount ? gemPrice(amount, fx) : "—"}</strong>
-                  {fx && amount ? <span className="ex-meta">{eur(amount)}</span> : null}
                 </div>
               </div>
             ))}
           </div>
-          <p className="ex-meta">
-            {fx ? (
-              <>
-                USD estimates · {fx.fallback ? "Saved ECB rate" : "ECB"} ·{" "}
-                <time dateTime={fx.date}>{formatDate(fx.date)}</time>
-                <br />
-                €1 = ${fx.usdPerEur} · Cardmarket EUR
-              </>
-            ) : (
-              "Cardmarket EUR · USD rate unavailable"
-            )}
-            <br />
-            Guide updated{" "}
-            <time dateTime={date}>
-              {formatDate(date.slice(0, 10))} · {date.slice(11, 16)} UTC
-            </time>
-          </p>
-          <p className="text-sm font-medium">Guide estimates are excluded from USD totals.</p>
+          <details>
+            <summary className="cursor-pointer py-2 text-sm">
+              {fx
+                ? fx.fallback
+                  ? "USD estimates · Saved ECB rate " + formatDate(fx.date)
+                  : "USD estimates"
+                : "EUR"}{" "}
+              · Guide {formatDate(date.slice(0, 10))}
+            </summary>
+            <p className="ex-meta">
+              {fx ? (
+                <>
+                  30 days <span>{quote.average ? eur(quote.average) : "—"}</span> · Ask{" "}
+                  <span>{quote.low ? eur(quote.low) : "—"}</span>
+                  <br /> ECB · <time dateTime={fx.date}>{formatDate(fx.date)}</time>
+                  <br />
+                  €1 = ${fx.usdPerEur} · Cardmarket EUR
+                </>
+              ) : (
+                "Cardmarket EUR · USD rate unavailable"
+              )}
+              <br />
+              Guide updated{" "}
+              <time dateTime={date}>
+                {formatDate(date.slice(0, 10))} · {date.slice(11, 16)} UTC
+              </time>
+            </p>
+            <p className="text-sm font-medium">Guide estimates are excluded from USD totals.</p>
+          </details>
           {stale ? <p className="ex-meta">This guide is more than three days old.</p> : null}
         </>
       ) : guide.data ? (
