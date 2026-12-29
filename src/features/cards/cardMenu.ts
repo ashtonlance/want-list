@@ -18,6 +18,7 @@ export const menu = createStore<CardAnchor | null>(null);
 // action must not activate it, even on browsers that synthesize a mouse click.
 function hold(anchor: CardAnchor, pointer: number) {
   const { tile, x, y } = anchor;
+  const before = window.getSelection()?.toString();
   const events = new AbortController();
   const options = { capture: true, signal: events.signal };
   const cancel = () => {
@@ -27,6 +28,20 @@ function hold(anchor: CardAnchor, pointer: number) {
   const timer = window.setTimeout(() => {
     cancel();
     if (!tile.isConnected) return;
+    // iOS can extend a selection outside the touched element. Only clear a
+    // new range from this gesture, never an unrelated selection elsewhere.
+    const clearSelection = () => {
+      const selection = window.getSelection();
+      if (
+        selection &&
+        !selection.isCollapsed &&
+        selection.toString() !== before &&
+        selection.rangeCount &&
+        selection.getRangeAt(0).intersectsNode(tile)
+      )
+        selection.removeAllRanges();
+    };
+    clearSelection();
     menu.set(anchor);
     const guard = new AbortController();
     const stop = () => guard.abort();
@@ -43,7 +58,16 @@ function hold(anchor: CardAnchor, pointer: number) {
       config,
     );
     window.addEventListener("pointerdown", stop, config);
-    window.addEventListener("pointerup", () => window.setTimeout(stop, 700), config);
+    document.addEventListener("selectionchange", clearSelection, config);
+    window.addEventListener("pointercancel", stop, config);
+    window.addEventListener(
+      "pointerup",
+      () => {
+        document.removeEventListener("selectionchange", clearSelection, true);
+        window.setTimeout(stop, 700);
+      },
+      config,
+    );
     window.setTimeout(stop, 10000);
   }, 480);
   window.addEventListener(
@@ -56,14 +80,16 @@ function hold(anchor: CardAnchor, pointer: number) {
   for (const event of ["pointerup", "pointercancel", "pointerdown", "scroll", "blur", "dragstart"])
     window.addEventListener(event, cancel, options);
 }
-export function cardMenu(target: MenuTarget | undefined): HTMLAttributes<HTMLElement> {
+export function cardMenu(
+  target: MenuTarget | undefined,
+): HTMLAttributes<HTMLElement> & { "data-card-menu"?: string } {
   if (!target) return {};
   const source = target;
   function anchor(tile: HTMLElement, x: number, y: number): CardAnchor {
     return { target: source, tile, x, y, focus: tile.querySelector(".card-open,button") ?? tile };
   }
   return {
-    style: { WebkitTouchCallout: "none", userSelect: "none" },
+    "data-card-menu": "",
     onPointerDown: (e) => {
       if (e.pointerType === "mouse" || !e.isPrimary || e.button !== 0) return;
       const button = (e.target as Element).closest("button,a,input");
