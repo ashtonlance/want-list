@@ -7,6 +7,7 @@ export interface CollectionSummary {
   got: number;
   /** What the cards still wanted cost, at today's prices. */
   cost: number;
+  priced: number;
 }
 
 const alphabetical = new Intl.Collator("en", { sensitivity: "base", numeric: true });
@@ -16,13 +17,19 @@ export const compareCollectionNames = (a: string, b: string) =>
 /** Every collection A–Z, including empty saved collections and names found on cards. */
 export function allCollections(cards: readonly Card[], saved: readonly string[] = []): CollectionSummary[] {
   const m = new Map<string, CollectionSummary>();
-  for (const name of saved) m.set(name, { name, total: 0, got: 0, cost: 0 });
+  for (const name of saved) m.set(name, { name, total: 0, got: 0, cost: 0, priced: 0 });
   for (const c of cards) {
     for (const name of c.collections) {
-      const v = m.get(name) ?? { name, total: 0, got: 0, cost: 0 };
+      const v = m.get(name) ?? { name, total: 0, got: 0, cost: 0, priced: 0 };
       v.total++;
       if (isGot(c)) v.got++;
-      else v.cost += priceOf(c) ?? 0;
+      else {
+        const amount = priceOf(c);
+        if (amount != null && amount > 0) {
+          v.cost += amount;
+          v.priced++;
+        }
+      }
       m.set(name, v);
     }
   }

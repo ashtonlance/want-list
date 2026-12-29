@@ -1,3 +1,4 @@
+import { ResumeComparison } from "./ResumeComparison";
 import { chineseFocus, mixedPage } from "./recs/mix";
 import { titleIntent } from "./recs/title";
 import { distinct, printKey } from "./recs/identity";
@@ -578,6 +579,7 @@ export function PicksView() {
               </div>
             </FilterSection>
           ) : null}
+          <ResumeComparison close={sheet.hide} />
         </FilterSheet>
       ) : null}
       {/* Pagination must never replace a scrolled grid with the empty layout

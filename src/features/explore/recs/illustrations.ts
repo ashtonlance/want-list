@@ -15,8 +15,11 @@ export function printings(id: string) {
   return byPrint.get(id) ?? [id];
 }
 // Include the existing hand-verified stamp/foil mappings even without a scan.
-for (const [id, base] of Object.entries(patternBaseArt())) {
-  if (base === undefined) continue;
+for (const [id, base] of Object.entries({
+  ...patternBaseArt(),
+  // Visually checked Eevee by Souichirou Gunjima, VMAX Climax 210 & Brilliant Stars TG11.
+  "571462": 264218,
+})) {
   const name = "cat:" + id;
   const original = key(base);
   if (illustration(name) === illustration(original)) continue;

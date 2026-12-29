@@ -97,7 +97,7 @@ function CatalogDetailSheet({ id, onClose }: { id: string; onClose: () => void }
   return (
     <Sheet label="Card details" onClose={onClose} contentKey={id} dock>
       <SheetHead
-        title={id.startsWith("gem:") ? "Chinese Gem Packs" : id.startsWith("cat:") ? "Card" : "Live card"}
+        title={card ? `${card.name} · ${card.gem ? "CN" : card.jp ? "JP" : "EN"} #${card.number}` : "Card"}
       />
       {card ? (
         <LiveDetail key={id} card={card} />
@@ -150,7 +150,7 @@ function LiveDetail({ card: d }: { card: LiveCard }) {
           </div>
           <div className="meta">
             <span>
-              {d.set}
+              {d.gem ? "CN" : d.jp ? "JP" : "EN"} · {d.set}
               {d.gem ? " · " + d.setId : ""}
             </span>
             <span className="num">#{d.number}</span>
@@ -189,13 +189,11 @@ function LiveDetail({ card: d }: { card: LiveCard }) {
         <div className="detail-note" style={{ marginTop: 16 }}>
           {isGot(have) ? "✓ Got it" : "✓ On your list"}
         </div>
-      ) : canWrite ? (
-        <LiveActions card={d} />
-      ) : (
+      ) : canWrite ? null : (
         <SignInHint line action="add cards" />
       )}
-      <Related seed={d} />
       <Pokedex name={d.name} />
+      <Related seed={d} />
       {d.gem ? (
         <p className="detail-note">
           <a
@@ -210,6 +208,7 @@ function LiveDetail({ card: d }: { card: LiveCard }) {
       ) : (
         <ShopLinks jp={d.jp} name={d.name} set={d.set} number={d.number} pid={d.pid} />
       )}
+      {canWrite && !have ? <LiveActions card={d} /> : null}
     </>
   );
 }
@@ -227,8 +226,11 @@ function LiveActions({ card: d }: { card: LiveCard }) {
   };
 
   return (
-    <div className="sec">
-      <CollectionDestination cardName={d.name} initial={quickAddTo} disabled={busy}>
+    <div className="save-strip sticky bottom-0 z-1 mt-3 border-t bg-card pt-2 pb-[max(8px,env(safe-area-inset-bottom))]">
+      <p className="text-xs break-words">
+        {d.set} · #{d.number} · {d.gem ? "CN" : d.jp ? "JP" : "EN"} {d.gem?.finish ?? d.rarity}
+      </p>
+      <CollectionDestination compact cardName={d.name} initial={quickAddTo} disabled={busy}>
         {(coll, editing) => (
           <div className="detail-acts" style={{ marginTop: 4 }}>
             <Button variant="default" disabled={busy || editing} onClick={() => void add("want", coll)}>

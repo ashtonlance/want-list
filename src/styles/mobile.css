@@ -5,8 +5,33 @@
     --topbar-h: calc(48px + env(safe-area-inset-top, 0px));
   }
   .topbar-in {
-    height: 48px;
-    gap: 8px;
+    min-height: 48px;
+    height: auto;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+  .tb-title {
+    flex: 1 1 4rem;
+  }
+  .tb-title:has(.ex-seg) {
+    flex-basis: 9rem;
+  }
+  .tb-acts {
+    flex-wrap: wrap;
+    margin-left: auto;
+    max-width: 100%;
+  }
+  .tb-acts button,
+  .tb-acts a {
+    min-height: 36px;
+    min-width: 36px;
+  }
+  .tb-acts [data-size="icon"] {
+    height: clamp(36px, 2.25rem, 48px);
+    width: clamp(36px, 2.25rem, 48px);
+  }
+  .topbar-in .tb-title h1 {
+    font-size: 1.25rem;
   }
   .tb-title h1 {
     font-size: 20px;
@@ -155,4 +180,36 @@
   :root {
     --owned: #a5f4cf;
   }
+}
+
+@media (max-width: 1023px) {
+  .tb-acts [data-size="icon"] {
+    max-width: 48px;
+    max-height: 48px;
+  }
+  .tb-acts [data-size="sm"] {
+    padding-inline: 10px !important;
+    min-height: 36px !important;
+  }
+  .filter-row:has(.count) {
+    flex-wrap: wrap;
+  }
+  .filter-row [data-slot="toggle-group-item"] {
+    padding-inline: 4px !important;
+  }
+}
+:is(.sheet-card, .pane):has(.save-strip) {
+  scroll-padding-bottom: 160px;
+  scroll-padding-top: 64px;
+}
+@media (max-height: 520px) {
+  .save-strip {
+    position: static !important;
+  }
+}
+:is(.sheet-card, .pane):has(.save-strip) {
+  padding-bottom: 0 !important;
+}
+.save-strip {
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
 }

@@ -1,7 +1,7 @@
 import { ChevronDownIcon } from "lucide-react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useDesktop } from "~/lib/useMediaQuery";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useLayoutEffect } from "react";
 import { Button } from "~/components/ui/button";
 import { useAuth } from "~/features/auth/AuthProvider";
 import { ExploreTabs } from "~/features/explore/ExploreTabs";
@@ -42,9 +42,23 @@ export function Topbar() {
   const title = trading ? "Trade Night" : section === "list" ? (coll ?? "My list") : TITLES[section];
 
   // Mobile Browse renders its own search and navigation as one header.
+  const bar = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el || desktop || typeof ResizeObserver === "undefined") return;
+    const size = () =>
+      document.documentElement.style.setProperty("--topbar-h", String(el.offsetHeight) + "px");
+    const observer = new ResizeObserver(size);
+    observer.observe(el);
+    size();
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty("--topbar-h");
+    };
+  }, [desktop, pathname, artist]);
   if (!desktop && (pathname === "/explore" || pathname === "/explore/") && !artist) return null;
   return (
-    <header className={"topbar" + (scrolled ? " scrolled" : "")}>
+    <header ref={bar} className={"topbar" + (scrolled ? " scrolled" : "")}>
       <div className="topbar-in">
         {section === "explore" ? (
           <div className="tb-title">

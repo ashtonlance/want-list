@@ -19,6 +19,7 @@ export function CollectionsSheet({ onClose }: { onClose: () => void }) {
   const { collections } = useCollections();
   const writes = useCollectionWrites();
   const { canWrite } = useAuth();
+  const [managing, manage] = useState(false);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -31,9 +32,23 @@ export function CollectionsSheet({ onClose }: { onClose: () => void }) {
     <Sheet label="Collections" onClose={onClose}>
       <SheetHead title="Collections" />
       <div className="sheet-form">
-        <Button className="w-full min-h-11" onClick={() => go(null)}>
-          All cards
-        </Button>
+        <div className="flex gap-2">
+          <Button className="flex-1 min-h-11" onClick={() => go(null)}>
+            All cards
+          </Button>
+          {canWrite && collections.length > 0 ? (
+            <Button
+              aria-pressed={managing}
+              onClick={() => {
+                manage(!managing);
+                setEditing(null);
+                setDeleting(null);
+              }}
+            >
+              {managing ? "Done" : "Manage"}
+            </Button>
+          ) : null}
+        </div>
         {canWrite ? (
           <form
             className="inline-form"
@@ -43,7 +58,7 @@ export function CollectionsSheet({ onClose }: { onClose: () => void }) {
               const n = cleanName(name);
               if (!n) return;
               void writes.create(n).then((ok) => {
-                if (ok) setName("");
+                if (ok) go(n);
               });
             }}
           >
@@ -55,7 +70,7 @@ export function CollectionsSheet({ onClose }: { onClose: () => void }) {
               aria-label="New collection name"
             />
             <Button size="sm" variant="default" type="submit">
-              Add
+              Create collection
             </Button>
           </form>
         ) : (
@@ -98,7 +113,7 @@ export function CollectionsSheet({ onClose }: { onClose: () => void }) {
                       <b>{c.name}</b>
                       <small>{summary(c)}</small>
                     </Button>
-                    {canWrite ? (
+                    {canWrite && managing ? (
                       <span className="cm-acts">
                         <Button size="sm" onClick={() => setEditing(c.name)}>
                           Rename
@@ -128,7 +143,17 @@ export function CollectionsSheet({ onClose }: { onClose: () => void }) {
 function summary(c: CollectionSummary): string {
   if (!c.total) return "Empty";
   const left = c.total - c.got;
-  return `${c.got} of ${c.total} collected${left && c.cost ? ` · ${formatMoney(c.cost)} to finish` : ""}`;
+  const progress = `${c.got} of ${c.total} collected`;
+  if (!left) return progress;
+  if (!c.priced) return progress + " · " + String(left) + " wanted · No qualifying USD prices";
+  return (
+    progress +
+    " · " +
+    String(left) +
+    " wanted · " +
+    formatMoney(c.cost) +
+    (left === c.priced ? " estimated" : ` for ${c.priced} · ${left - c.priced} excluded`)
+  );
 }
 
 function RenameRow({ name, onDone }: { name: string; onDone: (to: string | null) => void }) {

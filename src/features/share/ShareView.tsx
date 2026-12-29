@@ -66,7 +66,7 @@ function ShareTile({
                 <span>{price.label}</span>
               </>
             ) : (
-              <span>No price yet</span>
+              <span>{c.lang === "CN" ? "No qualifying USD price" : "No price yet"}</span>
             )}
           </div>
           <Button asChild variant="default" size="sm">

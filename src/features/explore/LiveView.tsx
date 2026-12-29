@@ -1,3 +1,4 @@
+import { ResumeComparison } from "./ResumeComparison";
 import { XIcon } from "lucide-react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -473,6 +474,7 @@ function Browse() {
               />
             </FilterSection>
           ) : null}
+          <ResumeComparison close={sheet.hide} />
         </FilterSheet>
       ) : null}
       {catalog.isError && !catalog.data ? (
