@@ -90,10 +90,31 @@ export function parseCatalog(v: unknown): Catalog {
   return { asOf: str(v.asOf) ?? "", sets, rarities, artists, cards, byPid, upcoming };
 }
 
-async function fetchCatalog(): Promise<Catalog> {
+// Pass the exact source to the ranking worker once. Cloning the expanded
+// cards and product map on the UI thread can itself stall a mobile tap.
+const sources = new WeakMap<Catalog, string>();
+export const catalogSource = (catalog: Catalog) => sources.get(catalog);
+// Warm only the bytes on My List. Building the 50k+ card object graph and
+// lookup maps belongs to the first consumer that actually needs them.
+let warm: Promise<string> | undefined;
+async function readSource() {
   const r = await fetch(import.meta.env.BASE_URL + "catalog.json");
   if (!r.ok) throw new Error(`catalog.json: HTTP ${r.status}`);
-  return parseCatalog(await r.json());
+  return r.text();
+}
+export function warmCatalog() {
+  const request = (warm ??= readSource());
+  void request.catch(() => {
+    if (warm === request) warm = undefined;
+  });
+}
+async function fetchCatalog(): Promise<Catalog> {
+  const request = warm ?? readSource();
+  warm = undefined;
+  const raw = await request;
+  const catalog = parseCatalog(JSON.parse(raw));
+  sources.set(catalog, raw);
+  return catalog;
 }
 
 export const catalogQuery = {

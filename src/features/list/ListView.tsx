@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { ChevronDownIcon } from "lucide-react";
 import { useDesktop } from "~/lib/useMediaQuery";
 import { Link } from "@tanstack/react-router";
@@ -19,7 +19,7 @@ import { useStore } from "~/lib/store";
 import { cardImageSrc } from "~/features/cards/image";
 import { lightboxItem } from "~/features/cards/lightboxItem";
 import { isGot } from "~/features/cards/pricing";
-import { usePhotoGrid } from "~/ui/Lightbox";
+import { usePhotoFeed } from "~/ui/Lightbox";
 import { LoadError } from "~/ui/LoadError";
 import { SkeletonGrid } from "~/ui/Skeleton";
 import { BulkBar } from "./BulkBar";
@@ -59,9 +59,12 @@ export function ListView() {
   const binder = coll !== null && view === "binder" && !ui.selecting;
   // While picking cards for the collection on screen, show the whole list so others can be added.
   const filterColl = ui.selecting && ui.bulkColl.trim() === coll ? null : coll;
+  // Keep the input and its suggestions responsive while React replaces
+  // a screen of results. A new keystroke can interrupt the older render.
+  const query = useDeferredValue(ui.q);
   const rows = useMemo(
-    () => visibleCards(cards, { status: ui.status, coll: filterColl, prio: ui.prio, q: ui.q, sort }),
-    [cards, ui.status, filterColl, ui.prio, ui.q, sort],
+    () => visibleCards(cards, { status: ui.status, coll: filterColl, prio: ui.prio, q: query, sort }),
+    [cards, ui.status, filterColl, ui.prio, query, sort],
   );
 
   useSelectingClass(ui.selecting);
@@ -96,12 +99,12 @@ export function ListView() {
     },
     [open, canWrite, save],
   );
-  const photoOf = usePhotoGrid(binder ? NO_CARDS : rows, toPhoto);
+  const photoOf = usePhotoFeed(binder ? NO_CARDS : rows, toPhoto);
 
   const Item = layout === "rows" ? CardRow : CardTile;
   const { data: history } = usePriceHistory(!binder && rows.some((c) => !isGot(c)));
   const renderCard = useCallback(
-    (c: Card) => (
+    (c: Card, index: number) => (
       <Item
         key={c.id}
         card={c}
@@ -110,7 +113,7 @@ export function ListView() {
         selected={ui.selected.has(c.id)}
         onPriority={canWrite ? setPriority : undefined}
         onActivate={activate}
-        onPhoto={photoOf(c)}
+        onPhoto={photoOf(index)}
       />
     ),
     [Item, history, ui.selecting, ui.selected, canWrite, setPriority, activate, photoOf],

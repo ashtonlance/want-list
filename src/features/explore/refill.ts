@@ -1,3 +1,4 @@
+import { DAILY_OPEN } from "./recs/mix";
 import { cleanCatalogName, setOf, type Catalog, type CatalogCard } from "~/features/catalog/catalog";
 import { pidOf } from "~/features/cards/pricing";
 import type { Card } from "~/features/cards/types";
@@ -418,7 +419,7 @@ export function refillPicks(input: RefillInput & RefillDepth): PickCard[] {
   const unseen = (pid: number) => !onList.has(pid) && !taken.has(pid);
   const order = [...collections, WILDCARDS];
   const needOf = (coll: string) =>
-    Math.max(MIN_OPEN, depth?.get(coll) ?? 0) -
+    Math.max(input.daily ? DAILY_OPEN : MIN_OPEN, depth?.get(coll) ?? 0) -
     (input.daily
       ? 0
       : picks.filter(
@@ -501,6 +502,7 @@ export function refillPicks(input: RefillInput & RefillDepth): PickCard[] {
       )
       .map((p) => p.market ?? Infinity);
     const ceiling = Math.min(...budget);
+    const artistStudy = input.daily && titleIntent(coll, cat).artist;
     const seenArt = new Set(out.map((p) => illustration("cat:" + String(p.tcgProduct))));
     // Keep options for narrow themes once unseen, varied art runs out.
     for (const strict of [true, false]) {
@@ -515,7 +517,7 @@ export function refillPicks(input: RefillInput & RefillDepth): PickCard[] {
           (input.recent?.has(key) ||
             seenArt.has(key) ||
             f.price >= ceiling ||
-            (perSpecies.get(f.species[0] ?? f.name) ?? 0) >= 2)
+            (perSpecies.get(f.species[0] ?? f.name) ?? 0) >= (artistStudy ? 1 : 2))
         )
           continue;
         place(f, s.explain());

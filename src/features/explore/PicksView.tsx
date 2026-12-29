@@ -1,8 +1,10 @@
-import { distinct, printKey } from "./recs/daily";
+import { chineseFocus, mixedPage } from "./recs/mix";
+import { titleIntent } from "./recs/title";
+import { distinct, printKey } from "./recs/identity";
 import { printings } from "./recs/illustrations";
 import { gemIdentity, gemPrice, useGemPrices } from "./gems/prices";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useOverlayNav } from "~/app/overlayNav";
 import { Empty } from "~/components/ui/empty";
 import { Toggle } from "~/components/ui/toggle";
@@ -35,7 +37,8 @@ import { useCatalog } from "~/features/catalog/catalog";
 import { sanitizedDates } from "~/features/catalog/feed";
 import { mergeNames, sameName, tidyRarity } from "~/features/catalog/names";
 import { fullArtCards, isFullArt } from "~/features/catalog/rarity";
-import { usePhotoGrid } from "~/ui/Lightbox";
+import { VirtualGrid } from "~/ui/VirtualGrid";
+import { usePhotoFeed } from "~/ui/Lightbox";
 import { catalogLightbox, GOT } from "./display";
 import {
   isPickAdded,
@@ -62,7 +65,7 @@ import { usePickStatus } from "./usePickStatus";
 import { usePicks } from "./usePicks";
 import { depthOf, depthStore, depthToday, showDeeper } from "./recs/depth";
 import { rememberShown } from "./recs/shown";
-import { MIN_OPEN } from "./refill";
+import { DAILY_OPEN } from "./recs/mix";
 import { useStore } from "~/lib/store";
 
 const SORTS: readonly { value: PicksSort; label: string }[] = [
@@ -194,7 +197,7 @@ export function PicksView() {
     [base, live.map],
   );
 
-  const q = ui.q.trim().toLowerCase();
+  const q = useDeferredValue(ui.q.trim().toLowerCase());
   const shown = useMemo(() => {
     const dateOf = (p: PickCard) => p.release ?? setDates.get(p.set.toLowerCase()) ?? "";
     const cat = catalog.data;
@@ -235,9 +238,24 @@ export function PicksView() {
     if (ui.sort === "new") out.sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
     if (ui.sort === "old") out.sort((a, b) => (dateOf(a) || "9").localeCompare(dateOf(b) || "9"));
     if (ui.sort === "name") out.sort((a, b) => a.name.localeCompare(b.name));
-    return distinct(out);
+    if (
+      ui.language !== "any" ||
+      ui.sort !== "rec" ||
+      q ||
+      ui.showPassed ||
+      artist ||
+      ui.rarity ||
+      !ui.hideAdded
+    )
+      return distinct(out);
+    const focused =
+      (!isAll && !!tab && !!cat && titleIntent(tab, cat).lang === "CN") ||
+      chineseFocus(isAll ? cards : cards.filter((c) => tab && c.collections.includes(tab)));
+    return mixedPage(distinct(out), focused);
   }, [
     ui.language,
+    tab,
+    isAll,
     all,
     cards,
     setDates,
@@ -257,11 +275,13 @@ export function PicksView() {
   // the background art index and later feedback without jumping under the pointer.
   useEffect(() => {
     if (!refilled || !shown.length) return;
+    const positions = new Map(shown.map((p, i) => [p.id, i + 1]));
     const visible = () => {
       const nodes = grid.current?.querySelectorAll<HTMLElement>(".ex-card");
       let through = 12;
-      nodes?.forEach((node, i) => {
-        if (node.getBoundingClientRect().top < window.innerHeight + 180) through = i + 1;
+      nodes?.forEach((node) => {
+        if (node.getBoundingClientRect().top < window.innerHeight + 180)
+          through = positions.get(node.dataset.sr ?? "") ?? through;
       });
       rememberShown(shown.slice(0, Math.max(12, through)), day);
     };
@@ -294,7 +314,7 @@ export function PicksView() {
     },
     [live.map, cards, canWrite, fromPick, open],
   );
-  const photoOf = usePhotoGrid(shown, toPhoto);
+  const photoOf = usePhotoFeed(shown, toPhoto);
 
   // A new tab or filter fades the picks in; passing on one lets the rest glide into its place.
   const grid = useRef<HTMLDivElement>(null);
@@ -311,20 +331,23 @@ export function PicksView() {
     ui.hideAdded,
   ].join("|");
   useEnterAnimation(grid, view);
-  const pass = (p: PickCard) => {
-    const tile = document.querySelector(`[data-sr="${CSS.escape(p.id)}"]`);
-    glide(
-      () => passOn(p, "passed", true),
-      () => !tile?.isConnected || tile.classList.contains("dim"),
-    );
-  };
+  const pass = useCallback(
+    (p: PickCard) => {
+      const tile = document.querySelector(`[data-sr="${CSS.escape(p.id)}"]`);
+      glide(
+        () => passOn(p, "passed", true),
+        () => !tile?.isConnected || tile.classList.contains("dim"),
+      );
+    },
+    [passOn],
+  );
 
   // The end of the tab coming into view shows more picks, while its collections still have more to give
   // (one that came up short of how many it should show has run out) and the last page showed something:
   // with filters that hide nearly everything, it stops rather than loading page after page out of sight.
   const tabDepth = depthToday(useStore(depthStore), day);
-  const target = (c: string) => Math.max(MIN_OPEN, depthOf(tabDepth, c));
-  const reach = tab ? target(tab) : MIN_OPEN;
+  const target = (c: string) => Math.max(DAILY_OPEN, depthOf(tabDepth, c));
+  const reach = tab ? target(tab) : DAILY_OPEN;
   const searched = `${view}|${q}`;
   const [lastPage, setLastPage] = useState<{ view: string; shown: number } | null>(null);
   const stalled = lastPage?.view === searched && lastPage.shown === shown.length;
@@ -352,8 +375,66 @@ export function PicksView() {
     return () => io.disconnect();
   }, [more, tab, day, reach, isAll, searched, shown.length]);
 
-  useScrollRestoration(`picks:${tab ?? ""}:${artist}`, loaded, reach);
+  const scrollKey = `picks:${tab ?? ""}:${artist}`;
+  useScrollRestoration(scrollKey, loaded, reach);
 
+  const renderPick = useCallback(
+    (p: PickCard, index: number) => {
+      const count = printings(printKey(p)).length;
+      const avg = p.gemCard ? guide?.items[gemIdentity(p.gemCard)?.key ?? ""]?.average : null;
+      const mark = pickMark(cards, p);
+      const quickColl = quickCollOf(p);
+      return (
+        <Fragment key={p.id}>
+          <ExCard
+            sr={p.id}
+            actions={p.revealId ? { preview: p.id, name: p.name } : { pick: p }}
+            className={p.status === "passed" ? "dim" : undefined}
+            label={`${p.name}, ${p.set}${p.market != null ? `, about ${formatMoney(p.market)}` : ""}`}
+            img={pickImage(p, p.tcgdexId ? live.map.get(p.tcgdexId) : undefined)}
+            name={p.name}
+            set={p.set}
+            number={p.number}
+            language={p.lang}
+            printing={p.gemCard ? p.rarity + " · " + p.gemCard.gem.finish : p.rarity}
+            privateImageRequest={!!(p.gemCard ?? p.revealId)}
+            badge={p.preview ? "Preview" : count > 1 ? String(count) + " prints" : undefined}
+            reason={reasonWithoutRarity(p.reason, p.rarity)}
+            coll={
+              !p.revealId && canWrite && !mark && p.status !== "passed"
+                ? `Want → ${quickColl === "" ? "My list" : quickColl}`
+                : isAll
+                  ? p.coll
+                  : undefined
+            }
+            onOpen={() => open(p.revealId ? { live: p.id } : { pick: p.id }, p.id)}
+            onPhoto={photoOf(index)}
+            line={
+              <>
+                {avg && guide ? (
+                  <span className="ex-price">
+                    {gemPrice(avg, guide.fx)}
+                    <small className="block">30d {guide.fx ? "est." : "avg"}</small>
+                  </span>
+                ) : (
+                  <PriceTag market={p.market} />
+                )}
+                {mark ? (
+                  <AddedMark have={mark === GOT} />
+                ) : !p.revealId && canWrite && p.status !== "passed" ? (
+                  <span className="ex-acts">
+                    <PassButton name={p.name} onPass={() => pass(p)} />
+                    <QuickWant name={p.name} coll={quickColl} onWant={() => fromPick(p, "want", quickColl)} />
+                  </span>
+                ) : null}
+              </>
+            }
+          />
+        </Fragment>
+      );
+    },
+    [guide, cards, canWrite, isAll, open, photoOf, live.map, pass, fromPick],
+  );
   if (!loaded) return <SkeletonGrid className="ex-grid" count={6} />;
   if (!tab) return <Empty>No suggestions yet. Ask Claude in chat to find cards for your collections.</Empty>;
 
@@ -496,69 +577,24 @@ export function PicksView() {
           ) : null}
         </FilterSheet>
       ) : null}
-      <div className="ex-grid" ref={grid}>
-        {shown.map((p) => {
-          const count = printings(printKey(p)).length;
-          const avg = p.gemCard ? guide?.items[gemIdentity(p.gemCard)?.key ?? ""]?.average : null;
-          const mark = pickMark(cards, p);
-          const quickColl = quickCollOf(p);
-          return (
-            <Fragment key={p.id}>
-              <ExCard
-                sr={p.id}
-                actions={p.revealId ? { preview: p.id, name: p.name } : { pick: p }}
-                className={p.status === "passed" ? "dim" : undefined}
-                label={`${p.name}, ${p.set}${p.market != null ? `, about ${formatMoney(p.market)}` : ""}`}
-                img={pickImage(p, p.tcgdexId ? live.map.get(p.tcgdexId) : undefined)}
-                name={p.name}
-                set={p.set}
-                number={p.number}
-                language={p.lang}
-                printing={p.gemCard ? p.rarity + " · " + p.gemCard.gem.finish : p.rarity}
-                privateImageRequest={!!(p.gemCard ?? p.revealId)}
-                badge={p.preview ? "Preview" : count > 1 ? String(count) + " prints" : undefined}
-                reason={reasonWithoutRarity(p.reason, p.rarity)}
-                coll={
-                  !p.revealId && canWrite && !mark && p.status !== "passed"
-                    ? `Want → ${quickColl === "" ? "My list" : quickColl}`
-                    : isAll
-                      ? p.coll
-                      : undefined
-                }
-                onOpen={() => open(p.revealId ? { live: p.id } : { pick: p.id }, p.id)}
-                onPhoto={photoOf(p)}
-                line={
-                  <>
-                    {avg && guide ? (
-                      <span className="ex-price">
-                        {gemPrice(avg, guide.fx)}
-                        <small className="block">30d {guide.fx ? "est." : "avg"}</small>
-                      </span>
-                    ) : (
-                      <PriceTag market={p.market} />
-                    )}
-                    {mark ? (
-                      <AddedMark have={mark === GOT} />
-                    ) : !p.revealId && canWrite && p.status !== "passed" ? (
-                      <span className="ex-acts">
-                        <PassButton name={p.name} onPass={() => pass(p)} />
-                        <QuickWant
-                          name={p.name}
-                          coll={quickColl}
-                          onWant={() => fromPick(p, "want", quickColl)}
-                        />
-                      </span>
-                    ) : null}
-                  </>
-                }
-              />
-            </Fragment>
-          );
-        })}
-        {shown.length ? null : (
-          <Empty>{filtered ? "No picks match these filters." : "No more cards like these right now."}</Empty>
-        )}
-      </div>
+      {shown.length > 36 ? (
+        <VirtualGrid
+          items={shown}
+          renderItem={renderPick}
+          ref={grid}
+          className="ex-grid"
+          scrollKey={scrollKey}
+        />
+      ) : (
+        <div className="ex-grid" ref={grid}>
+          {shown.map(renderPick)}
+          {shown.length ? null : (
+            <Empty>
+              {filtered ? "No picks match these filters." : "No more cards like these right now."}
+            </Empty>
+          )}
+        </div>
+      )}
       {more ? (
         <p className="hint lv-foot" ref={foot}>
           Loading more…

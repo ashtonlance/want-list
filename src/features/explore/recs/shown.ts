@@ -1,4 +1,4 @@
-import { artKey } from "./daily";
+import { artKey } from "./identity";
 import { strArray, isRecord, num, str } from "~/lib/json";
 import { createPersistedStore } from "~/lib/store";
 import type { KeptPick } from "../refill";
@@ -9,6 +9,7 @@ interface Shown {
   day: string;
   picks: KeptPick[];
   order?: string[];
+  version?: number;
   seen?: string[];
   yesterday?: string[];
 }
@@ -25,8 +26,9 @@ function parse(raw: string | null): Shown {
     });
     return {
       day: str(v.day) ?? "",
-      picks,
-      order: strArray(v.order),
+      picks: v.version === 2 ? picks : [],
+      version: 2,
+      order: v.version === 2 ? strArray(v.order) : [],
       seen: strArray(v.seen),
       yesterday: strArray(v.yesterday),
     };
@@ -64,6 +66,7 @@ export function rememberShown(picks: readonly PickCard[], day: string): void {
       return prev;
     return {
       day,
+      version: 2,
       picks: [...kept, ...fresh],
       order: [...ordered],
       seen: [...seen],
