@@ -57,7 +57,11 @@ export const findOnList = (cards: readonly Card[], d: Parameters<ReturnType<type
   listLookup(cards)(d);
 
 /** Retain old row IDs, but never reuse an occupied ID for a different printing. */
-export function printingId(cards: readonly Card[], base: string, product: string | number | null) {
+export function printingId(
+  cards: readonly Pick<Card, "id">[],
+  base: string,
+  product: string | number | null,
+) {
   const id = cardDocId(base);
   if (!cards.some((c) => c.id === id)) return id;
   const prefix = cardDocId(String(product ?? "printing")).slice(0, 30) + "-" + id.slice(0, 75);

@@ -382,7 +382,7 @@ export function PicksView() {
           <RailItem
             key={t.name}
             label={t.name}
-            sub={side ? `${t.open} new` : t.open === 1 ? "1 new pick" : `${t.open} new picks`}
+            sub={side ? `${t.open} open` : t.open === 1 ? "1 open pick" : `${t.open} open picks`}
             pressed={tab === t.name}
             onPick={() => showTab(t.name)}
           />
@@ -478,7 +478,13 @@ export function PicksView() {
                 language={p.lang}
                 printing={p.rarity}
                 reason={reasonWithoutRarity(p.reason, p.rarity)}
-                coll={isAll ? p.coll : undefined}
+                coll={
+                  canWrite && !mark && p.status !== "passed"
+                    ? `Want → ${quickColl || "My list"}`
+                    : isAll
+                      ? p.coll
+                      : undefined
+                }
                 onOpen={() => open({ pick: p.id }, p.id)}
                 onPhoto={photoOf(p)}
                 line={

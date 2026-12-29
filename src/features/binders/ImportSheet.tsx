@@ -20,6 +20,7 @@ export function ImportSheet({ onImport }: { onImport: (b: Binder) => void }) {
   };
   return (
     <form className="sheet-form" onSubmit={submit}>
+      <p className="hint">Import creates a separate snapshot. Your existing layouts stay intact.</p>
       <Label>
         Shared binder code
         <Textarea

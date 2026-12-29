@@ -45,6 +45,9 @@ export function OptionsSheet({ binder: b, cards, local, onSave, onFill, onDelete
     [collections],
   );
   const code = shareCode(b);
+  const collection = coll ? collectionCards(cards, coll) : [];
+  const placed = cardIdsIn(b.slots);
+  const skipped = collection.filter((c) => placed.has(c.id)).length;
 
   const save = () =>
     onSave({
@@ -95,6 +98,12 @@ export function OptionsSheet({ binder: b, cards, local, onSave, onFill, onDelete
         Page size
         <Select aria-label="Pockets per page" value={pockets} options={PAGE_SIZES} onChange={setPockets} />
       </Label>
+      {pockets !== b.pockets ? (
+        <p className="hint" role="status">
+          Reflows to {plural(repage(b.slots, pockets).length / pockets, "page")}. Keeps pocket order and trims
+          empty pages at the end.
+        </p>
+      ) : null}
       <Button variant="default" onClick={save}>
         Save changes
       </Button>
@@ -105,9 +114,15 @@ export function OptionsSheet({ binder: b, cards, local, onSave, onFill, onDelete
         are skipped.
       </p>
       <Select aria-label="Collection to fill from" value={coll} options={collOptions} onChange={setColl} />
+      {coll ? (
+        <p role="status" className="hint">
+          {collection.length - skipped} to place · {skipped} already here. Extra cards start new pages.
+        </p>
+      ) : null}
       <Button onClick={fill}>Fill empty pockets</Button>
 
-      <h4>Share</h4>
+      <h4>Share a snapshot</h4>
+      <p className="hint">The code copies this layout once. Later changes stay in this binder.</p>
       <p className="hint">
         {local
           ? "Copy this code and text it to Ashton. He can import it from his binders."
@@ -139,6 +154,9 @@ export function OptionsSheet({ binder: b, cards, local, onSave, onFill, onDelete
       {showCode ? <CodeBox code={code} /> : null}
 
       <h4>Delete</h4>
+      <p className="hint">
+        Removes this layout {local ? "on this device" : "from shared binders"}. Your cards stay on My list.
+      </p>
       {confirming ? (
         <div className="row-btns">
           <Button onClick={() => setConfirming(false)}>Keep</Button>

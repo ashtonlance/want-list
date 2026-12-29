@@ -32,8 +32,15 @@ function moneyOrNull(v: FormDataEntryValue | null): number | null {
 }
 
 /** The copies you own of a got card: how many, condition or grade, what you paid and what it's worth. */
-export function OwnedSection({ card: c, canWrite }: { card: Card; canWrite: boolean }) {
-  const [editing, setEditing] = useState(false);
+export function OwnedSection({
+  card: c,
+  editing,
+  onDone,
+}: {
+  card: Card;
+  editing: boolean;
+  onDone: () => void;
+}) {
   const o = ownedOf(c);
   const value = valueEach(c);
   const gain = o.paid != null && value != null ? Math.round((value - o.paid) * o.qty * 100) / 100 : null;
@@ -53,7 +60,11 @@ export function OwnedSection({ card: c, canWrite }: { card: Card; canWrite: bool
           <dl className="owned-nums">
             <div>
               <dt>
-                {c.lang === "CN" ? "Your USD value" : "Worth"}
+                {o.value != null || c.lang === "CN"
+                  ? "Your USD value"
+                  : value != null && tcgMarket(c) == null && c.ask?.kind === "ask"
+                    ? "Listing estimate"
+                    : "Worth"}
                 {o.qty > 1 ? " each" : ""}
               </dt>
               <dd className="num">
@@ -77,13 +88,8 @@ export function OwnedSection({ card: c, canWrite }: { card: Card; canWrite: bool
             <p className="hint">Worth is the raw card&apos;s price. Set your own value for the slab.</p>
           ) : null}
         </div>
-        {canWrite && !editing ? (
-          <Button size="sm" onClick={() => setEditing(true)}>
-            Edit copy
-          </Button>
-        ) : null}
       </div>
-      {editing ? <OwnedForm card={c} owned={o} onDone={() => setEditing(false)} /> : null}
+      {editing ? <OwnedForm card={c} owned={o} onDone={onDone} /> : null}
     </div>
   );
 }
@@ -95,7 +101,7 @@ function OwnedForm({ card: c, owned: o, onDone }: { card: Card; owned: Owned; on
   const [condition, setCondition] = useState<RawCondition | "">(o.condition ?? "");
   const [saving, setSaving] = useState(false);
   const graderList = useId();
-  const market = tcgMarket(c);
+  const market = valueEach({ tcg: c.tcg, ask: c.ask, owned: null });
 
   const submit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -121,7 +127,7 @@ function OwnedForm({ card: c, owned: o, onDone }: { card: Card; owned: Owned; on
   };
 
   return (
-    <form className="edit owned-form" onSubmit={(e) => void submit(e)}>
+    <form tabIndex={-1} className="edit owned-form" onSubmit={(e) => void submit(e)}>
       <div className="wide owned-row">
         <span className="owned-label">Copies</span>
         <div className="stepper" role="group" aria-label="Copies">
@@ -210,10 +216,16 @@ function OwnedForm({ card: c, owned: o, onDone }: { card: Card; owned: Owned; on
           step="0.01"
           min="0"
           inputMode="decimal"
-          placeholder={market != null ? formatMoney(market) : "Market price"}
+          placeholder={market != null ? formatMoney(market) : "USD"}
         />
       </Label>
-      <p className="wide hint">Leave your value blank to use the market price.</p>
+      <p className="wide hint">
+        {market != null
+          ? "Leave blank to use the raw card estimate."
+          : c.lang === "CN"
+            ? "Enter a USD value to include this copy in your total. Converted estimates stay separate."
+            : "Without a value this copy is excluded from the dollar total."}
+      </p>
       <div className="actions">
         <Button size="sm" variant="default" className="flex-1" type="submit" disabled={saving}>
           {saving ? "Saving…" : "Save"}

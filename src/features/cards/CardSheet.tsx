@@ -1,7 +1,7 @@
 import { GemPrices } from "~/features/explore/gems/GemPrices";
 import { ArtistCredit } from "~/features/explore/ArtistCredit";
 import { ChevronRightIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useRef, useEffect, useMemo, useState } from "react";
 import {
   Accordion,
   AccordionContent,
@@ -72,6 +72,18 @@ function CardDetail({
   const sets = useMemo(() => knownSets(cards), [cards]);
   const [panel, setPanel] = useState<Panel>(null);
   const got = isGot(c);
+  const [editingCopy, setEditingCopy] = useState(false);
+  const shop = useRef<HTMLDivElement>(null);
+  const manage = useRef<HTMLDivElement>(null);
+  const copy = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (editingCopy) {
+      const form = copy.current?.querySelector("form");
+      form?.focus({ preventScroll: true });
+      form?.scrollIntoView({ block: "nearest" });
+    }
+  }, [editingCopy]);
+
   const src = cardImageSrc(c);
   const checkPrice = usePriceCheck();
   const { toast } = useToast();
@@ -111,32 +123,8 @@ function CardDetail({
               : "On Ashton's want list"
         }
       />
-      {/* The actions come first, so they're in reach without scrolling past the big picture. */}
-      {canWrite ? (
-        <div className="detail-acts">
-          <Button
-            variant={got ? "secondary" : "default"}
-
-            onClick={() =>
-              void save(c, { status: got ? "want" : "got" }, got ? "Moved back to want" : "Marked as got")
-            }
-          >
-            {got ? "Move back to want" : "Got it"}
-          </Button>
-          <Button aria-pressed={c.priority} onClick={() => void save(c, { priority: !c.priority })}>
-            <StarIcon filled={c.priority} />
-            {c.priority ? "Priority" : "Mark priority"}
-          </Button>
-          {got || c.lang === "CN" ? null : (
-            <Button className="col-span-full" disabled={checking} onClick={() => void runCheck()}>
-              {checking ? "Checking price…" : "Check price"}
-            </Button>
-          )}
-        </div>
-      ) : (
-        <SignInHint line />
-      )}
-      <div className="detail-hero">
+      {canWrite ? null : <SignInHint line />}
+      <div className="detail-hero saved-printing">
         {src ? (
           <button
             className="detail-img"
@@ -193,11 +181,20 @@ function CardDetail({
         </div>
       ) : null}
 
-      {got ? <OwnedSection card={c} canWrite={canWrite} /> : null}
+      {got ? (
+        <div ref={copy}>
+          <OwnedSection card={c} editing={editingCopy && canWrite} onDone={() => setEditingCopy(false)} />
+        </div>
+      ) : null}
       <PriceTrend card={c} />
 
-      <div className="sec">
+      <div className="sec" ref={shop} tabIndex={-1}>
         <h4 className="sec-title">Shop</h4>
+        {canWrite && !got && c.lang !== "CN" ? (
+          <Button className="mb-2 w-full" disabled={checking} onClick={() => void runCheck()}>
+            {checking ? "Checking price…" : "Check price"}
+          </Button>
+        ) : null}
         <div className="shop">
           {c.deal?.url ? (
             <a className="deal" href={c.deal.url} target="_blank" rel="noopener">
@@ -221,8 +218,19 @@ function CardDetail({
       </div>
 
       {canWrite ? (
-        <div className="sec">
+        <div className="sec" ref={manage} tabIndex={-1}>
           <h4 className="sec-title">Manage</h4>
+          <div className="mb-3 flex flex-wrap gap-2">
+            {got ? (
+              <Button onClick={() => void save(c, { status: "want" }, "Moved back to want")}>
+                Move back to want
+              </Button>
+            ) : null}
+            <Button aria-pressed={c.priority} onClick={() => void save(c, { priority: !c.priority })}>
+              <StarIcon filled={c.priority} />
+              {c.priority ? "Priority" : "Mark priority"}
+            </Button>
+          </div>
           <Accordion
             type="single"
             collapsible
@@ -247,7 +255,10 @@ function CardDetail({
             </Button>
             {panel === "remove" ? (
               <div className="border-t-[0.5px] border-input px-3.5 py-3.5">
-                <p className="hint mb-2.5">Remove {c.name} from the list?</p>
+                <p className="hint mb-2.5">
+                  Remove {c.name} from My list and all its collections? Any binder pockets using it will show
+                  a removed card.
+                </p>
                 <div className="row-btns">
                   <Button onClick={() => setPanel(null)}>Keep</Button>
                   <Button variant="destructive" onClick={() => void remove(c)}>
@@ -265,6 +276,35 @@ function CardDetail({
               </Button>
             )}
           </Accordion>
+        </div>
+      ) : null}
+      {canWrite && !panel && !editingCopy ? (
+        <div className="copy-bar">
+          <Button
+            onClick={() => {
+              shop.current?.focus();
+              shop.current?.scrollIntoView({ block: "start" });
+            }}
+          >
+            Shop
+          </Button>
+          <Button
+            onClick={() => {
+              manage.current?.focus();
+              manage.current?.scrollIntoView({ block: "start" });
+            }}
+          >
+            Manage
+          </Button>
+          {got ? (
+            <Button variant="default" onClick={() => setEditingCopy(true)}>
+              Edit copy
+            </Button>
+          ) : (
+            <Button variant="default" onClick={() => void save(c, { status: "got" }, "Marked as got")}>
+              Mark Got
+            </Button>
+          )}
         </div>
       ) : null}
       {photo.fileInput}

@@ -27,7 +27,7 @@ export function BrowseHeader({ children, lang, onLanguage, onGems, scope, onScop
   return (
     <header className="topbar browse-header">
       <h1 className="sr-only">Explore</h1>
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 [&>button]:size-[44px] [&>button_svg]:max-h-[26px] [&>button_svg]:max-w-[26px]">
         {children}
         <Button
           size="icon-lg"
@@ -38,7 +38,7 @@ export function BrowseHeader({ children, lang, onLanguage, onGems, scope, onScop
           {email ? email.charAt(0).toUpperCase() : <CircleUserRoundIcon className="size-5" />}
         </Button>
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         <div className="flex items-center rounded-lg bg-secondary" role="group" aria-label="Card language">
           {(["en", "jp", "gems"] as const).map((value) => {
             const selected = lang === value || (lang === "both" && value !== "gems");
@@ -48,7 +48,7 @@ export function BrowseHeader({ children, lang, onLanguage, onGems, scope, onScop
                 key={value}
                 variant={selected ? "default" : "ghost"}
                 size="sm"
-                className="w-11 px-0 text-[13px]"
+                className="w-[44px] px-0 text-[13px]"
                 aria-label={label}
                 title={label}
                 aria-pressed={selected}
@@ -62,7 +62,7 @@ export function BrowseHeader({ children, lang, onLanguage, onGems, scope, onScop
         <Button
           variant="ghost"
           size="sm"
-          className="min-w-0 flex-1 justify-start gap-0.5 px-1 text-[13px] max-[360px]:px-0.5"
+          className="min-w-[70px] flex-1 justify-start gap-0.5 px-1 text-[13px] max-[360px]:px-0.5"
           title={scope}
           aria-haspopup="dialog"
           aria-label={lang === "gems" ? `Gem Pack volumes, ${scope}` : `Choose set, ${scope}`}

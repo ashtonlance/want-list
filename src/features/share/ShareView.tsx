@@ -75,7 +75,7 @@ function ShareTile({
               rel="noopener"
               aria-label={`Shop for ${c.name}, ${metadata}${printing ? `, ${printing}` : ""}`}
             >
-              Shop
+              Check listing ↗
             </a>
           </Button>
         </div>
@@ -114,7 +114,7 @@ function Section({
 
 /** The public, read-only gift list. No editor controls or collection data beyond the linked scope. */
 export function ShareView({ coll }: { coll: string | null }) {
-  const { cards, loaded, failed } = useCards();
+  const { cards, loaded, failed, retry } = useCards();
   const [budget, setBudget] = useState<GiftBudget>(null);
   const list = useMemo(() => sharedList(cards, coll), [cards, coll]);
   const top = useMemo(() => withinBudget(list.top, budget), [list.top, budget]);
@@ -132,7 +132,12 @@ export function ShareView({ coll }: { coll: string | null }) {
 
   let body;
   if (!loaded && !failed) body = <SkeletonGrid className="list grid" count={9} />;
-  else if (failed) body = <Alert>Couldn&apos;t load the list. Check your connection and try again.</Alert>;
+  else if (failed)
+    body = (
+      <Alert role="alert">
+        Couldn&apos;t load the list. <Button onClick={retry}>Try again</Button>
+      </Alert>
+    );
   else if (!list.count)
     body = (
       <Empty>
@@ -175,7 +180,9 @@ export function ShareView({ coll }: { coll: string | null }) {
         <h1>Ashton&apos;s want list</h1>
         {coll ? <p className="share-coll">{coll}</p> : null}
         {loaded && !failed && list.count > 0 ? (
-          <p className="share-sum">Find a card he still wants and check the printing before buying.</p>
+          <p className="share-sum">
+            {plural(list.count, "card")} still wanted · Match the language, number and finish.
+          </p>
         ) : null}
       </header>
       {loaded && !failed && list.count > 0 ? (
@@ -183,8 +190,13 @@ export function ShareView({ coll }: { coll: string | null }) {
           <h2 className="sec-title">Gift budget</h2>
           <div className="share-budget-options">
             {GIFT_BUDGETS.map((cap) => (
-              <Toggle key={cap ?? "any"} pressed={budget === cap} onClick={() => setBudget(cap)}>
-                {cap == null ? "Any budget" : `Up to $${cap}`}
+              <Toggle
+                key={cap ?? "any"}
+                aria-label={cap === null ? "Any budget" : `Up to $${cap}`}
+                pressed={budget === cap}
+                onClick={() => setBudget(cap)}
+              >
+                {cap == null ? "Any" : `≤ $${cap}`}
               </Toggle>
             ))}
           </div>
@@ -194,12 +206,17 @@ export function ShareView({ coll }: { coll: string | null }) {
               {budget == null ? "" : ` up to $${budget}`}
             </span>
             {" · Only shipped deals include shipping."}
+            {budget !== null && list.count > rows.length
+              ? ` ${list.count - rows.length} above budget or without a qualifying USD price.`
+              : ""}
           </p>
         </section>
       ) : null}
       {body}
       {rows.length > 0 && !failed ? (
-        <p className="share-foot">Prices can change. Tap a picture to see the card up close.</p>
+        <p className="share-foot">
+          Tap a picture to check the printing. Opening a listing won’t reserve a card.
+        </p>
       ) : null}
     </div>
   );

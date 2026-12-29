@@ -106,7 +106,7 @@ export function scanPicks(m: ScanResult, byPid: ReadonlyMap<number, CatalogCard>
       ? "No card in the frame. Line one up inside the outline."
       : "Couldn't read that card. Try again in brighter light, or search by name."
     : rows.length > 1
-      ? "Check the set, number and finish. Tap the right card to add."
+      ? "Check the set, number and finish. Choose a card to review."
       : m.conf === "high"
         ? "Likely match. Tap the card to add."
         : "Possible match. Check the set and number before adding.";

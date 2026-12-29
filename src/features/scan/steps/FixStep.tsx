@@ -25,7 +25,8 @@ interface FixStepProps {
 const RESULTS = 60;
 
 const tagOf = (e: Entry): string => (e.mine ? "On your list" : e.market ? `~${formatMoney(e.market)}` : "");
-const subOf = (e: Entry): string => `${e.jp ? "Japanese · " : ""}${e.set} · #${e.no}`;
+const subOf = (e: Entry): string =>
+  `${e.jp ? "JP" : "EN"} · #${e.no} · ${e.set}${e.rarity ? " · " + e.rarity : ""}`;
 
 /** OCR noise rarely looks like a word, so only a plausible name is put in the search box. */
 const plausibleName = (hint: string): string => (/^[a-z][a-z' .-]{3,}$/i.test(hint) ? hint : "");
@@ -49,9 +50,7 @@ export function FixStep({ cell, page, pocket, index, onChoose }: FixStepProps) {
           ) : (
             <span className="scan-blank">{cell.state === "empty" ? "Empty" : "No match"}</span>
           )}
-          <figcaption>
-            {cur ? `${cur.name} · ${cur.set} #${cur.no}` : `Page ${page}, pocket ${pocket}`}
-          </figcaption>
+          <figcaption>{cur ? `${cur.name} · ${subOf(cur)}` : `Page ${page}, pocket ${pocket}`}</figcaption>
         </figure>
       </div>
       <div className="row-btns">

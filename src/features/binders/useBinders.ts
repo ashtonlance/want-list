@@ -6,6 +6,7 @@ import { useAuth } from "~/features/auth/AuthProvider";
 import { isMetaDoc } from "~/features/cards/useCollections";
 import { isRecord } from "~/lib/json";
 import { createPersistedStore, useStore } from "~/lib/store";
+import { storage } from "~/lib/storage";
 import { useToast } from "~/ui/Toast";
 import { binderData, byCreated, parseBinder } from "./parse";
 import type { Binder } from "./types";
@@ -75,7 +76,7 @@ export interface BindersApi {
   /** True when changes save on this device only. */
   local: boolean;
   /** Saves a binder (new or changed). Resolves false if it didn't save anywhere. */
-  save: (b: Binder, message?: string) => Promise<boolean>;
+  save: (b: Binder, message?: string) => Promise<false | "device" | "shared">;
   remove: (b: Binder) => Promise<void>;
   /** Binders made or changed on this device that the shared binders don't have, for an editor to move over. */
   deviceOnly: Binder[];
@@ -113,21 +114,39 @@ export function useBinders(): BindersApi {
     [local, shared, mine, deleted],
   );
 
-  const saveLocally = useCallback((b: Binder) => {
-    const list = localBinders.get();
-    localBinders.set(
-      list.some((x) => x.id === b.id) ? list.map((x) => (x.id === b.id ? b : x)) : [...list, b],
-    );
-    localDeleted.set(localDeleted.get().filter((id) => id !== b.id));
-  }, []);
+  const saveLocally = useCallback(
+    (b: Binder) => {
+      const list = localBinders.get();
+      localBinders.set(
+        list.some((x) => x.id === b.id) ? list.map((x) => (x.id === b.id ? b : x)) : [...list, b],
+      );
+      // The preferences store also works in memory when storage is blocked. Never
+      // report that as a successful device save.
+      const hidden = localDeleted.get();
+      if (hidden.includes(b.id)) localDeleted.set(hidden.filter((id) => id !== b.id));
+      if (
+        storage.get("wl-binders-local") !==
+          JSON.stringify(localBinders.get().map((x) => ({ id: x.id, ...binderData(x) }))) ||
+        (hidden.includes(b.id) &&
+          storage.get("wl-binders-local-deleted") !== JSON.stringify(localDeleted.get()))
+      ) {
+        localBinders.set(list);
+        localDeleted.set(hidden);
+        toast("Couldn’t save this binder on this device. Check available storage and retry.");
+        return false;
+      }
+      return true;
+    },
+    [toast],
+  );
 
   const save = useCallback<BindersApi["save"]>(
     async (b, message) => {
       const next = { ...b, updatedAt: new Date().toISOString() };
       if (local) {
-        saveLocally(next);
-        if (message) toast(message);
-        return true;
+        if (!saveLocally(next)) return false;
+        if (message) toast(message + " · On this device");
+        return "device";
       }
       try {
         await write.mutateAsync({ kind: "set", id: next.id, data: binderData(next) });
@@ -140,10 +159,11 @@ export function useBinders(): BindersApi {
         // The account can't edit after all: switch to this device, and say where the change went.
         markReadOnly();
         viewOnly.set(true);
-        saveLocally(next);
+        if (!saveLocally(next)) return false;
         toast("Saved on this device. Sign in to save to the shared binders.");
+        return "device";
       }
-      return true;
+      return "shared";
     },
     [local, saveLocally, write, toast, markReadOnly],
   );
@@ -155,10 +175,12 @@ export function useBinders(): BindersApi {
         const keptDeleted = localDeleted.get();
         localBinders.set(keptLocal.filter((x) => x.id !== b.id));
         if (shared.some((x) => x.id === b.id)) localDeleted.set([...keptDeleted, b.id]);
-        // On this device, undo is putting the lists back as they were.
+        // Restore only this binder. Other layouts might have changed since deletion.
         toastUndo(`Deleted ${b.name}. Your cards are untouched.`, () => {
-          localBinders.set(keptLocal);
-          localDeleted.set(keptDeleted);
+          const original = keptLocal.find((x) => x.id === b.id);
+          if (original && !localBinders.get().some((x) => x.id === b.id))
+            localBinders.set([...localBinders.get(), original]);
+          localDeleted.set(localDeleted.get().filter((id) => id !== b.id));
           prefs.binder.set(b.id);
         });
         return;

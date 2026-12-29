@@ -923,3 +923,50 @@ body.selecting:not(:has(.bulk .inner > [data-slot="button"])) {
   height: 100%;
   object-fit: contain;
 }
+.copy-bar {
+  display: flex;
+  gap: 8px;
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+  position: sticky;
+  bottom: -1px;
+  margin-top: 14px;
+  background: var(--surface);
+  border-top: 1px solid var(--line-2);
+  z-index: 5;
+}
+.copy-bar button {
+  min-height: 46px;
+  flex: auto;
+  padding: 0 8px;
+}
+.copy-bar button:last-child {
+  flex-grow: 3;
+}
+.saved-printing .detail-img {
+  width: min(220px, 60vw);
+}
+.pane .saved-printing .detail-img {
+  width: 236px;
+}
+:is(.sheet-card, .pane):has(.copy-bar) {
+  scroll-padding-bottom: 84px;
+}
+@media (max-height: 520px) {
+  .copy-bar {
+    position: static;
+  }
+}
+
+/* Art enlarges, the caption opens details. Leave selection mode unambiguous. */
+@media (max-width: 1023px) {
+  :is(.tile, .ex-card):has(.photo-open) :is(.tile-name, .ex-name)::after {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin: 0 4px 2px 6px;
+    border-top: 1.5px solid currentColor;
+    border-right: 1.5px solid currentColor;
+    transform: rotate(45deg);
+  }
+}

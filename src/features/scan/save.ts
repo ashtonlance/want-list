@@ -34,12 +34,19 @@ export function useSaveScan() {
     async (s: ScanState, onCard: () => void): Promise<boolean> => {
       // A printing that shows up in several pockets is marked or added once.
       const done = new Map<number, string>();
+      // Two different products on this page can share a name, set and collector number.
+      const reserved = cards.map(({ id }) => ({ id }));
+      const existing = binders.binders.find((b) => b.id === s.dest);
+      if (s.dest !== "new" && existing?.pockets !== s.pockets) {
+        toast("The destination changed. Choose a matching binder.");
+        return false;
+      }
 
       /** The list card for a printing: found and marked owned, or added as owned. */
       async function own(e: Entry): Promise<string> {
         const known = done.get(e.pid);
         if (known) return known;
-        const id = printingId(cards, [e.name, e.set, e.no].join(" "), e.pid);
+        const id = printingId(reserved, [e.name, e.set, e.no].join(" "), e.pid);
         const c = findOnList(cards, { ...e, number: e.no });
         if (c) {
           if (!isGot(c) && !(await save(c, { status: "got" }, undefined, true))) throw new Error("save");
@@ -51,6 +58,7 @@ export function useSaveScan() {
           newCard({
             name: e.name,
             number: e.no,
+            variant: e.rarity ?? "",
             set: e.set,
             lang: e.jp ? "JP" : "EN",
             ask: marketAsk(e.market, s.asOf),
@@ -60,6 +68,7 @@ export function useSaveScan() {
           }),
         );
         if (!ok) throw new Error("create");
+        reserved.push({ id });
         done.set(e.pid, id);
         return id;
       }
@@ -80,16 +89,11 @@ export function useSaveScan() {
         onCard();
       }
 
-      const existing = binders.binders.find((b) => b.id === s.dest);
       if (failed.length) {
         const labels = failed
           .map((j) => `p${Math.floor(j / s.pockets) + 1} #${(j % s.pockets) + 1}`)
           .join(", ");
         toast(`Couldn’t save ${labels}. Your pages are still here. Retry to finish.`);
-        return false;
-      }
-      if (s.dest !== "new" && existing?.pockets !== s.pockets) {
-        toast("The destination changed. Choose a matching binder.");
         return false;
       }
       const kept = existing ? padToPage(existing.slots, existing.pockets) : [];
@@ -103,11 +107,12 @@ export function useSaveScan() {
             createdAt: new Date().toISOString(),
             updatedAt: "",
           };
-      if (!(await binders.save(b))) return false;
+      const scope = await binders.save(b);
+      if (!scope) return false;
       prefs.binder.set(b.id);
       setBinderPage(b.id, kept.length / b.pockets);
       const n = slots.filter(Boolean).length;
-      toast(`Saved ${plural(n, "card")} to ${b.name}.`);
+      toast(`Saved ${plural(n, "card")} to ${b.name}${scope === "device" ? " on this device" : ""}.`);
       return true;
     },
     [cards, save, create, binders, toast],

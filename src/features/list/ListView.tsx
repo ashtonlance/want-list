@@ -35,12 +35,6 @@ import { useCollections } from "~/features/cards/useCollections";
 
 const NO_CARDS: readonly Card[] = [];
 
-function emptyText(hasCards: boolean, coll: string | null, canWrite: boolean): string {
-  if (hasCards)
-    return coll ? `No cards in ${coll} match these filters. Try All.` : "No cards match these filters.";
-  return canWrite ? "No cards yet. Tap + to add your first one." : "No cards on the list yet.";
-}
-
 /** Hides the tab bar while picking cards, so the selection bar has the bottom of the screen. */
 function useSelectingClass(selecting: boolean): void {
   useEffect(() => {
@@ -131,11 +125,15 @@ export function ListView() {
     body = (
       <Empty>
         {!cards.length ? (
-          emptyText(false, coll, canWrite)
+          <>
+            No cards on the list yet.
+            {canWrite ? <Button onClick={() => open({ panel: "add" })}>Add a card</Button> : null}
+          </>
         ) : ui.q.trim() || ui.prio || ui.status !== "all" ? (
           <>
             No matches{ui.q.trim() ? ` for “${ui.q.trim()}”` : ""}
-            {ui.prio ? " in priority cards" : ""}.{" "}
+            {ui.status === "want" ? " in Want" : ui.status === "got" ? " in Got" : ""}
+            {ui.prio ? " · Priority only" : ""}.{" "}
             <Button onClick={() => patchListUi({ q: "", prio: false, status: "all" })}>Clear filters</Button>
           </>
         ) : (
