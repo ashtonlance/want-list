@@ -1,3 +1,6 @@
+import { distinct, printKey } from "./recs/daily";
+import { printings } from "./recs/illustrations";
+import { gemIdentity, gemPrice, useGemPrices } from "./gems/prices";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOverlayNav } from "~/app/overlayNav";
@@ -9,7 +12,7 @@ import { useAuth } from "~/features/auth/AuthProvider";
 import { useCards } from "~/features/cards/api";
 import { useAddCards } from "~/features/cards/create";
 import type { Card } from "~/features/cards/types";
-import { useActiveCollection } from "~/features/list/useActiveCollection";
+
 import { formatDate, formatMoney } from "~/lib/format";
 import { glide, useEnterAnimation } from "~/lib/motion";
 import { useScrollRestoration } from "~/lib/scroll";
@@ -106,7 +109,7 @@ function collTabs(picks: readonly PickCard[], cards: readonly Card[]): CollTab[]
   );
 }
 
-const pickKey = (p: PickCard) => p.tcgdexId ?? (p.tcgProduct ? `pid:${p.tcgProduct}` : p.id);
+const pickKey = printKey;
 
 /** One choice per rarity, however a pick spells it, most picks first, for the rarity filter. */
 function rarityOptions(picks: readonly PickCard[], chosen: string): { value: string; label: string }[] {
@@ -132,12 +135,8 @@ export function PicksView() {
   // The side bar has less room for each collection's count than a chip.
   const side = useInSideBar();
   const tools = useStuck();
-  // Refill picks on screen stay put for the day, whatever loads or changes next.
-  useEffect(() => {
-    if (refilled) rememberShown(picks, day);
-  }, [picks, refilled, day]);
   const { cards } = useCards();
-  const active = useActiveCollection();
+  const guide = useGemPrices().data;
   const ui = usePicksUi();
   const { canWrite } = useAuth();
   const { fromPick } = useAddCards();
@@ -158,23 +157,16 @@ export function PicksView() {
   const sheet = useFilterSheet();
 
   const tabs = useMemo(() => collTabs(picks, cards), [picks, cards]);
-  const openAll = useMemo(
-    () => new Set(picks.filter((p) => isOpen(cards, p)).map(pickKey)).size,
-    [picks, cards],
-  );
-  // The tab in the address, else the collection the list is showing, else the first.
   const tab = !tabs.length
     ? undefined
     : coll === ALL_PICKS || tabs.some((t) => t.name === coll)
       ? (coll ?? ALL_PICKS)
-      : (tabs.find((t) => t.name === active) ?? tabs[0])?.name;
+      : ALL_PICKS;
   const isAll = tab === ALL_PICKS;
 
-  // The tab's picks, newest batch first, each card once across collections.
+  // Keep the daily mix. Filtering comes before collapsing printings.
   const base = useMemo(() => {
-    const sorted = picks
-      .filter((p) => isAll || p.coll === tab)
-      .sort((a, b) => b.batch - a.batch || a.rank - b.rank);
+    const sorted = picks.filter((p) => isAll || p.coll === tab);
     if (!isAll) return sorted;
     const seen = new Set<string>();
     return sorted.filter((p) => {
@@ -204,10 +196,11 @@ export function PicksView() {
 
   const q = ui.q.trim().toLowerCase();
   const shown = useMemo(() => {
-    const dateOf = (p: PickCard) => setDates.get(p.set.toLowerCase()) ?? "";
+    const dateOf = (p: PickCard) => p.release ?? setDates.get(p.set.toLowerCase()) ?? "";
     const cat = catalog.data;
     const art = ui.fullArt && cat ? fullArtCards(cat) : null;
     const isArt = (p: PickCard) => {
+      if (p.gemCard) return p.gemCard.gem.finish === "Full art";
       const c = p.tcgProduct != null ? cat?.byPid.get(p.tcgProduct) : undefined;
       return c && art ? art.has(c) : isFullArt(p.rarity, p.number, { name: p.name });
     };
@@ -215,21 +208,36 @@ export function PicksView() {
       (p) =>
         (ui.showPassed || p.status !== "passed") &&
         !(ui.hideAdded && isPickAdded(cards, p)) &&
-        (!ui.cap || (p.market != null && p.market <= ui.cap)) &&
+        (ui.language === "any" || p.lang === ui.language) &&
+        (!ui.cap || (p.market != null && p.market > 0 && !!p.priceAsOf && p.market <= ui.cap)) &&
         (!ui.rarity || sameName(p.rarity, ui.rarity)) &&
         (!ui.fullArt || isArt(p)) &&
         inEra(ui.era === "any" ? "" : dateOf(p), ui.era) &&
         (!artist || sameName(p.illustrator, artist)) &&
         (!q ||
-          [p.name, p.set, p.number, p.illustrator, p.rarity, p.coll].join(" ").toLowerCase().includes(q)),
+          [
+            p.name,
+            p.set,
+            p.number,
+            p.illustrator,
+            p.rarity,
+            p.coll,
+            p.lang,
+            p.gemCard?.gem.finish,
+            p.gemCard?.gem.chinese,
+          ]
+            .join(" ")
+            .toLowerCase()
+            .includes(q)),
     );
     if (ui.sort === "low") out.sort((a, b) => (a.market ?? Infinity) - (b.market ?? Infinity));
     if (ui.sort === "high") out.sort((a, b) => (b.market ?? -1) - (a.market ?? -1));
     if (ui.sort === "new") out.sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
     if (ui.sort === "old") out.sort((a, b) => (dateOf(a) || "9").localeCompare(dateOf(b) || "9"));
     if (ui.sort === "name") out.sort((a, b) => a.name.localeCompare(b.name));
-    return out;
+    return distinct(out);
   }, [
+    ui.language,
     all,
     cards,
     setDates,
@@ -245,13 +253,44 @@ export function PicksView() {
     q,
   ]);
 
+  // Keep the first screen and what the collector scrolls to. Let unseen cards benefit from
+  // the background art index and later feedback without jumping under the pointer.
+  useEffect(() => {
+    if (!refilled || !shown.length) return;
+    const visible = () => {
+      const nodes = grid.current?.querySelectorAll<HTMLElement>(".ex-card");
+      let through = 12;
+      nodes?.forEach((node, i) => {
+        if (node.getBoundingClientRect().top < window.innerHeight + 180) through = i + 1;
+      });
+      rememberShown(shown.slice(0, Math.max(12, through)), day);
+    };
+    visible();
+    let timer = 0;
+    const later = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(visible, 120);
+    };
+    window.addEventListener("scroll", later, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", later);
+    };
+  }, [refilled, shown, day]);
   const toPhoto = useCallback(
     (p: PickCard) => {
       const src = pickImage(p, p.tcgdexId ? live.map.get(p.tcgdexId) : undefined);
       if (!src) return null;
       const coll = quickCollOf(p);
-      const want = canWrite && p.status !== "passed" ? { coll, run: () => fromPick(p, "want", coll) } : null;
-      return { ...catalogLightbox(p, src, pickMark(cards, p), want), onDetails: () => open({ pick: p.id }) };
+      const want =
+        !p.revealId && canWrite && p.status !== "passed"
+          ? { coll, run: () => fromPick(p, "want", coll) }
+          : null;
+      return {
+        ...catalogLightbox(p, src, pickMark(cards, p), want),
+        onDetails: () => open(p.revealId ? { live: p.id } : { pick: p.id }),
+        referrerPolicy: p.revealId ? ("no-referrer" as const) : undefined,
+      };
     },
     [live.map, cards, canWrite, fromPick, open],
   );
@@ -263,6 +302,7 @@ export function PicksView() {
     tab,
     artist,
     ui.sort,
+    ui.language,
     ui.cap,
     ui.rarity,
     ui.fullArt,
@@ -323,7 +363,9 @@ export function PicksView() {
   const clearArtist = () =>
     void navigate({ search: (prev) => ({ ...prev, artist: undefined }), replace: true });
 
-  const filtered = Boolean(q || ui.cap || ui.rarity || ui.fullArt || ui.era !== "any" || artist);
+  const filtered = Boolean(
+    ui.language !== "any" || q || ui.cap || ui.rarity || ui.fullArt || ui.era !== "any" || artist,
+  );
   const rarityChoices = rarityOptions(all, ui.rarity);
   // A rarity saved under another spelling still selects its choice.
   const rarity = rarityChoices.find((o) => sameName(o.value, ui.rarity))?.value ?? "";
@@ -332,6 +374,9 @@ export function PicksView() {
   const label = <T,>(options: readonly { value: T; label: string }[], v: T) =>
     options.find((o) => o.value === v)?.label ?? String(v);
   const onFilters: ActiveFilter[] = [
+    ...(ui.language === "any"
+      ? []
+      : [{ key: "lang", label: ui.language, clear: () => patchPicksUi({ language: "any" }) }]),
     ...(artist ? [{ key: "artist", label: `Art by ${artist}`, clear: clearArtist }] : []),
     ...(ui.fullArt ? [{ key: "art", label: "Full art", clear: () => patchPicksUi({ fullArt: false }) }] : []),
     ...(ui.cap
@@ -350,34 +395,13 @@ export function PicksView() {
   ];
   const clearFilters = () => {
     const { cap, rarity, era, fullArt, showPassed, hideAdded } = DEFAULT_PICKS_UI;
-    patchPicksUi({ cap, rarity, era, fullArt, showPassed, hideAdded });
+    patchPicksUi({ language: "any", cap, rarity, era, fullArt, showPassed, hideAdded });
     if (artist) clearArtist();
   };
-  const latest = all.find((p) => !p.auto)?.batch ?? 1;
-  const asOf = all
-    .map((p) => p.priceAsOf)
-    .filter(Boolean)
-    .sort()
-    .pop();
-  const about = isAll
-    ? "Every suggestion across your collections."
-    : tab === WILDCARDS
-      ? "Fun cards under $50 that don't belong in any of your binders. Add them loose, or start a new collection."
-      : "Cards that aren't on your list yet, picked to match this collection.";
-  // In best-match order, label where older hand-picked batches start and where refill picks start.
-  const byMatch = !isAll && ui.sort === "rec";
-  const earlierAt = byMatch && latest > 1 ? shown.findIndex((p) => !p.auto && p.batch < latest) : -1;
-  const refillAt = byMatch ? shown.findIndex((p) => p.auto) : -1;
-
   return (
     <>
       <Rail label="Collections">
-        <RailItem
-          label="All picks"
-          sub={`${openAll} open`}
-          pressed={isAll}
-          onPick={() => showTab(ALL_PICKS)}
-        />
+        <RailItem label="Today" sub={formatDate(day)} pressed={isAll} onPick={() => showTab(ALL_PICKS)} />
         {tabs.map((t) => (
           <RailItem
             key={t.name}
@@ -411,6 +435,19 @@ export function PicksView() {
           changed={onFilters.length > 0 || ui.sort !== DEFAULT_PICKS_UI.sort}
           showLabel={`Show ${shown.length.toLocaleString()} ${shown.length === 1 ? "pick" : "picks"}`}
         >
+          <Choices
+            label="Language"
+            value={ui.language}
+            options={
+              [
+                { value: "any", label: "All" },
+                { value: "EN", label: "EN" },
+                { value: "JP", label: "JP" },
+                { value: "CN", label: "CN" },
+              ] as const
+            }
+            onChange={(language) => patchPicksUi({ language })}
+          />
           <Choices label="Sort" value={ui.sort} options={SORTS} onChange={(sort) => patchPicksUi({ sort })} />
           <Choices
             label="Card look"
@@ -419,7 +456,7 @@ export function PicksView() {
             onChange={(v) => patchPicksUi({ fullArt: v === "full" })}
           />
           <Choices
-            label="Price"
+            label="Price · TCGplayer USD"
             value={ui.cap}
             options={CAP_OPTIONS}
             onChange={(cap) => patchPicksUi({ cap })}
@@ -460,16 +497,16 @@ export function PicksView() {
         </FilterSheet>
       ) : null}
       <div className="ex-grid" ref={grid}>
-        {shown.map((p, i) => {
+        {shown.map((p) => {
+          const count = printings(printKey(p)).length;
+          const avg = p.gemCard ? guide?.items[gemIdentity(p.gemCard)?.key ?? ""]?.average : null;
           const mark = pickMark(cards, p);
           const quickColl = quickCollOf(p);
           return (
             <Fragment key={p.id}>
-              {i === earlierAt ? <div className="ex-sep">Earlier picks</div> : null}
-              {i === refillAt && i > 0 ? <div className="ex-sep">More like this</div> : null}
               <ExCard
                 sr={p.id}
-                actions={{ pick: p }}
+                actions={p.revealId ? { preview: p.id, name: p.name } : { pick: p }}
                 className={p.status === "passed" ? "dim" : undefined}
                 label={`${p.name}, ${p.set}${p.market != null ? `, about ${formatMoney(p.market)}` : ""}`}
                 img={pickImage(p, p.tcgdexId ? live.map.get(p.tcgdexId) : undefined)}
@@ -477,23 +514,32 @@ export function PicksView() {
                 set={p.set}
                 number={p.number}
                 language={p.lang}
-                printing={p.rarity}
+                printing={p.gemCard ? p.rarity + " · " + p.gemCard.gem.finish : p.rarity}
+                privateImageRequest={!!(p.gemCard ?? p.revealId)}
+                badge={p.preview ? "Preview" : count > 1 ? String(count) + " prints" : undefined}
                 reason={reasonWithoutRarity(p.reason, p.rarity)}
                 coll={
-                  canWrite && !mark && p.status !== "passed"
-                    ? `Want → ${quickColl || "My list"}`
+                  !p.revealId && canWrite && !mark && p.status !== "passed"
+                    ? `Want → ${quickColl === "" ? "My list" : quickColl}`
                     : isAll
                       ? p.coll
                       : undefined
                 }
-                onOpen={() => open({ pick: p.id }, p.id)}
+                onOpen={() => open(p.revealId ? { live: p.id } : { pick: p.id }, p.id)}
                 onPhoto={photoOf(p)}
                 line={
                   <>
-                    <PriceTag market={p.market} />
+                    {avg && guide ? (
+                      <span className="ex-price">
+                        {gemPrice(avg, guide.fx)}
+                        <small className="block">30d {guide.fx ? "est." : "avg"}</small>
+                      </span>
+                    ) : (
+                      <PriceTag market={p.market} />
+                    )}
                     {mark ? (
                       <AddedMark have={mark === GOT} />
-                    ) : canWrite && p.status !== "passed" ? (
+                    ) : !p.revealId && canWrite && p.status !== "passed" ? (
                       <span className="ex-acts">
                         <PassButton name={p.name} onPass={() => pass(p)} />
                         <QuickWant
@@ -519,8 +565,8 @@ export function PicksView() {
         </p>
       ) : null}
       <p className="hint">
-        {about} Prices are TCGplayer market before shipping{asOf ? `, as of ${formatDate(asOf)}` : ""}. Picks
-        refill on their own as you add cards or pass on them. Ask Claude in chat for hand-picked ones.
+        Picks refresh daily. Price filters use dated TCGplayer market prices. Chinese cards show Cardmarket
+        30-day averages with converted estimates marked ≈. Open a card for sources and dates.
       </p>
     </>
   );

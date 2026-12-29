@@ -142,11 +142,11 @@ export function catalogFeatures(cat: Catalog): CardFeatures[] {
 
 /** Catalog positions of the cards each ranker looks at, so a ranking pass skips the rest without a look. */
 export interface Pools {
-  /** Every card with a price. */
-  priced: number[];
-  /** Priced cards above common and uncommon. */
+  /** Every catalog printing, including unpriced cards. */
+  all: number[];
+  /** Cards above common and uncommon. */
   rare: number[];
-  /** Priced full art cards. */
+  /** Full art cards. */
   fullArt: number[];
 }
 
@@ -155,10 +155,9 @@ const poolCache = new WeakMap<readonly CardFeatures[], Pools>();
 export function poolsOf(features: readonly CardFeatures[]): Pools {
   const hit = poolCache.get(features);
   if (hit) return hit;
-  const out: Pools = { priced: [], rare: [], fullArt: [] };
+  const out: Pools = { all: [], rare: [], fullArt: [] };
   features.forEach((f, i) => {
-    if (!f.price) return;
-    out.priced.push(i);
+    out.all.push(i);
     if (f.tier > 0) out.rare.push(i);
     if (f.fullArt) out.fullArt.push(i);
   });

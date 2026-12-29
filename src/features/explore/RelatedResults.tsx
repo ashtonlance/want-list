@@ -27,7 +27,8 @@ export default function RelatedResults({ seed, menuClose }: { seed: Seed; menuCl
           const match = pidOf(seed) ? { pid: pidOf(seed) } : matchCatalog(cat, seed);
           id = "pid" in match && match.pid ? "cat:" + String(match.pid) : "";
         }
-      } else if (seed.tcgProduct) id = "cat:" + String(seed.tcgProduct);
+      } else if (seed.gemCard) id = seed.gemCard.id;
+      else if (seed.tcgProduct) id = "cat:" + String(seed.tcgProduct);
     } else if (seed.pid) id = "cat:" + String(seed.pid);
     const source = exact(cat, id) ?? {
       id,
@@ -63,6 +64,8 @@ export default function RelatedResults({ seed, menuClose }: { seed: Seed; menuCl
       <span className="text-muted-foreground">{why}</span>
     </button>
   );
+  const art = data.matches.filter((m) => m.why === "Similar art");
+  const other = data.matches.filter((m) => m.why !== "Similar art");
   return (
     <>
       {data.alternates.length ? (
@@ -73,8 +76,20 @@ export default function RelatedResults({ seed, menuClose }: { seed: Seed; menuCl
           </div>
         </>
       ) : null}
-      <h4 className="mt-3 mb-2 text-sm font-semibold">Similar cards</h4>
-      <div className="grid grid-cols-2 gap-3">{data.matches.map((m) => tile(m.card, m.why))}</div>
+      {art.length ? (
+        <>
+          <h4 className="mt-3 mb-2 text-sm font-semibold">Similar art</h4>
+          <div className="grid grid-cols-2 gap-3">
+            {art.map((m) => tile(m.card, m.card.gem?.finish ?? m.card.rarity))}
+          </div>
+        </>
+      ) : null}
+      {other.length ? (
+        <>
+          <h4 className="mt-3 mb-2 text-sm font-semibold">By artist or name</h4>
+          <div className="grid grid-cols-2 gap-3">{other.map((m) => tile(m.card, m.why))}</div>
+        </>
+      ) : null}
       {!data.matches.length ? <p className="hint">No close matches yet.</p> : null}
     </>
   );

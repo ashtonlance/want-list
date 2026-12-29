@@ -81,7 +81,7 @@ describe("refill ranking", () => {
     const ids = out.map((p) => p.tcgProduct);
     expect(ids[0]).toBe(22); // Aya's Pikachu illustration rare first
     expect(ids).not.toContain(20); // commons stay out of a collection with none
-    expect(ids).not.toContain(26); // Japanese stays out of an English collection
+    expect(ids).toContain(26); // Another printing can surface across languages.
     if (ids.includes(21)) expect(ids.indexOf(21)).toBeGreaterThan(ids.indexOf(22));
   });
 
@@ -147,7 +147,7 @@ describe("refill ranking", () => {
     const withArt = spooky(refillPicks({ ...base, cards: listed, picks: [], art: index }));
     const at = (ps: PickCard[]) => ps.findIndex((p) => p.tcgProduct === 25);
     expect(at(withArt)).toBeLessThan(at(plain) === -1 ? Infinity : at(plain));
-    expect(withArt.find((p) => p.tcgProduct === 25)?.reason).toMatch(/^Looks like your Gengar|^Art by/);
+    expect(withArt.find((p) => p.tcgProduct === 25)?.reason).toMatch(/^Similar art to Gengar|^Art by/);
   });
 
   it("keeps filling a one-Pokémon collection, even after passes on that Pokémon", () => {
@@ -253,11 +253,11 @@ describe("refill ranking", () => {
     const named = refillPicks(input).filter((p) => p.coll === MM);
     expect(named).toHaveLength(8);
     expect(named.every((p) => p.name === "Mew")).toBe(true);
-    expect(offThemePicks(input)).toEqual({ hidden: new Set(["zekrom"]), drop: new Set(["zekrom"]) });
+    expect(offThemePicks(input)).toEqual({ hidden: new Set(["zekrom"]) });
 
     // Once the collection is deleted its picks are out of sight but kept, and their cards free for others.
     const gone = { ...input, collections: ["Psychic"] };
-    expect(offThemePicks(gone)).toEqual({ hidden: new Set(["zekrom"]), drop: new Set() });
+    expect(offThemePicks(gone)).toEqual({ hidden: new Set(["zekrom"]) });
     const waiting = { ...stale, id: "w", name: "Mew", number: "1", tcgProduct: 200 };
     const renamed = mine.map((c) => ({ ...c, collections: ["Mew"] }));
     const placed = refillPicks({
@@ -590,6 +590,21 @@ describe("looks", () => {
   );
   const input = { ...base, catalog: sea, collections: ["Ocean"], cards: ocean, picks: [], art: index };
 
+  it("follows named scenes before the first save and with mixed examples", () => {
+    for (const cards of [
+      [],
+      ocean.slice(0, 1),
+      [...ocean.slice(0, 1), card({ tcgProduct: 300, collections: ["Ocean"] })],
+    ]) {
+      const out = refillPicks({ ...input, cards, daily: true }).filter((p) => p.coll === "Ocean");
+      expect(out.length).toBeGreaterThan(0);
+      expect(out.every((p) => p.reason.includes("Ocean") && !fillers.includes(p.name))).toBe(true);
+    }
+    const noArt = refillPicks({ ...input, cards: [], daily: true, art: null }).filter(
+      (p) => p.coll === "Ocean",
+    );
+    expect(noArt[0]?.reason).toContain("water type");
+  });
   it("works out what a collection's cards show and which type they are", () => {
     const features = catalogFeatures(sea);
     const kept = features.slice(0, 4);
@@ -630,8 +645,55 @@ describe("looks", () => {
     // Out of sight, but not deleted: a look shifts with the cards and fingerprints.
     expect(offThemePicks({ ...input, picks: [stale] })).toEqual({
       hidden: new Set(["fire"]),
-      drop: new Set(),
     });
     expect(offThemePicks({ ...input, art: null, picks: [stale] }).hidden.size).toBe(0);
+  });
+});
+
+describe("title priors", () => {
+  const empty = { ...base, daily: true, picks: [], cards: [] };
+  it("uses empty collection titles without treating trainers or arbitrary names as species", () => {
+    for (const coll of ["Gengar", "ゲンガー", "耿鬼"]) {
+      const ps = refillPicks({ ...empty, collections: [coll] }).filter((p) => p.coll === coll);
+      expect(ps[0]?.name).toBe("Gengar");
+      expect(ps.every((p) => p.name === "Gengar" || p.name === "Haunter")).toBe(true);
+      expect(ps[0]?.reason).toContain(coll);
+    }
+    for (const name of ["Lillie’s Pokémon", "My favorites"])
+      expect(refillPicks({ ...empty, collections: [name] }).some((p) => p.coll === name)).toBe(false);
+  });
+  it("prefers art variants in English and Japanese, even with regular high card numbers", () => {
+    const catalog = parseCatalog({
+      asOf: "2026-11-22",
+      sets: [
+        ["Set", 0, SV],
+        ["Japanese set", 1, SV],
+      ],
+      rarities: ["Rare", "Illustration Rare", "Special Art Rare"],
+      artists: ["Aya"],
+      cards: [
+        [1, "Gengar", 0, "999", 0, 7, 0],
+        [2, "Gengar", 0, "11", 1, 7, 0],
+        [3, "Gengar", 1, "998", 0, 7, 0],
+        [4, "Gengar", 1, "12", 2, 7, 0],
+      ],
+    });
+    for (const [coll, want] of [
+      ["English Gengar", 2],
+      ["Japanese Gengar", 4],
+    ] as const) {
+      const ps = refillPicks({ ...empty, catalog, collections: [coll] }).filter((p) => p.coll === coll);
+      expect(ps[0]?.tcgProduct).toBe(want);
+      expect(ps).toHaveLength(2);
+    }
+  });
+  it("learns price aversion locally without rewriting earlier picks", () => {
+    const coll = "Gengar";
+    const passed = pick({ coll, status: "passed", feedback: "price", tcgProduct: 22, market: 10 });
+    const input = { ...empty, collections: [coll], picks: [passed] };
+    const result = refillPicks(input).filter((p) => p.coll === coll);
+    expect(result[0]?.market).toBeLessThan(10);
+    expect(passed).toMatchObject({ feedback: "price", status: "passed" });
+    expect(offThemePicks({ ...input, collections: ["Forest"] })).toEqual({ hidden: new Set([passed.id]) });
   });
 });

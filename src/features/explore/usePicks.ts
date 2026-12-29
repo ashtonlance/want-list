@@ -1,41 +1,51 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
-import { WriteError } from "~/data/docs";
-import { docKeys } from "~/data/keys";
-import { useDocsQuery, useDocWrite } from "~/data/useDocs";
-import { useAuth } from "~/features/auth/AuthProvider";
+import { useEffect, useMemo, useState } from "react";
+import { useUpcoming } from "../upcoming/useUpcoming";
+import { useDocsQuery } from "~/data/useDocs";
+import { currentPick, dailyPicks } from "./recs/daily";
 import { useCards } from "~/features/cards/api";
 import { usePrices } from "~/features/cards/prices";
 import { useCollections } from "~/features/cards/useCollections";
 import { useCatalog } from "~/features/catalog/catalog";
 import { today } from "~/lib/format";
 import { useStore } from "~/lib/store";
-import { parsePick, WILDCARDS, withSyncedPrice, type PickCard } from "./picks";
+import { WILDCARDS, withSyncedPrice, type PickCard } from "./picks";
 import { depthOf, depthStore, depthToday } from "./recs/depth";
 import { keptToday, shownStore } from "./recs/shown";
 import { useArtIndex, useWarmedArt } from "./recs/useArtIndex";
 import { artWarmup, offThemePicks, refillPicks, type RefillInput } from "./refill";
 
-/**
- * Every saved pick with today's synced prices, but for waiting ones that no longer fit their collection
- * and any of a collection no longer on the list (see offThemePicks; those of another Pokémon than a
- * collection is about are deleted once an editor is signed in), plus refill picks so no collection runs
- * dry, as many as he has scrolled down to in For You.
- * Refill picks show from the catalog alone; art fingerprints sharpen the ones that fill later gaps.
- */
+/** Taste, feedback and exposure are read-only until an editor acts. */
 export function usePicks(): { picks: PickCard[]; loaded: boolean; refilled: boolean; day: string } {
   const docs = useDocsQuery("discover");
   const prices = usePrices();
   const catalog = useCatalog();
   const { cards, failed: cardsFailed } = useCards();
   const { collections, loaded: listLoaded } = useCollections();
-  const day = today();
+  const [day, setDay] = useState(today);
+  const { feed } = useUpcoming();
+  useEffect(() => {
+    const refresh = () => {
+      if (!document.hidden && window.scrollY < 40 && !document.querySelector(".pane,[role=dialog]"))
+        setDay(today());
+    };
+    const timer = window.setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   const shown = useStore(shownStore);
+  const recent = useMemo(() => new Set(shown.day === day ? shown.yesterday : shown.seen), [shown, day]);
   const keep = keptToday(shown, day);
   const tabDepth = depthToday(useStore(depthStore), day);
   const saved = useMemo(
-    () => (docs.data ?? []).map((d) => withSyncedPrice(parsePick(d.id, d.data), prices.data)),
-    [docs.data, prices.data],
+    () =>
+      (docs.data ?? []).flatMap((d) => {
+        const p = currentPick(d.id, d.data, catalog.data);
+        return p ? withSyncedPrice(p, prices.data) : [];
+      }),
+    [docs.data, prices.data, catalog.data],
   );
   const input = useMemo(
     (): RefillInput | null =>
@@ -47,9 +57,11 @@ export function usePicks(): { picks: PickCard[]; loaded: boolean; refilled: bool
             collections: collections.map((c) => c.name),
             day,
             keep,
+            recent,
+            daily: true,
           }
         : null,
-    [catalog.data, docs.data, listLoaded, cards, saved, collections, day, keep],
+    [catalog.data, docs.data, listLoaded, cards, saved, collections, day, keep, recent],
   );
   const art = useWarmedArt(useArtIndex(), input, artWarmup);
   const depth = useMemo(
@@ -58,10 +70,18 @@ export function usePicks(): { picks: PickCard[]; loaded: boolean; refilled: bool
   );
   const refill = useMemo(() => (input ? refillPicks({ ...input, art, depth }) : []), [input, art, depth]);
   const out = useMemo(() => (input ? offThemePicks({ ...input, art }) : null), [input, art]);
-  useDropPicks(out?.drop ?? null);
   const picks = useMemo(
-    () => [...saved, ...refill].filter((p) => !out?.hidden.has(p.id)),
-    [saved, out, refill],
+    () =>
+      input
+        ? dailyPicks(
+            { ...input, art, picks: saved.filter((p) => !out?.hidden.has(p.id)) },
+            refill,
+            feed,
+            shown.day === day ? (shown.order ?? []) : [],
+            depth,
+          )
+        : saved,
+    [input, art, saved, out, refill, feed, shown, day, depth],
   );
   return {
     picks,
@@ -70,35 +90,4 @@ export function usePicks(): { picks: PickCard[]; loaded: boolean; refilled: bool
     refilled: input !== null,
     day,
   };
-}
-
-/** Picks already sent for deleting, once each per visit, whichever screen asked first. */
-const dropped = new Set<string>();
-
-/**
- * Deletes waiting picks that no longer fit their collection (a Zekrom left in Mew & Mewtwo), when the
- * signed-in account can edit the list. They're hidden either way; a failed delete is tried again next visit.
- */
-function useDropPicks(ids: ReadonlySet<string> | null): void {
-  const { canWrite, markReadOnly } = useAuth();
-  const { mutate } = useDocWrite("discover");
-  const qc = useQueryClient();
-  useEffect(() => {
-    if (!canWrite || !ids) return;
-    for (const id of ids)
-      if (!dropped.has(id)) {
-        dropped.add(id);
-        mutate(
-          { kind: "delete", id },
-          {
-            onError: (e) => {
-              if (e instanceof WriteError && e.code === "denied") markReadOnly();
-              // A failed delete puts back the table as it was before it, which may hold picks other
-              // deletes have since removed; the server's copy settles it.
-              void qc.invalidateQueries({ queryKey: docKeys.discover });
-            },
-          },
-        );
-      }
-  }, [canWrite, ids, mutate, markReadOnly, qc]);
 }

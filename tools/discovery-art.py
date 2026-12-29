@@ -19,7 +19,7 @@ base = Path('src/features/explore')
 groups = defaultdict(list)
 
 def add(key, name, artist, vector):
-    if not vector or not artist or artist in ('—', 'Unknown'):
+    if not vector:
         return
     # Compare the interior illustration, away from rules, borders and foil.
     values = [v for b in vector for v in (b >> 4, b & 15)]
@@ -27,25 +27,28 @@ def add(key, name, artist, vector):
     if max(crop) - min(crop) < 5:
         return
     colour = values[104:120]
-    label = re.sub(r'\s+\(.*', '', name).lower(), artist.lower()
+    label = re.sub(r'\s+(?:\(|- \d).*', '', name).lower()
+    artist = artist.lower() if artist not in ('—', 'Unknown') else ''
+    if 'energy' in label or 'code card' in label:
+        return
     # Complete linkage prevents drifting through a chain of lookalikes.
     for group in groups[label]:
-        if all(sum((a-b)**2 for a,b in zip(crop,c)) <= 32 and
-               sum((a-b)**2 for a,b in zip(colour,t)) <= 14 for _,c,t in group):
-            group.append((key,crop,colour))
+        if all((not artist or not credit or artist == credit) and
+               sum((a-b)**2 for a,b in zip(crop,c)) <= (32 if artist and credit else 36) and
+               sum((a-b)**2 for a,b in zip(colour,t)) <= 14 for _,c,t,credit in group):
+            group.append((key,crop,colour,artist))
             return
-    groups[label].append([(key,crop,colour)])
+    groups[label].append([(key,crop,colour,artist)])
 
 for row in catalog['cards']:
-    if len(row)<7: continue
-    pid,name,_,_,_,_,a,*_=row
-    if a >= 0:
-        add(pid,name,catalog['artists'][a],vectors.get(pid))
+    pid,name,_,_,_,_,*extra=row
+    a = extra[0] if extra else -1
+    add(pid,name,catalog['artists'][a] if a >= 0 else '',vectors.get(pid))
 for v,num,name,_,artist,_,_,filename in json.loads((base/'gems/printings.json').read_text()):
     f=Path(sys.argv[1])/filename.split('?')[0]
     if f.exists():
         add(f"gem:CBB{v}C-{num[:5].replace(' ', '')}",name,artist,fingerprint(f))
-rows = [[key for key,_,_ in g] for batches in groups.values() for g in batches if len(g)>1]
+rows = [[key for key,_,_,_ in g] for batches in groups.values() for g in batches if len(g)>1]
 if len(rows)<1000 or not any(isinstance(i,str) for row in rows for i in row):
     raise SystemExit('Incomplete input')
 (base/'recs/illustrations.json').write_text('[\n'+',\n'.join('  '+json.dumps(row) for row in rows)+'\n]\n')

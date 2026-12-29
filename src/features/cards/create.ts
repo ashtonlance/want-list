@@ -121,8 +121,8 @@ export function useAddCards() {
   const fromPick = useCallback(
     async (p: PickCard, want: WantOrGot, coll: string): Promise<boolean> => {
       const got = want === "got";
-      const id = printingId(cards, [p.name, p.set, p.number].join(" "), p.tcgProduct);
-      const existing = findOnList(cards, { ...p, pid: p.tcgProduct, jp: p.lang === "JP" });
+      const id = printingId(cards, [p.name, p.set, p.number].join(" "), p.gemCard?.id ?? p.tcgProduct);
+      const existing = findOnList(cards, p.gemCard ?? { ...p, pid: p.tcgProduct, jp: p.lang === "JP" });
       const ok = existing
         ? await updateExisting(existing, got, coll)
         : await createPriced(
@@ -135,7 +135,14 @@ export function useAddCards() {
               ask: marketAsk(p.market, p.priceAsOf),
               listing: p.tcgProduct ? tcgListing(p.tcgProduct) : null,
               img: p.img,
-              imgSource: "tcgdex",
+              variant: p.gemCard ? p.rarity + " · " + p.gemCard.gem.finish : "",
+              imgSource: p.gemCard
+                ? p.img?.includes("pikapanda.nl/")
+                  ? "pikapanda"
+                  : "tcgguy"
+                : p.tcgProduct
+                  ? "tcgplayer"
+                  : "tcgdex",
               status: got ? "got" : "want",
               tcgProduct: p.tcgProduct ?? null,
               ...inColl(coll),

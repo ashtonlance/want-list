@@ -1,42 +1,61 @@
 import { useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import type { Doc } from "~/data/docs";
+import { docKeys } from "~/data/keys";
 import { useDocWrite } from "~/data/useDocs";
 import { useToast } from "~/ui/Toast";
-import { statusPatch, type PickCard, type PickStatus } from "./picks";
+import { statusPatch, type PickCard, type PickStatus, type Feedback } from "./picks";
 
-/**
- * Passes on a pick or brings it back, saving the whole pick the first time for a refill pick.
- * From a tile the toast offers Undo, since the tile goes away.
- */
-export function usePickStatus(): (p: PickCard, status: PickStatus, withUndo?: boolean) => Promise<void> {
-  const discover = useDocWrite("discover");
+/** A signal belongs to this pick and its collection. It never updates the list. */
+export function usePickStatus() {
+  const { mutateAsync } = useDocWrite("discover");
   const { toast, toastUndo } = useToast();
-  const { mutateAsync } = discover;
-  const write = useCallback(
-    async (p: PickCard, status: PickStatus): Promise<boolean> => {
+  const qc = useQueryClient();
+  return useCallback(
+    async (p: PickCard, status: PickStatus, withUndo = false, signal?: Feedback) => {
+      const feedback = signal ?? (status === "passed" ? "skip" : null);
+      const stamp = new Date().toISOString();
+      const message =
+        status === "passed"
+          ? "Passed on " + p.name
+          : p.status === "passed"
+            ? "Brought back " + p.name
+            : feedback === "more"
+              ? "More like " + p.name
+              : "Preference cleared";
       try {
-        await mutateAsync({ kind: "merge", id: p.id, patch: statusPatch(p, status) });
-        return true;
+        await mutateAsync({
+          kind: "merge",
+          id: p.id,
+          patch: { ...statusPatch(p, status), feedback, feedbackAt: stamp },
+        });
       } catch {
         toast("Couldn't save that. Try again.");
-        return false;
+        return;
       }
+      if (!withUndo) {
+        toast(message);
+        return;
+      }
+      toastUndo(message, () => {
+        const last = qc.getQueryData<Doc[]>(docKeys.discover)?.find((d) => d.id === p.id)?.data;
+        if (last?.feedbackAt !== stamp || last.status !== status) {
+          toast("This pick has changed.");
+          return;
+        }
+        void mutateAsync({
+          kind: "update",
+          id: p.id,
+          build: (data) =>
+            data.feedbackAt === stamp && data.status === status
+              ? { status: p.status, feedback: p.feedback ?? null, feedbackAt: p.feedbackAt ?? null }
+              : null,
+        }).then(
+          (result) => toast(result ? "Undone" : "This pick has changed."),
+          () => toast("Couldn't undo. Try again."),
+        );
+      });
     },
-    [mutateAsync, toast],
+    [qc, mutateAsync, toast, toastUndo],
   );
-  const save = useCallback(
-    async (p: PickCard, status: PickStatus, withUndo = false): Promise<void> => {
-      if (!(await write(p, status))) return;
-      const message = status === "passed" ? `Passed on ${p.name}` : `Brought back ${p.name}`;
-      if (withUndo && status === "passed")
-        // The pick is saved by now, so bringing it back is a plain status change.
-        toastUndo(message, () => {
-          void write({ ...p, auto: false }, "new").then((ok) => {
-            if (ok) toast(`Brought back ${p.name}`);
-          });
-        });
-      else toast(message);
-    },
-    [write, toast, toastUndo],
-  );
-  return save;
 }

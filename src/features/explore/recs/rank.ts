@@ -1,7 +1,9 @@
 import type { Catalog } from "~/features/catalog/catalog";
 import { matchSeeds, percentiles, rowOf, type ArtIndex, type ArtMatch } from "./art";
+
+import type { titleIntent } from "./title";
 import { eraLabel, poolsOf, type CardFeatures } from "./features";
-import { lookFit, typesOf, type LookTheme } from "./look";
+import { namesScene, lookFit, typesOf, type LookTheme } from "./look";
 import {
   buildTaste,
   distributionAffinity,
@@ -184,6 +186,7 @@ const titleCase = (s: string) =>
   s.replace(/(^|[\s-])(\p{L})/gu, (_m, sep: string, ch: string) => sep + ch.toUpperCase());
 
 export interface CollectionInput {
+  title?: ReturnType<typeof titleIntent>;
   coll: string;
   examples: readonly Example[];
   /** The Pokémon the collection is about, or null (see pokemonTheme). Picks are only ever those Pokémon. */
@@ -201,6 +204,7 @@ export interface CollectionInput {
 /** Every candidate worth suggesting for a collection, best first, each with the reason it was picked. */
 export function rankForCollection({
   coll,
+  title,
   examples,
   theme,
   look,
@@ -210,20 +214,52 @@ export function rankForCollection({
   day,
 }: CollectionInput): Scored[] {
   const taste = buildTaste(examples, theme);
-  if (!taste.yes) return [];
+  if (!taste.yes && !title?.explicit && !look) return [];
+  const scene = !!look && namesScene(coll);
   const jpOk = examples.some((e) => e.weight > 0 && e.f.jp);
   const commonsOk = taste.commonShare >= COMMON_SHARE;
   const out: Scored[] = [];
   const pools = poolsOf(features);
-  for (const i of commonsOk ? pools.priced : pools.rare) {
+  for (const i of commonsOk || title?.explicit || !taste.yes ? pools.all : pools.rare) {
     const f = features[i];
-    if (!f || (f.jp && !jpOk)) continue;
+    if (!f || (title?.explicit && !title.matches(f))) continue;
     const row = rows ? (rows[i] ?? -1) : -1;
     const fit = look ? lookSignal(look, f, row) : null;
     if (fit && !fit.fits) continue;
-    const s = scoreCard(f, taste, artSignal(art, row), fit, coll);
+    let s = taste.yes ? scoreCard(f, taste, artSignal(art, row), fit, coll) : null;
+    if (title?.explicit || (fit && (!taste.yes || scene))) {
+      const signal = fit?.shared.label
+        ? fit.shared.label + (fit.shared.kind === "type" ? " type" : "")
+        : title?.family
+          ? "Evolution line"
+          : title?.artist
+            ? "Art by " + title.artist
+            : title?.lang === "JP"
+              ? "Japanese printing"
+              : title?.lang === "EN"
+                ? "English printing"
+                : "Catalog match";
+      const direct = f.species.some((sp) => title?.direct?.has(speciesKey(sp)));
+      const strength = (direct ? 2 : 0) + (fit ? fit.value * 6 : 0) + f.tier * 0.32;
+      const score = (s?.score ?? 0) + strength + 3;
+
+      s = {
+        f,
+        score,
+        kind: "look",
+        uncapped: { species: !!title?.family, artist: !!title?.artist || s?.uncapped.artist === true },
+        explain: () =>
+          direct
+            ? "Named in " + coll
+            : signal.toLowerCase() === coll.toLowerCase()
+              ? "Matches the title · " + coll
+              : signal + " · " + coll,
+      };
+    }
     if (!s) continue;
-    s.score += 0.3 * dayHash(f.c.pid, day);
+    // Prefer known full art between comparable matches, below strong price or identity signals.
+    s.score +=
+      (f.fullArt ? 2.6 : 0) + 0.55 * dayHash(f.c.pid, day) - (f.jp && !jpOk && !title?.lang ? 2.25 : 0);
     out.push(s);
   }
   return out.sort((a, b) => b.score - a.score || b.f.date.localeCompare(a.f.date));
@@ -276,7 +312,7 @@ function scoreCard(
   const tier = distributionAffinity(t, "tier", f.tier);
   const era = distributionAffinity(t, "era", f.era);
   if (!named && (tier < 0.6 || era < 0.5)) return null;
-  const band = distributionAffinity(t, "band", f.band);
+  const band = f.band < 0 ? 0 : distributionAffinity(t, "band", f.band);
 
   const parts: Record<Exclude<ReasonKind, "plain">, number> = {
     look: look ? WEIGHTS.look * look.value : 0,
@@ -345,7 +381,7 @@ function reasonFor(
     case "species":
       return `Another ${titleCase(species)}, like ${cardsWord(t.speciesCount.get(species) ?? 0)} in ${coll}`;
     case "art":
-      return seed ? `Looks like your ${seed.name}` : `Looks like the cards in ${coll}`;
+      return seed ? `Similar art to ${seed.name}` : `Looks like the cards in ${coll}`;
     case "tier":
       return `${f.rarity || "Full art"}, like most of ${coll}`;
     case "era":
@@ -372,10 +408,10 @@ export interface WildInput {
 }
 
 const CAPPED = { species: false, artist: false } as const;
-const WILD_REASON = `A fun full art card under $${String(WILD_PRICE[1])}`;
+const WILD_REASON = `Full art up to $${String(WILD_PRICE[1])}`;
 
 /**
- * Wildcards: cheap English full art of Pokémon he doesn't collect, mostly a daily shuffle, nudged toward
+ * Wildcards: affordable or unpriced full art of Pokémon he doesn't collect, mostly a daily shuffle, nudged toward
  * artists and looks he likes and away from what he passed on.
  */
 export function rankWildcards({ liked, passed, features, collected, art, rows, day }: WildInput): Scored[] {
@@ -383,7 +419,7 @@ export function rankWildcards({ liked, passed, features, collected, art, rows, d
   const out: Scored[] = [];
   for (const i of poolsOf(features).fullArt) {
     const f = features[i];
-    if (!f || f.jp || f.price < WILD_PRICE[0] || f.price > WILD_PRICE[1]) continue;
+    if (!f || (f.price > 0 && f.price < WILD_PRICE[0]) || f.price > WILD_PRICE[1]) continue;
     if (f.species.some((s) => collected.has(s))) continue;
     const sig = artSignal(art, rows ? (rows[i] ?? -1) : -1);
     const artist = identityAffinity(taste, "artist", f.artist);
@@ -406,9 +442,15 @@ export function rankWildcards({ liked, passed, features, collected, art, rows, d
         explain: () => `Art by ${f.artist}, who drew ${cardsWord(drew)} you collect`,
       });
     } else if (seed) {
-      out.push({ f, score, kind: "art", uncapped: CAPPED, explain: () => `Looks like your ${seed.name}` });
+      out.push({ f, score, kind: "art", uncapped: CAPPED, explain: () => `Similar art to ${seed.name}` });
     } else {
-      out.push({ f, score, kind: "plain", uncapped: CAPPED, explain: () => WILD_REASON });
+      out.push({
+        f,
+        score,
+        kind: "plain",
+        uncapped: CAPPED,
+        explain: () => (f.price ? WILD_REASON : "Full art · No price yet"),
+      });
     }
   }
   return out.sort((a, b) => b.score - a.score);

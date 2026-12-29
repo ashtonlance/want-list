@@ -112,6 +112,44 @@ export function sceneStats(index: ArtIndex): SceneStats | null {
 }
 
 /** A name as lower-case words. */
+function titleWords(coll: string) {
+  const aliases: Record<string, string> = {
+    ghostly: "spooky",
+    haunting: "spooky",
+    oceans: "ocean",
+    undersea: "underwater",
+    galactic: "cosmic",
+    forests: "forest",
+    cutesy: "cute",
+  };
+  const name = new Set(
+    words(coll)
+      .map((w) => aliases[w] ?? w)
+      .filter(
+        (w) =>
+          ![
+            "light",
+            "dark",
+            "deep",
+            "black",
+            "white",
+            "clean",
+            "field",
+            "japanese",
+            "japan",
+            "gems",
+            "gem",
+            "golden",
+            "play",
+          ].includes(w),
+      ),
+  );
+  return name;
+}
+export function namesScene(coll: string) {
+  const name = titleWords(coll);
+  return file.scenes.some((s) => s.words.some((w) => name.has(w)));
+}
 const words = (s: string) => s.toLowerCase().match(/\p{L}+/gu) ?? [];
 
 /** Catalog share of each type among cards with a Pokémon, worked out once per catalog. */
@@ -134,6 +172,7 @@ function typeBase(features: readonly CardFeatures[]): Map<string, number> {
 
 export interface LookInput {
   coll: string;
+  useTitle?: boolean;
   /** The cards he listed or added for it. */
   kept: readonly CardFeatures[];
   /** Every catalog card's features, for how common each type is. */
@@ -147,7 +186,14 @@ export interface LookInput {
  * The look a collection's cards share (see LookTheme), or null when they share none worth following.
  * Without art fingerprints it can only be types.
  */
-export function lookTheme({ coll, kept, features, index, rowOf }: LookInput): LookTheme | null {
+export function lookTheme({
+  coll,
+  useTitle = false,
+  kept,
+  features,
+  index,
+  rowOf,
+}: LookInput): LookTheme | null {
   // Types: a clear majority, well above how common the type is anyway.
   const withTypes = kept.map(typesOf).filter((ts) => ts.length);
   const count = new Map<string, number>();
@@ -164,16 +210,41 @@ export function lookTheme({ coll, kept, features, index, rowOf }: LookInput): Lo
           .map(([t]) => t),
   );
 
+  // A named scene supplies a prior even without any collection examples.
+  const name = titleWords(coll);
+  const fallback: Record<string, string> = {
+    forest: "grass",
+    woods: "grass",
+    woodland: "grass",
+    ocean: "water",
+    underwater: "water",
+    sea: "water",
+    reef: "water",
+    spooky: "ghost",
+    ghost: "ghost",
+    haunted: "ghost",
+    ghosts: "ghost",
+    volcano: "fire",
+  };
+  const namedTypes = new Set([...name].flatMap((w) => fallback[w] ?? []));
+  if (useTitle && namedTypes.size) {
+    types.clear();
+    for (const t of namedTypes) types.add(t);
+  }
   // Scenes: what the cards show on average, boosted where the name asks for it.
   const stats = index ? sceneStats(index) : null;
   const rows = index ? kept.map(rowOf).filter((r) => r >= 0) : [];
   const scenes: { s: number; label: string; weight: number }[] = [];
-  if (index && stats && rows.length >= MIN_CARDS) {
-    const name = new Set(words(coll));
+  if (index && stats && (useTitle || rows.length >= MIN_CARDS)) {
     file.scenes.forEach((scene, s) => {
       let shown = 0;
       for (const r of rows) shown += (along(index, r, s) - (stats.mean[s] ?? 0)) / (stats.spread[s] ?? 1);
-      shown /= rows.length;
+      shown /= Math.max(1, rows.length);
+      if (useTitle && scene.words.some((w) => name.has(w))) {
+        scenes.push({ s, label: scene.label, weight: 3 + Math.max(0, shown) });
+        return;
+      }
+      if (rows.length < MIN_CARDS) return;
       const weight = shown + (scene.words.some((w) => name.has(w)) ? NAME_BOOST : 0);
       if (shown >= SCENE_SHOWN && weight >= SCENE_MIN) scenes.push({ s, label: scene.label, weight });
     });
