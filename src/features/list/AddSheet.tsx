@@ -1,3 +1,4 @@
+import { PrintingNotice } from "~/features/cards/PrintingNotice";
 import {
   lazy,
   Suspense,
@@ -441,6 +442,12 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
                   {...field("link")}
                 />
               </Label>
+              <PrintingNotice
+                cards={cards}
+                candidate={draft}
+                catalog={catalog.data}
+                collection={cleanName(draft.coll)}
+              />
               {duplicate ? (
                 <p role="alert" className="wide hint">
                   Already on your list. Save again only for a separate record. Edit quantity for an extra

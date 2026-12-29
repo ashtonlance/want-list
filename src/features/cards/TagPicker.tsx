@@ -1,3 +1,4 @@
+import { PrintingNotice } from "~/features/cards/PrintingNotice";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -17,6 +18,7 @@ export function TagPicker({ card: c, cards }: { card: Card; cards: readonly Card
     void save(c, addToCollection(c, n, collectionCards(cards, n).length), `Added to ${n}`);
   return (
     <div className="picker">
+      <PrintingNotice cards={cards} candidate={c} collection={cleanName(name)} />
       {colls.map((n) => (
         <Toggle
           key={n}

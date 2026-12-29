@@ -12,7 +12,7 @@ import { today } from "~/lib/format";
 import { useStore } from "~/lib/store";
 import { WILDCARDS, withSyncedPrice, type PickCard } from "./picks";
 import { depthOf, depthStore, depthToday } from "./recs/depth";
-import { keptToday, shownStore } from "./recs/shown";
+import { keptToday, shownStore, FEED_VERSION } from "./recs/shown";
 import { useArtIndex } from "./recs/useArtIndex";
 
 /** Taste, feedback and exposure are read-only until an editor acts. */
@@ -55,6 +55,7 @@ export function usePicks(): { picks: PickCard[]; loaded: boolean; refilled: bool
   const ranked = useQuery({
     queryKey: [
       "daily-feed",
+      FEED_VERSION,
       day,
       snapshot(cat),
       snapshot(cards),

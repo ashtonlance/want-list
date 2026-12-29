@@ -1,3 +1,4 @@
+import { PrintingNotice } from "~/features/cards/PrintingNotice";
 import { PriceHelp } from "~/features/cards/PriceHelp";
 import { Pokedex } from "~/features/dex/Pokedex";
 import { printings } from "./recs/illustrations";
@@ -124,6 +125,7 @@ function PickDetail({ pick }: { pick: PickCard }) {
 
 /** Add to a collection as wanted or owned, or pass on it (and bring it back). */
 function PickActions({ pick: p }: { pick: PickCard }) {
+  const { cards } = useCards();
   const { fromPick } = useAddCards();
   const initial = p.coll === WILDCARDS ? "" : p.coll;
   const [busy, setBusy] = useState(false);
@@ -141,20 +143,23 @@ function PickActions({ pick: p }: { pick: PickCard }) {
       </p>
       <CollectionDestination compact cardName={p.name} initial={initial} disabled={busy}>
         {(coll, editing) => (
-          <div className="detail-acts" style={{ marginTop: 4 }}>
-            <Button
-              variant="default"
-              className="w-full"
-              data-act="want"
-              disabled={busy || editing}
-              onClick={() => void add("want", coll)}
-            >
-              Want it
-            </Button>
-            <Button disabled={busy || editing} onClick={() => void add("got", coll)}>
-              Got it
-            </Button>
-          </div>
+          <>
+            <PrintingNotice cards={cards} candidate={p} collection={coll} />
+            <div className="detail-acts" style={{ marginTop: 4 }}>
+              <Button
+                variant="default"
+                className="w-full"
+                data-act="want"
+                disabled={busy || editing}
+                onClick={() => void add("want", coll)}
+              >
+                Want it
+              </Button>
+              <Button disabled={busy || editing} onClick={() => void add("got", coll)}>
+                Got it
+              </Button>
+            </div>
+          </>
         )}
       </CollectionDestination>
     </div>

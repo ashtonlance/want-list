@@ -5,6 +5,7 @@ import type { KeptPick } from "../refill";
 import type { PickCard } from "../picks";
 
 /** Refill picks shown on a day. Saved, so reopening the app the same day shows the same picks. */
+export const FEED_VERSION = 3;
 interface Shown {
   day: string;
   picks: KeptPick[];
@@ -26,9 +27,9 @@ function parse(raw: string | null): Shown {
     });
     return {
       day: str(v.day) ?? "",
-      picks: v.version === 2 ? picks : [],
-      version: 2,
-      order: v.version === 2 ? strArray(v.order) : [],
+      picks: v.version === FEED_VERSION ? picks : [],
+      version: FEED_VERSION,
+      order: v.version === FEED_VERSION ? strArray(v.order) : [],
       seen: strArray(v.seen),
       yesterday: strArray(v.yesterday),
     };
@@ -66,7 +67,7 @@ export function rememberShown(picks: readonly PickCard[], day: string, { orderOn
       return prev;
     return {
       day,
-      version: 2,
+      version: FEED_VERSION,
       picks: [...kept, ...fresh],
       order: [...ordered],
       seen: [...seen],

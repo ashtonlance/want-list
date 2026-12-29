@@ -1,3 +1,4 @@
+import type { PrintMatch } from "~/features/cards/printingMatches";
 import { isGot } from "~/features/cards/pricing";
 import type { Card } from "~/features/cards/types";
 import { formatMoney } from "~/lib/format";
@@ -42,12 +43,16 @@ export function catalogLightbox(
   c: { id: string; name: string; set: string; number: string; market: number | null },
   src: string,
   mark: string | undefined,
-  want: { coll: string; run: () => Promise<boolean> } | null,
+  want: { match?: PrintMatch; coll: string; run: () => Promise<boolean> } | null,
 ): LightboxItem {
   const item = exploreLightbox(c, src, mark);
   if (mark || !want) return item;
   const { title } = quickWantLabels(c.name, want.coll);
-  return { ...item, action: { key: c.id, label: title, doneLabel: "On your list", run: want.run } };
+  return {
+    ...item,
+    caption: want.match ? item.caption + " · " + want.match.text : item.caption,
+    action: { key: c.id, label: title, doneLabel: "On your list", run: want.run },
+  };
 }
 
 /** "Want Pikachu, add to Kanto" and "Want it (adds to Kanto)", for a quick add button. */

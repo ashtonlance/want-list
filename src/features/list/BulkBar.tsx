@@ -1,3 +1,4 @@
+import { BulkPrintingNotice } from "~/features/cards/PrintingNotice";
 import { useRef, type SubmitEvent } from "react";
 import { prefs } from "~/app/prefs";
 import { Button } from "~/components/ui/button";
@@ -77,6 +78,7 @@ export function BulkBar({ cards, visible, coll }: Props) {
             </Button>
           </div>
         </div>
+        <BulkPrintingNotice cards={cards} selected={selected} collection={cleanName(bulkColl)} />
         <form className="inline-form" autoComplete="off" onSubmit={add}>
           <Input
             ref={input}

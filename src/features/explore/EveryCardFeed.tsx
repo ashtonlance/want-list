@@ -1,3 +1,4 @@
+import { printingMatches } from "~/features/cards/printingMatches";
 import type { ReactNode } from "react";
 import { Empty } from "~/components/ui/empty";
 import { useCallback, useMemo, useRef } from "react";
@@ -84,11 +85,13 @@ export function EveryCardFeed({
       if (!row) return null;
       const d = catalogLiveCard(cat, row);
       if (!d.img) return null;
-      const want = canWrite ? { coll: addTo, run: () => fromLive(d, "want", addTo) } : null;
+      const want = canWrite
+        ? { coll: addTo, match: printingMatches(cards, d, addTo)[0], run: () => fromLive(d, "want", addTo) }
+        : null;
       const item = catalogLightbox(d, d.img, listMark(onList(d)), want);
       return { ...item, onDetails: () => open({ live: d.id }) };
     },
-    [cat, onList, canWrite, fromLive, addTo, open],
+    [cat, onList, cards, canWrite, fromLive, addTo, open],
   );
   const photoOf = usePhotoFeed(feedRows, toPhoto);
 
@@ -118,6 +121,7 @@ export function EveryCardFeed({
       if (!row) return null;
       const d = catalogLiveCard(cat, row);
       const have = onList(d);
+      const match = canWrite && !have ? printingMatches(cards, d, addTo)[0] : undefined;
       const mark = artistMarks && have ? (isGot(have) ? "Owned" : "Wanted") : "";
       return (
         <ExCard
@@ -134,6 +138,7 @@ export function EveryCardFeed({
           printing={d.rarity}
           onOpen={() => open({ live: d.id }, d.id)}
           onPhoto={photoOf(at)}
+          match={match}
           line={
             <>
               <PriceTag market={d.market} />
@@ -150,14 +155,19 @@ export function EveryCardFeed({
               ) : have ? (
                 <AddedMark have={isGot(have)} />
               ) : canWrite ? (
-                <QuickWant name={d.name} coll={addTo} onWant={() => fromLive(d, "want", addTo)} />
+                <QuickWant
+                  match={match}
+                  name={d.name}
+                  coll={addTo}
+                  onWant={() => fromLive(d, "want", addTo)}
+                />
               ) : null}
             </>
           }
         />
       );
     },
-    [cat, onList, artistMarks, open, photoOf, canWrite, addTo, fromLive, alternateImages],
+    [cat, onList, artistMarks, open, photoOf, cards, canWrite, addTo, fromLive, alternateImages],
   );
 
   return (

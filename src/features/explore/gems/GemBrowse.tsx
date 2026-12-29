@@ -1,3 +1,4 @@
+import { printingMatches } from "~/features/cards/printingMatches";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
 import { useOverlayNav } from "~/app/overlayNav";
@@ -283,7 +284,9 @@ function GemGrid({
   const { open } = useOverlayNav();
   const toPhoto = useCallback(
     (d: GemCard) => {
-      const want = canWrite ? { coll: addTo, run: () => fromLive(d, "want", addTo) } : null;
+      const want = canWrite
+        ? { coll: addTo, match: printingMatches(cards, d, addTo)[0], run: () => fromLive(d, "want", addTo) }
+        : null;
       const item = catalogLightbox(d, d.img, listMark(onList(d)), want);
       return {
         ...item,
@@ -292,12 +295,13 @@ function GemGrid({
         onDetails: () => open({ live: d.id }),
       };
     },
-    [canWrite, addTo, fromLive, onList, open],
+    [cards, canWrite, addTo, fromLive, onList, open],
   );
   const photoOf = usePhotoFeed(rows, toPhoto);
   const tile = useCallback(
     (d: GemCard, at: number) => {
       const have = onList(d);
+      const match = canWrite && !have ? printingMatches(cards, d, addTo)[0] : undefined;
       const average = guide?.items[gemIdentity(d)?.key ?? ""]?.average;
       return (
         <ExCard
@@ -315,6 +319,7 @@ function GemGrid({
           printing={`${d.rarity} · ${d.gem.finish}`}
           onOpen={() => open({ live: d.id }, d.id)}
           onPhoto={photoOf(at)}
+          match={match}
           line={
             <>
               {average ? (
@@ -333,14 +338,19 @@ function GemGrid({
               {have ? (
                 <AddedMark have={isGot(have)} />
               ) : canWrite ? (
-                <QuickWant name={d.name} coll={addTo} onWant={() => fromLive(d, "want", addTo)} />
+                <QuickWant
+                  match={match}
+                  name={d.name}
+                  coll={addTo}
+                  onWant={() => fromLive(d, "want", addTo)}
+                />
               ) : null}
             </>
           }
         />
       );
     },
-    [onList, open, photoOf, canWrite, addTo, fromLive, guide],
+    [onList, open, photoOf, cards, canWrite, addTo, fromLive, guide],
   );
   return rows.length ? (
     <VirtualGrid className="ex-grid" items={rows} renderItem={tile} scrollKey={scrollKey} />

@@ -1,3 +1,4 @@
+import { PrintingNotice } from "~/features/cards/PrintingNotice";
 import { CardImage } from "~/ui/CardImage";
 import { Button } from "~/components/ui/button";
 import { useMemo, useState, type ReactNode } from "react";
@@ -78,6 +79,7 @@ export function CatalogTiles({ cat, rows, coll, addAs, reviewFirst, children }: 
               </p>
             </div>
           </div>
+          <PrintingNotice cards={cards} candidate={catalogLiveCard(cat, confirm)} collection={coll} />
           <div className="mt-2 flex gap-2">
             <Button type="button" className="min-h-11 px-3" onClick={() => setConfirm(null)}>
               Cancel

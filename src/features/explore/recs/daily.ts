@@ -18,6 +18,8 @@ import { sceneScore, namesScene } from "./look";
 import { dayHash } from "./rank";
 import type { RefillInput } from "../refill";
 
+import { savedArtwork } from "~/features/cards/printingMatches";
+import { printingFocus, DAILY_OPEN } from "./mix";
 const byIdentity = new Map(gems.map((g) => [gemIdentity(g)?.key, g]));
 interface Profile {
   references: Vector[];
@@ -229,13 +231,16 @@ export function dailyPicks(
     );
     const preview = wild ? ordered.find((p) => p.preview && !recent?.has(artKey(p))) : null;
     if (preview) ordered.unshift(preview);
+    let extras = 0;
+    const preferNew = !printingFocus(coll, catalog);
     for (const p of ordered) {
       const k = artKey(p);
       if (groups.has(k)) continue;
       groups.add(k);
       pool.push(p);
       taken.add(printKey(p));
-      if (groups.size >= amount) break;
+      if (preferNew && extras < DAILY_OPEN && savedArtwork(cards, p.gemCard ?? null)) extras++;
+      if (groups.size >= amount + extras) break;
     }
   }
   for (const row of previews) {
@@ -302,7 +307,12 @@ export function dailyPicks(
         (repeat ? 8 : 0) +
         dayHash(p.tcgProduct ?? p.rank, day) * 0.45;
       return {
-        available: p.status === "new" && !isPickAdded(cards, p),
+        // Don't let an alternate consume the leading diversity slots. Keep
+        // the exact candidate in the pool for language and printing searches.
+        available:
+          (printingFocus(p.coll, catalog) || !savedArtwork(cards, p.gemCard ?? p.tcgProduct)) &&
+          p.status === "new" &&
+          !isPickAdded(cards, p),
         key: artKey(p),
         p: { ...p, release, preview, reason: gap ? "Missing evolution · " + p.coll : p.reason },
         score,

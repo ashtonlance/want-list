@@ -1,4 +1,5 @@
-import { DAILY_OPEN } from "./recs/mix";
+import { savedArtwork } from "~/features/cards/printingMatches";
+import { DAILY_OPEN, printingFocus } from "./recs/mix";
 import { cleanCatalogName, setOf, type Catalog, type CatalogCard } from "~/features/catalog/catalog";
 import { pidOf } from "~/features/cards/pricing";
 import type { Card } from "~/features/cards/types";
@@ -449,14 +450,23 @@ export function refillPicks(input: RefillInput & RefillDepth): PickCard[] {
   for (const coll of order) {
     let need = needOf(coll);
     if (need <= 0) continue;
+    // Retain alternate printings for explicit filters, but let the worker
+    // replace their slots with fresh art. Bound the extra pool to one page.
+    const preferNew = input.daily && !printingFocus(coll, cat);
+    let extras = DAILY_OPEN;
     let rank = 0;
     const perSpecies = new Map<string, number>();
     const perArtist = new Map<string, number>();
     const place = (f: CardFeatures, reason: string) => {
+      taken.add(f.c.pid);
+      if (preferNew && extras && savedArtwork(input.cards, f.c.pid)) {
+        extras--;
+        out.push(toPick(f, cat, coll, rank++, reason));
+        return;
+      }
       const sp = f.species[0] ?? f.name;
       perSpecies.set(sp, (perSpecies.get(sp) ?? 0) + 1);
       if (f.artist) perArtist.set(f.artist, (perArtist.get(f.artist) ?? 0) + 1);
-      taken.add(f.c.pid);
       out.push(toPick(f, cat, coll, rank++, reason));
       need--;
     };

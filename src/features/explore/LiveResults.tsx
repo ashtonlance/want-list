@@ -1,3 +1,4 @@
+import { printingMatches } from "~/features/cards/printingMatches";
 import { Button } from "~/components/ui/button";
 import { Empty } from "~/components/ui/empty";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -66,12 +67,18 @@ export function LiveResults({ set }: { set: string }) {
             d,
             src,
             listMark(onList(d)),
-            canWrite ? { coll: addTo, run: () => fromLive(d, "want", addTo) } : null,
+            canWrite
+              ? {
+                  coll: addTo,
+                  match: printingMatches(cards, d, addTo)[0],
+                  run: () => fromLive(d, "want", addTo),
+                }
+              : null,
           )
         : exploreLightbox({ name: b.name, set: "", number: b.localId, market: null }, src);
       return { ...item, onDetails: () => open({ live: b.id }) };
     },
-    [tiles.map, onList, canWrite, fromLive, addTo, open],
+    [tiles.map, onList, cards, canWrite, fromLive, addTo, open],
   );
   const photoOf = usePhotoGrid(visible, toPhoto);
   const grid = useRef<HTMLDivElement>(null);
@@ -101,6 +108,7 @@ export function LiveResults({ set }: { set: string }) {
         {visible.map((b) => {
           const d = tiles.map.get(b.id);
           const have = d ? onList(d) : null;
+          const match = canWrite && d && !have ? printingMatches(cards, d, addTo)[0] : undefined;
           return (
             <ExCard
               key={b.id}
@@ -115,6 +123,7 @@ export function LiveResults({ set }: { set: string }) {
               printing={d?.rarity}
               onOpen={() => open({ live: b.id }, b.id)}
               onPhoto={photoOf(b)}
+              match={match}
               line={
                 d ? (
                   <>
@@ -122,7 +131,12 @@ export function LiveResults({ set }: { set: string }) {
                     {have ? (
                       <AddedMark have={isGot(have)} />
                     ) : canWrite ? (
-                      <QuickWant name={d.name} coll={addTo} onWant={() => fromLive(d, "want", addTo)} />
+                      <QuickWant
+                        match={match}
+                        name={d.name}
+                        coll={addTo}
+                        onWant={() => fromLive(d, "want", addTo)}
+                      />
                     ) : null}
                   </>
                 ) : tiles.failed.has(b.id) ? (

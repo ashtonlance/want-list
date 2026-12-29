@@ -1,3 +1,4 @@
+import { PrintingNotice } from "~/features/cards/PrintingNotice";
 import { PriceHelp } from "~/features/cards/PriceHelp";
 import { Pokedex } from "~/features/dex/Pokedex";
 import { Related } from "./Related";
@@ -103,7 +104,7 @@ function CatalogDetailSheet({ id, onClose }: { id: string; onClose: () => void }
       {card ? (
         <LiveDetail key={id} card={card} />
       ) : (
-        <>
+        <CardScroll>
           <div className="detail-hero">
             <Skeleton className="detail-img rounded-[14px]" />
             <div className="detail-info">
@@ -112,7 +113,7 @@ function CatalogDetailSheet({ id, onClose }: { id: string; onClose: () => void }
             </div>
           </div>
           {failed ? <LoadError text="Couldn't load this card." onRetry={retry} /> : null}
-        </>
+        </CardScroll>
       )}
     </Sheet>
   );
@@ -219,6 +220,7 @@ function LiveDetail({ card: d }: { card: LiveCard }) {
 
 /** Add to a collection as wanted or owned. */
 function LiveActions({ card: d }: { card: LiveCard }) {
+  const { cards } = useCards();
   const { fromLive } = useAddCards();
   const quickAddTo = useQuickAddTo();
   const [busy, setBusy] = useState(false);
@@ -236,14 +238,17 @@ function LiveActions({ card: d }: { card: LiveCard }) {
       </p>
       <CollectionDestination compact cardName={d.name} initial={quickAddTo} disabled={busy}>
         {(coll, editing) => (
-          <div className="detail-acts" style={{ marginTop: 4 }}>
-            <Button variant="default" disabled={busy || editing} onClick={() => void add("want", coll)}>
-              Want it
-            </Button>
-            <Button disabled={busy || editing} onClick={() => void add("got", coll)}>
-              Got it
-            </Button>
-          </div>
+          <>
+            <PrintingNotice cards={cards} candidate={d} collection={coll} />
+            <div className="detail-acts" style={{ marginTop: 4 }}>
+              <Button variant="default" disabled={busy || editing} onClick={() => void add("want", coll)}>
+                Want it
+              </Button>
+              <Button disabled={busy || editing} onClick={() => void add("got", coll)}>
+                Got it
+              </Button>
+            </div>
+          </>
         )}
       </CollectionDestination>
     </div>
