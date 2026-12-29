@@ -1,3 +1,4 @@
+import { TodaySheet } from "./TodaySheet";
 import { ResumeComparison } from "./ResumeComparison";
 import { chineseFocus, mixedPage } from "./recs/mix";
 import { titleIntent } from "./recs/title";
@@ -9,7 +10,7 @@ import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useRef, us
 import { useOverlayNav } from "~/app/overlayNav";
 import { Empty } from "~/components/ui/empty";
 import { Toggle } from "~/components/ui/toggle";
-import { Rail, RailItem } from "~/ui/Rail";
+import { Rail, RailItem, RailAction } from "~/ui/Rail";
 import { useInSideBar } from "~/ui/sideSlot";
 import { useAuth } from "~/features/auth/AuthProvider";
 import { useCards } from "~/features/cards/api";
@@ -159,6 +160,7 @@ export function PicksView() {
   }, [catalog.data]);
   const passOn = usePickStatus();
   const sheet = useFilterSheet();
+  const changes = useFilterSheet();
 
   const tabs = useMemo(() => collTabs(picks, cards), [picks, cards]);
   const tab = !tabs.length
@@ -490,6 +492,7 @@ export function PicksView() {
     <>
       <Rail label="Collections">
         <RailItem label="Today" sub={formatDate(day)} pressed={isAll} onPick={() => showTab(ALL_PICKS)} />
+        <RailAction onClick={changes.show}>What changed?</RailAction>
         {tabs.map((t) => (
           <RailItem
             key={t.name}
@@ -500,6 +503,7 @@ export function PicksView() {
           />
         ))}
       </Rail>
+      {changes.open ? <TodaySheet day={day} close={changes.hide} /> : null}
       <div className="ex-tools" ref={tools}>
         <div className="ex-bar">
           <PokemonSearch

@@ -185,7 +185,7 @@ export function BindersView() {
       ) : null}
       {!desktop && binder ? (
         moving === null ? (
-          <div className="flex items-center gap-2">
+          <div className="flex min-h-[max(46px,2.75rem)] items-center gap-2">
             <Select
               className="min-w-0 flex-1"
               aria-label="Current binder"
@@ -200,7 +200,17 @@ export function BindersView() {
               Binder options
             </Button>
           </div>
-        ) : null
+        ) : (
+          <div className="flex min-h-[max(46px,2.75rem)] items-center gap-2">
+            <div className="min-w-0 flex-1" role="status">
+              <b className="block truncate">Moving {source?.name ?? "card"}</b>
+              <span className="block text-sm text-muted-foreground">Tap to move or swap.</span>
+            </div>
+            <Button size="sm" onClick={() => setMoving(null)}>
+              Cancel move
+            </Button>
+          </div>
+        )
       ) : (
         <Rail label="Binders">
           {binders.map((b) => {
@@ -224,15 +234,14 @@ export function BindersView() {
       )}
       {binder ? (
         <>
-          {moving === null ? (
-            <BinderHead
-              binder={binder}
-              infos={infos}
-              local={local}
-              onScan={canScan ? scan : undefined}
-              onOptions={desktop ? () => openSheet({ kind: "options" }) : undefined}
-            />
-          ) : null}
+          <BinderHead
+            moving={moving !== null}
+            binder={binder}
+            infos={infos}
+            local={local}
+            onScan={canScan ? scan : undefined}
+            onOptions={desktop ? () => openSheet({ kind: "options" }) : undefined}
+          />
           <BinderPages
             binder={binder}
             infos={infos}
@@ -245,22 +254,27 @@ export function BindersView() {
             onMove={onMove}
           />
           {moving !== null ? (
-            <div className="move-tray" role="status">
-              <div className="flex items-center gap-3">
-                {source?.img ? (
-                  <span className="pick-img w-10 shrink-0">
-                    <CardImage src={source.img} name={source.name} />
-                  </span>
-                ) : null}
-                <div className="min-w-0 flex-1">
-                  <b className="block truncate">Moving {source?.name ?? "card"}</b>
-                  <div className="text-sm text-muted-foreground">
-                    Page {Math.floor(moving / binder.pockets) + 1} · Pocket {(moving % binder.pockets) + 1}
+            <div className="move-tray" hidden={!desktop && pages <= per}>
+              {desktop ? (
+                <>
+                  <div className="flex items-center gap-3">
+                    {source?.img ? (
+                      <span className="pick-img w-10 shrink-0">
+                        <CardImage src={source.img} name={source.name} />
+                      </span>
+                    ) : null}
+                    <div className="min-w-0 flex-1">
+                      <b className="block truncate">Moving {source?.name ?? "card"}</b>
+                      <div className="text-sm text-muted-foreground">
+                        Page {Math.floor(moving / binder.pockets) + 1} · Pocket{" "}
+                        {(moving % binder.pockets) + 1}
+                      </div>
+                    </div>
+                    <Button onClick={() => setMoving(null)}>Cancel</Button>
                   </div>
-                </div>
-                <Button onClick={() => setMoving(null)}>Cancel</Button>
-              </div>
-              <div className="mt-2 text-sm">Choose an empty pocket to move or a card to swap.</div>
+                  <div className="mt-2 text-sm">Choose an empty pocket to move or a card to swap.</div>
+                </>
+              ) : null}
               {pages > per ? (
                 <Select
                   aria-label="Go to binder page"
@@ -332,6 +346,7 @@ export function BindersView() {
 }
 
 interface BinderHeadProps {
+  moving: boolean;
   binder: Binder;
   infos: readonly (SlotInfo | null)[];
   local: boolean;
@@ -339,7 +354,7 @@ interface BinderHeadProps {
   onOptions?: () => void;
 }
 
-function BinderHead({ binder, infos, local, onScan, onOptions }: BinderHeadProps) {
+function BinderHead({ moving, binder, infos, local, onScan, onOptions }: BinderHeadProps) {
   const filled = infos.flatMap((i) => (i ? [i] : []));
   const owned = filled.filter((i) => i.got).length;
   const priced = filled.filter((x) => !x.got && x.price != null).length;
@@ -358,12 +373,12 @@ function BinderHead({ binder, infos, local, onScan, onOptions }: BinderHeadProps
       </div>
       <div className="row-btns">
         {onScan ? (
-          <Button size="sm" onClick={onScan}>
+          <Button size="sm" disabled={moving} onClick={onScan}>
             Scan pages
           </Button>
         ) : null}
         {onOptions ? (
-          <Button size="sm" onClick={onOptions}>
+          <Button size="sm" disabled={moving} onClick={onOptions}>
             Binder options
           </Button>
         ) : null}

@@ -69,7 +69,7 @@ export function BrowseHeader({ children, lang, onLanguage, onGems, scope, onScop
           onClick={onScope}
         >
           <span className="line-clamp-2 text-left leading-tight whitespace-normal [overflow-wrap:anywhere]">
-            {scope}
+            {lang === "both" ? "EN + JP · " + scope : scope}
           </span>
           <ChevronDownIcon className="size-3.5 text-muted-foreground" />
         </Button>
