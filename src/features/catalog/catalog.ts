@@ -36,7 +36,9 @@ export interface Catalog {
   upcoming: CatalogSet[];
 }
 
-export function parseCatalog(v: unknown): Catalog {
+// Shared by the synchronous recommendation worker and the UI. Yield between
+// batches on the UI thread without exposing a partially initialized catalog.
+function* buildCatalog(v: unknown): Generator<void, Catalog> {
   if (!isRecord(v) || !Array.isArray(v.sets) || !Array.isArray(v.cards))
     throw new Error("catalog.json is malformed");
   const sets = v.sets.map((s): CatalogSet => {
@@ -53,6 +55,8 @@ export function parseCatalog(v: unknown): Catalog {
   const rawArtists = Array.isArray(v.artists) ? v.artists.map((a) => String(a)) : [];
   const cards: CatalogCard[] = [];
   const byPid = new Map<number, CatalogCard>();
+  const rarityUses = new Array<number>(rawRarities.length).fill(0);
+  const artistUses = new Array<number>(rawArtists.length).fill(0);
   for (const r of v.cards) {
     if (!Array.isArray(r) || typeof r[0] !== "number" || typeof r[2] !== "number" || !sets[r[2]]) continue;
     const c: CatalogCard = {
@@ -66,16 +70,15 @@ export function parseCatalog(v: unknown): Catalog {
     };
     cards.push(c);
     byPid.set(c.pid, c);
+    if (c.rarity >= 0) rarityUses[c.rarity] = (rarityUses[c.rarity] ?? 0) + 1;
+    if (c.artist >= 0) artistUses[c.artist] = (artistUses[c.artist] ?? 0) + 1;
+    if (cards.length % 2048 === 0) yield;
   }
-  // One filter choice per rarity and artist, however TCGplayer and TCGdex spell them.
-  const uses = (field: "rarity" | "artist", n: number) => {
-    const out = new Array<number>(n).fill(0);
-    for (const c of cards) if (c[field] >= 0) out[c[field]] = (out[c[field]] ?? 0) + 1;
-    return out;
-  };
-  const rar = mergeNames(rawRarities, uses("rarity", rawRarities.length), tidyRarity);
-  const art = mergeNames(rawArtists, uses("artist", rawArtists.length));
+  const rar = mergeNames(rawRarities, rarityUses, tidyRarity);
+  const art = mergeNames(rawArtists, artistUses);
+  let count = 0;
   for (const c of cards) {
+    if (++count % 8192 === 0) yield;
     if (c.rarity >= 0) c.rarity = rar.index[c.rarity] ?? -1;
     if (c.artist >= 0) c.artist = art.index[c.artist] ?? -1;
   }
@@ -94,27 +97,51 @@ export function parseCatalog(v: unknown): Catalog {
 // cards and product map on the UI thread can itself stall a mobile tap.
 const sources = new WeakMap<Catalog, string>();
 export const catalogSource = (catalog: Catalog) => sources.get(catalog);
-// Warm only the bytes on My List. Building the 50k+ card object graph and
-// lookup maps belongs to the first consumer that actually needs them.
-let warm: Promise<string> | undefined;
-async function readSource() {
+export function parseCatalog(v: unknown): Catalog {
+  const parts = buildCatalog(v);
+  let next = parts.next();
+  while (!next.done) next = parts.next();
+  return next.value;
+}
+
+function resumeSoon() {
+  const scheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
+  return scheduler?.yield?.() ?? new Promise<void>((resolve) => setTimeout(resolve, 0));
+}
+
+async function readCatalog(): Promise<Catalog> {
   const r = await fetch(import.meta.env.BASE_URL + "catalog.json");
   if (!r.ok) throw new Error(`catalog.json: HTTP ${r.status}`);
-  return r.text();
+  const raw = await r.text();
+  const parts = buildCatalog(JSON.parse(raw));
+  await resumeSoon();
+  let start = performance.now();
+  let next = parts.next();
+  while (!next.done) {
+    if (performance.now() - start > 6) {
+      await resumeSoon();
+      start = performance.now();
+    }
+    next = parts.next();
+  }
+  const catalog = next.value;
+  sources.set(catalog, raw);
+  return catalog;
 }
+
+// Start in idle time. Avoid waking every disabled observer on My List as
+// batches complete. An early tap shares the same request and parsed result.
+let warm: Promise<Catalog> | undefined;
 export function warmCatalog() {
-  const request = (warm ??= readSource());
+  const request = (warm ??= readCatalog());
   void request.catch(() => {
     if (warm === request) warm = undefined;
   });
 }
-async function fetchCatalog(): Promise<Catalog> {
-  const request = warm ?? readSource();
+function fetchCatalog() {
+  const request = warm ?? readCatalog();
   warm = undefined;
-  const raw = await request;
-  const catalog = parseCatalog(JSON.parse(raw));
-  sources.set(catalog, raw);
-  return catalog;
+  return request;
 }
 
 export const catalogQuery = {

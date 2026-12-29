@@ -1,5 +1,5 @@
+import { patternBaseArt } from "~/lib/images";
 import groups from "./illustrations.json";
-declare const __PATTERN_BASE_ART__: Readonly<Record<string, number>>;
 
 // A visual hint for browsing only. Never use this key in a price, lookup or write.
 const byPrint = new Map<string, string[]>();
@@ -15,7 +15,8 @@ export function printings(id: string) {
   return byPrint.get(id) ?? [id];
 }
 // Include the existing hand-verified stamp/foil mappings even without a scan.
-for (const [id, base] of Object.entries(__PATTERN_BASE_ART__)) {
+for (const [id, base] of Object.entries(patternBaseArt())) {
+  if (base === undefined) continue;
   const name = "cat:" + id;
   const original = key(base);
   if (illustration(name) === illustration(original)) continue;
@@ -23,5 +24,5 @@ for (const [id, base] of Object.entries(__PATTERN_BASE_ART__)) {
   for (const item of merged) byPrint.set(item, merged);
 }
 export function basePid(pid: number) {
-  return __PATTERN_BASE_ART__[String(pid)] ?? pid;
+  return patternBaseArt()[String(pid)] ?? pid;
 }
