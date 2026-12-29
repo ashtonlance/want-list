@@ -1,8 +1,12 @@
+import { usePack } from "./usePack";
+import { faceKey } from "./pack";
+import { useBinders } from "../binders/useBinders";
+import { allCollections } from "../cards/collections";
 import { useMemo, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { useAuth } from "~/features/auth/AuthProvider";
 import { useCards, useCardWrites } from "~/features/cards/api";
-import { isGot } from "~/features/cards/pricing";
+import { isGot, pidOf } from "~/features/cards/pricing";
 import { formatMoney } from "~/lib/format";
 import { useOnline } from "~/lib/online";
 import { useStore } from "~/lib/store";
@@ -43,6 +47,38 @@ export function TradeView() {
   const online = useOnline();
   const { toast, toastUndo } = useToast();
   const pinned = useStore(tradeShortlist);
+  const pack = usePack(pinned);
+  const [temporary, setTemporary] = useState(false);
+  const [scope, chooseScope] = useState("");
+  const { binders } = useBinders();
+  const options = useMemo(
+    () => [
+      { value: "", label: "All wanted cards" },
+      ...allCollections(cards)
+        .filter((c) => c.total > c.got)
+        .map((c) => ({ value: "c:" + c.name, label: "Collection · " + c.name })),
+      ...binders.map((b) => ({ value: "b:" + b.id, label: "Binder · " + b.name })),
+      ...[...new Set(cards.filter((c) => !isGot(c)).map((c) => c.set))]
+        .filter(Boolean)
+        .sort()
+        .map((s) => ({ value: "s:" + s, label: "Set · " + s })),
+    ],
+    [binders, cards],
+  );
+  const scoped = useMemo(() => {
+    const binder = binders.find((b) => "b:" + b.id === scope);
+    const ids = new Set(binder?.slots.flatMap((slot) => (slot?.k === "c" ? [slot.id] : [])));
+    const products = new Set(binder?.slots.flatMap((slot) => (slot?.k === "w" ? [slot.pid] : [])));
+    return cards.filter(
+      (c) =>
+        !isGot(c) &&
+        (!scope ||
+          c.collections.some((n) => "c:" + n === scope) ||
+          "s:" + c.set === scope ||
+          ids.has(c.id) ||
+          products.has(pidOf(c) ?? -1)),
+    );
+  }, [cards, scope, binders]);
   const [adding, setAdding] = useState(false);
   const [filters, setFilters] = useState(NO_FILTERS);
   const [chooserFilters, setChooserFilters] = useState(NO_FILTERS);
@@ -58,19 +94,27 @@ export function TradeView() {
       }),
     [byId, pinned, loaded, online],
   );
-  const visible = useMemo(() => filterTradeCards(active, filters), [active, filters]);
+  const visible = useMemo(
+    () =>
+      filterTradeCards(active, filters).map((c) => {
+        const image = pack.faces.get(faceKey(c));
+        return image ? { ...c, image } : c;
+      }),
+    [active, filters, pack.faces],
+  );
   const photoOf = usePhotoGrid(visible, photo);
   const available = useMemo(
     () =>
       adding
-        ? filterTradeCards(cards.filter((card) => !isGot(card)).map(toTradeCard), chooserFilters).sort(
+        ? filterTradeCards(scoped.map(toTradeCard), chooserFilters).sort(
             (a, b) => a.name.localeCompare(b.name) || a.set.localeCompare(b.set),
           )
         : [],
-    [adding, cards, chooserFilters],
+    [adding, scoped, chooserFilters],
   );
 
   function reportStorage(saved: boolean) {
+    setTemporary(!saved);
     if (!saved) toast("Device storage is unavailable. Changes last only while the app is open.");
   }
 
@@ -86,6 +130,7 @@ export function TradeView() {
       ...items.filter((item) => item.id !== card.id),
       ...(matches ? [] : [card]),
     ]);
+    if (saved) setTemporary(false);
     if (saved) toast(matches ? "Unpinned on this device" : "Saved on this device");
     else reportStorage(false);
   }
@@ -161,7 +206,7 @@ export function TradeView() {
           <p className="m-0 max-w-2xl text-sm text-muted-foreground max-lg:hidden">
             {adding
               ? "Pin exact printings from My list. Pinning doesn't change your shared list."
-              : "Your shortlist stays on this device. Open it before you go so the app can cache the art."}
+              : "Pins stay on this device. Prepare images before leaving home."}
           </p>
         </div>
         <Button variant={adding ? "default" : "secondary"} onClick={() => setAdding(!adding)}>
@@ -170,6 +215,32 @@ export function TradeView() {
       </div>
       {!adding ? (
         <>
+          {temporary ? (
+            <p role="alert">Only available this session. Pins could not be saved on this device.</p>
+          ) : null}
+          {pinned.length && !temporary ? (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-secondary p-3 text-sm">
+              <span role="status">
+                {pack.progress === null
+                  ? `${pack.ready}/${pinned.length} images saved on device`
+                  : `Checking ${pack.progress}/${pinned.length}…`}
+              </span>
+              {online ? (
+                <Button
+                  size="sm"
+                  variant="default"
+                  onClick={() => (pack.progress === null ? void pack.start() : pack.cancel())}
+                >
+                  {pack.progress !== null
+                    ? "Cancel"
+                    : pack.ready === pinned.length
+                      ? "Check images"
+                      : "Prepare offline"}
+                </Button>
+              ) : null}
+              {pack.error ? <span>Couldn’t verify device storage. Keep the card numbers handy.</span> : null}
+            </div>
+          ) : null}
           <TradeControls filters={filters} onChange={setFilters} />
           <p className="my-3 text-sm text-muted-foreground max-lg:my-1.5" role="status">
             {visible.length === active.length
@@ -228,11 +299,13 @@ export function TradeView() {
                       ? card.priceLabel
                       : `${formatMoney(card.price)} · ${card.priceLabel}`}
                   </p>
-                  {canWrite ? (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {online ? "Got updates My list" : "Reconnect to mark Got"}
-                    </p>
-                  ) : null}
+                  <p className="my-1 text-xs text-muted-foreground">
+                    {card.image?.startsWith("blob:")
+                      ? "Image saved"
+                      : online
+                        ? "Image not prepared"
+                        : "Use printing details"}
+                  </p>
                   <div className="flex flex-wrap items-center gap-2">
                     {canWrite ? (
                       <Button
@@ -255,6 +328,16 @@ export function TradeView() {
         </>
       ) : (
         <>
+          <Select
+            className="mb-2 w-full"
+            aria-label="Choose wanted cards from"
+            options={options}
+            value={scope}
+            onChange={(v) => {
+              chooseScope(v);
+              setShow(PAGE);
+            }}
+          />
           <TradeControls
             filters={chooserFilters}
             onChange={(next) => {
@@ -263,7 +346,8 @@ export function TradeView() {
             }}
           />
           <p className="my-3 text-sm text-muted-foreground max-lg:my-1.5" role="status">
-            {pinned.length} of {TRADE_LIMIT} slots used
+            {pinned.length} of {TRADE_LIMIT} slots used · {available.length} wanted
+            {scope ? " · Review and pin individual printings" : ""}
           </p>
           {failed ? <Button onClick={retry}>Couldn't load My list. Retry</Button> : null}
           {!loaded && !failed ? (
@@ -275,13 +359,21 @@ export function TradeView() {
               const checked = active.some((item) => item.id === card.id);
               return (
                 <li key={card.id} className="flex items-center justify-between gap-3 py-2">
-                  <div className="min-w-0">
+                  <span className="relative block aspect-[5/7] w-14 shrink-0 overflow-hidden rounded-md">
+                    <CardImage src={card.image} name={card.name} />
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <b className="text-sm">{card.name}</b>
                     <p className="m-0 text-xs text-muted-foreground">{printingLine(card)}</p>
+                    <p className="m-0 text-xs font-semibold">
+                      {card.price ? formatMoney(card.price) + " · " : ""}
+                      {card.priceLabel}
+                    </p>
                   </div>
                   <Button
                     variant={checked ? "default" : "secondary"}
                     size="sm"
+                    className="min-w-16 min-h-11 px-2"
                     aria-pressed={checked}
                     aria-label={`Pin ${card.name}, ${printingLine(card)}`}
                     onClick={() => togglePin(card)}

@@ -21,6 +21,7 @@ vi.mock("~/features/cards/api", () => ({
   useCardWrites: () => ({ update: state.update }),
 }));
 vi.mock("~/features/auth/AuthProvider", () => ({ useAuth: () => ({ canWrite: state.canWrite }) }));
+vi.mock("../binders/useBinders", () => ({ useBinders: () => ({ binders: [] }) }));
 vi.mock("~/lib/online", () => ({ useOnline: () => state.online }));
 vi.mock("~/ui/Toast", () => ({ useToast: () => ({ toast: state.toast, toastUndo: state.toastUndo }) }));
 vi.mock("~/ui/Lightbox", () => ({ usePhotoGrid: () => () => state.enlarge }));

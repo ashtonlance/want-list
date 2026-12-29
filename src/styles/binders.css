@@ -340,14 +340,9 @@ button.pocket {
 .choosing-pocket .bpocket {
   scroll-margin-block: 120px 240px;
 }
-@media (max-width: 620px) {
-  .choosing-pocket .bspread.one {
-    max-width: min(100%, max(220px, calc((100dvh - var(--tab) - 286px) * 0.73)));
-    margin: auto;
-    width: 100%;
-  }
-  .choosing-pocket .bspread.one .page-label {
-    display: none;
+@media (max-width: 1023px) {
+  .choosing-pocket .move-tray {
+    position: static;
   }
 }
 @media (max-height: 670px) {
