@@ -25,7 +25,7 @@ import { useAddToList } from "./useAddToList";
 import { setBinderPage, useBinderPage } from "./state";
 import { useBinderSheet } from "./useBinderSheet";
 import { useBinders } from "./useBinders";
-import { useMediaQuery } from "~/lib/useMediaQuery";
+import { useDesktop, useMediaQuery } from "~/lib/useMediaQuery";
 import { useSlotChange } from "./useSlotChange";
 
 /** Binders: lay out pages from cards on the list or any card in the catalog. */
@@ -56,6 +56,7 @@ export function BindersView() {
   };
   const [moving, setMoving] = useState<number | null>(null);
   const { sheet, open: openSheet, close: closeSheet } = useBinderSheet();
+  const desktop = useDesktop();
   const mobile = useMediaQuery("(max-width:620px)");
   const [zoomedOut, setZoomedOut] = useState(false);
   const per = mobile && (!zoomedOut || !binder || pageCount(binder) === 1) ? 1 : 2;
@@ -150,16 +151,19 @@ export function BindersView() {
   const clamped = Math.min(wantedPage, pages - 1);
   const page = clamped - (clamped % per);
 
+  // The active binder already shows where edits are saved. Keep the full
+  // instructions after its pages on phones, including in keyboard order.
+  const notice = local ? (
+    <Alert>
+      {email
+        ? `You're signed in as ${email}, which can't edit the shared binders, so binder changes save on this device. To send one to Ashton, open Binder options and tap Text it.`
+        : "You're not signed in, so binder changes save on this device. To send one to Ashton, open Binder options and tap Text it."}{" "}
+      <SignInLink signedIn={!!email} onClick={() => open({ panel: "account" })} />
+    </Alert>
+  ) : null;
   return (
     <section className="view">
-      {local ? (
-        <Alert>
-          {email
-            ? `You're signed in as ${email}, which can't edit the shared binders, so binder changes save on this device. To send one to Ashton, open Binder options and tap Text it.`
-            : "You're not signed in, so binder changes save on this device. To send one to Ashton, open Binder options and tap Text it."}{" "}
-          <SignInLink signedIn={!!email} onClick={() => open({ panel: "account" })} />
-        </Alert>
-      ) : null}
+      {desktop || !binder ? notice : null}
       {deviceOnly.length ? (
         <Alert>
           {deviceOnly.length === 1
@@ -241,6 +245,7 @@ export function BindersView() {
                 : "Hold and drag a card to move or swap it. Pause at either screen edge to turn the page."}
             </span>
           </div>
+          {!desktop ? notice : null}
         </>
       ) : loaded ? (
         <Empty>
@@ -293,8 +298,10 @@ function BinderHead({ binder, infos, local, onScan, onOptions }: BinderHeadProps
       <div className="bsum">
         <span className="b-storage">{local ? "Edits on this device" : "Shared binder"}</span>
         <p className="m-0">
-          {filled.length} of {binder.slots.length} pockets filled · {owned} owned · {formatMoney(cost)} to
-          finish
+          <span className="max-lg:hidden">
+            {filled.length} of {binder.slots.length} pockets filled ·{" "}
+          </span>
+          {owned} owned · {formatMoney(cost)} to finish
         </p>
       </div>
       <div className="row-btns">

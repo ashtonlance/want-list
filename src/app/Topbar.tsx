@@ -1,4 +1,6 @@
 import { Link, useLocation } from "@tanstack/react-router";
+import { ArrowUpIcon } from "lucide-react";
+import { packs, volume } from "~/features/explore/gems/packs";
 import { useEffect, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { useAuth } from "~/features/auth/AuthProvider";
@@ -12,15 +14,16 @@ import { sectionOf } from "./sections";
 
 const TITLES = { explore: "Explore", binders: "Binders" } as const;
 
-function useScrolled(): boolean {
-  const [scrolled, setScrolled] = useState(false);
+function useScrollPosition() {
+  const [position, setPosition] = useState<"top" | "scrolled" | "grid">("top");
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 4);
+    const onScroll = () =>
+      setPosition(window.scrollY > 150 ? "grid" : window.scrollY > 4 ? "scrolled" : "top");
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  return scrolled;
+  return position;
 }
 
 export function Topbar() {
@@ -30,14 +33,17 @@ export function Topbar() {
   const coll = useActiveCollection();
   const { email, canWrite } = useAuth();
   const { open } = useOverlayNav();
-  const scrolled = useScrolled();
+  const position = useScrollPosition();
+  const gems = useLocation({ select: (l) => l.search.gems });
+  const artist = useLocation({ select: (l) => l.search.artist });
+  const pack = packs.find((p) => p.code === gems);
   const share = useShareLink();
   // A saved collection name is only trusted once collections load, so a renamed one isn't shared.
   const collsLoaded = useCollections().loaded;
   const title = trading ? "Trade Night" : section === "list" ? (coll ?? "My list") : TITLES[section];
 
   return (
-    <header className={"topbar" + (scrolled ? " scrolled" : "")}>
+    <header className={"topbar" + (position !== "top" ? " scrolled" : "")}>
       <div className="topbar-in">
         {section === "explore" ? (
           <div className="tb-title">
@@ -50,13 +56,40 @@ export function Topbar() {
           </div>
         )}
         <div className="tb-acts">
+          {position === "grid" && pathname === "/explore" && !artist ? (
+            <Button
+              className="min-w-11 gap-1 px-2 lg:hidden"
+              size="sm"
+              variant="secondary"
+              aria-label={
+                gems
+                  ? `Back to language and volumes, ${pack ? "volume " + volume(pack.code) : "all volumes"}`
+                  : "Back to language and sets"
+              }
+              onClick={() => {
+                window.scrollTo({ top: 0 });
+                const selected = document.querySelector<HTMLElement>(
+                  '.ex-tools .colltabs [aria-pressed="true"]',
+                );
+                selected?.scrollIntoView({ block: "nearest", inline: "nearest" });
+                selected?.focus({ preventScroll: true });
+              }}
+            >
+              {pack ? `Vol. ${volume(pack.code)}` : gems ? "CN" : null}
+              <ArrowUpIcon />
+            </Button>
+          ) : null}
           {trading ? (
             <Button asChild size="sm" variant="ghost">
               <Link to="/">My list</Link>
             </Button>
           ) : section === "list" ? (
             <Button asChild size="sm" variant="secondary">
-              <Link to="/trade-night">Trade Night</Link>
+              <Link to="/trade-night" aria-label="Trade Night">
+                <span>
+                  Trade<span className="max-[360px]:hidden"> Night</span>
+                </span>
+              </Link>
             </Button>
           ) : null}
           {section === "list" && !trading ? (

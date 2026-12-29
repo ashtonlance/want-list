@@ -11,6 +11,37 @@ type Props = Omit<ComponentProps<typeof SearchInput>, "value" | "onChange"> & {
   available?: (name: string) => boolean;
 };
 
+// A phone keyboard can shrink the visual viewport without changing dvh. Bound
+// the open menu to the space between its field and the keyboard or tab bar.
+function fitSuggestions(list: HTMLUListElement | null) {
+  const viewport = window.visualViewport;
+  const field = list?.parentElement;
+  const tabs = document.querySelector(".tabbar");
+  if (!list || !viewport || !field || !tabs || !list.closest("main")) return;
+  const fit = () => {
+    const bottom = Math.min(viewport.offsetTop + viewport.height, tabs.getBoundingClientRect().top);
+    const rect = field.getBoundingClientRect();
+    const below = bottom - rect.bottom - 10;
+    const above =
+      rect.top -
+      Math.max(viewport.offsetTop, document.querySelector(".topbar")?.getBoundingClientRect().bottom ?? 0) -
+      10;
+    const flip = below < 100 && above > below;
+    list.toggleAttribute("data-above", flip);
+    list.style.setProperty("--room", `${Math.max(56, Math.floor(flip ? above : below))}px`);
+    list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  };
+  fit();
+  viewport.addEventListener("resize", fit);
+  viewport.addEventListener("scroll", fit);
+  window.addEventListener("scroll", fit, { passive: true });
+  return () => {
+    viewport.removeEventListener("resize", fit);
+    viewport.removeEventListener("scroll", fit);
+    window.removeEventListener("scroll", fit);
+  };
+}
+
 /** Keep focus in the field and leave Enter to the form until a row is highlighted. */
 export function PokemonSearch({ value, onValueChange, onChoose, available, wrapClassName, ...props }: Props) {
   const id = useId();
@@ -88,10 +119,11 @@ export function PokemonSearch({ value, onValueChange, onChoose, available, wrapC
       />
       {expanded ? (
         <ul
+          ref={fitSuggestions}
           role="listbox"
           id={id}
           aria-label="Pokémon suggestions"
-          className="absolute top-full left-0 z-40 mt-1.5 max-h-[min(36dvh,20rem)] w-full max-w-md min-w-[min(18rem,calc(100vw-3rem))] list-none overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+          className="absolute top-full left-0 z-40 mt-1.5 max-h-[min(36dvh,20rem,var(--room,20rem))] data-above:top-auto data-above:bottom-full data-above:mb-1.5 w-full max-w-md min-w-[min(18rem,calc(100vw-3rem))] list-none overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
           onMouseDown={(e) => e.preventDefault()}
         >
           {rows.map((row, i) => {

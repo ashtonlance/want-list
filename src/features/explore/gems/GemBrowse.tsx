@@ -74,7 +74,7 @@ export default function GemBrowse({ code }: { code: string }) {
           <PokemonSearch
             wrapClassName="flex-1"
             aria-label="Search Gem Packs"
-            placeholder="Name or #"
+            placeholder={desktop ? "Name or #" : "Search"}
             value={typed}
             available={available}
             onValueChange={(value) => {
@@ -114,8 +114,10 @@ export default function GemBrowse({ code }: { code: string }) {
       </div>
       <section className="ex-set-head">
         <div>
-          <h2>{pack ? `Gem Pack Vol. ${volume(code)} · ${code}` : "Chinese Gem Packs"}</h2>
-          <p className="ex-meta" aria-live="polite">
+          <h2 className={!pack ? "max-lg:sr-only" : undefined}>
+            {pack ? `Gem Pack Vol. ${volume(code)} · ${code}` : "Chinese Gem Packs"}
+          </h2>
+          <p className="ex-meta max-lg:text-xs" aria-live="polite">
             Simplified Chinese
             {!pack?.preview ? ` · ${(rows.length - previews).toLocaleString()} released` : null}
             {previews || pack?.preview ? ` · ${previews} preview${previews === 1 ? "" : "s"}` : null}
@@ -133,7 +135,7 @@ export default function GemBrowse({ code }: { code: string }) {
           </a>
         ) : null}
         {rows.length > previews ? (
-          <p className="ex-meta w-full">
+          <p className="ex-meta w-full max-lg:text-xs">
             Cardmarket · 30-day average{guide ? " · " + formatDate(guide.asOf.slice(0, 10)) : ""}
             {guide?.fx ? (
               <>
