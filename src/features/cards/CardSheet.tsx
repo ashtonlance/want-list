@@ -1,3 +1,4 @@
+import { ArrowUpRightIcon } from "lucide-react";
 import { GemPrices } from "~/features/explore/gems/GemPrices";
 import { ArtistCredit } from "~/features/explore/ArtistCredit";
 import { ChevronRightIcon } from "lucide-react";
@@ -110,6 +111,15 @@ function CardDetail({
       );
   };
 
+  const shops = marketLinks(c);
+  const historyLinks = shops.filter((l) => l.history);
+  const outbound = (l: (typeof shops)[number]) => (
+    <a key={l.label} href={l.href} target="_blank" rel="noopener" title={l.title}>
+      {l.label}
+      {l.title ? <small>{l.title}</small> : null}
+      <ArrowUpRightIcon aria-hidden="true" className="size-4 shrink-0" />
+    </a>
+  );
   return (
     <>
       <SheetHead
@@ -199,22 +209,23 @@ function CardDetail({
           {c.deal?.url ? (
             <a className="deal" href={c.deal.url} target="_blank" rel="noopener">
               Buy the deal<small>{formatMoney(c.deal.total)} shipped</small>
+              <ArrowUpRightIcon aria-hidden="true" className="size-4 shrink-0" />
             </a>
           ) : null}
           {c.listing?.url ? (
             <a className="mine" href={c.listing.url} target="_blank" rel="noopener">
               Your {c.listing.site || "listing"} link
+              <ArrowUpRightIcon aria-hidden="true" className="size-4 shrink-0" />
             </a>
           ) : null}
-          {marketLinks(c).map((l) => (
-            <a key={l.label} href={l.href} target="_blank" rel="noopener" title={l.title}>
-              {l.label}
-              {l.title ? (
-                <small>{l.title.replace(/^Open this /, "").replace(/ on DoubleHolo$/, "")}</small>
-              ) : null}
-            </a>
-          ))}
+          {shops.filter((l) => !l.history).map(outbound)}
         </div>
+        {historyLinks.length ? (
+          <>
+            <h4 className="sec-title mt-3">Prices and sold listings</h4>
+            <div className="shop">{historyLinks.map(outbound)}</div>
+          </>
+        ) : null}
       </div>
 
       {canWrite ? (

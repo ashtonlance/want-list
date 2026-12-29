@@ -102,7 +102,7 @@ function PickDetail({ pick }: { pick: PickCard }) {
       ) : (
         <SignInHint line action="add cards" />
       )}
-      <ShopLinks name={p.name} set={p.set} number={p.number} pid={p.tcgProduct} />
+      <ShopLinks jp={p.lang === "JP"} name={p.name} set={p.set} number={p.number} pid={p.tcgProduct} />
     </>
   );
 }
