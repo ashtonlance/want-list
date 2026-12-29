@@ -35,7 +35,7 @@ export function ArtistCredit({ name, pid, card }: { name?: string; pid?: number 
         <>Art by {artist}</>
       ) : (
         <Link
-          className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-2 [overflow-wrap:anywhere]"
+          className="flex w-fit max-w-full min-h-11 items-center font-semibold text-foreground underline underline-offset-2 [overflow-wrap:anywhere]"
           to="/explore"
           search={{ artist }}
           state={{ fromArtistCredit: true }}
