@@ -5,6 +5,7 @@ import { today } from "~/lib/format";
 import { num, oneOf, str, strish, type JsonRecord } from "~/lib/json";
 import { tcgImage } from "~/lib/images";
 import { sameName, tidyRarity } from "~/features/catalog/names";
+import { listLookup } from "./onList";
 import { GOT, listMark } from "./display";
 import type { LiveCard } from "./tcgdex";
 
@@ -107,26 +108,15 @@ export function withLive(p: PickCard, d: LiveCard | undefined): PickCard {
   return out;
 }
 
-const stripZeros = (s: string) => s.replace(/^0+/, "");
-
-const byPrinting = new WeakMap<readonly Card[], Map<string, Card>>();
-const printingKey = (c: Pick<Card, "lang" | "name" | "number" | "set">) =>
-  JSON.stringify([c.lang, c.name.toLowerCase(), stripZeros(c.number), c.set.toLowerCase()]);
-
-/** The card on the list with the pick's name, number, set and language, if any. */
+const byPrinting = new WeakMap<readonly Card[], ReturnType<typeof listLookup>>();
 export function pickListCard(cards: readonly Card[], p: PickCard): Card | null {
   let index = byPrinting.get(cards);
   if (!index) {
-    index = new Map();
-    for (const c of cards) {
-      const key = printingKey(c);
-      if (!index.has(key)) index.set(key, c);
-    }
+    index = listLookup(cards);
     byPrinting.set(cards, index);
   }
-  return index.get(printingKey(p)) ?? null;
+  return index({ ...p, pid: p.tcgProduct, jp: p.lang === "JP" });
 }
-
 /** Whether the list already has this card. */
 export const pickOnList = (cards: readonly Card[], p: PickCard): boolean => pickListCard(cards, p) !== null;
 

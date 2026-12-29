@@ -34,7 +34,10 @@ function GotStats({ cards }: { cards: readonly Card[] }) {
         }
       />
       {v.hasPaid ? (
-        <Stat value={signedMoney(gain, dollars)} label={`${gainWord(gain)} on ${dollars(v.paid)} paid`} />
+        <Stat
+          value={signedMoney(gain, dollars)}
+          label={`${gainWord(gain)} on ${dollars(v.paid)} paid for valued copies`}
+        />
       ) : null}
     </div>
   );
@@ -69,7 +72,9 @@ export function Stats({
   return (
     <div className="stats">
       <Stat value={String(want.length)} label="wanted" />
-      {want.length > unpriced ? <Stat value={dollars(total)} label="estimated for priced wants" /> : null}
+      {want.length > unpriced ? (
+        <Stat value={dollars(total)} label={`for ${want.length - unpriced} priced wants`} />
+      ) : null}
       {unpriced ? (
         <Stat
           value={String(unpriced)}

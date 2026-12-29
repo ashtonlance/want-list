@@ -5,10 +5,10 @@ import { newBinderId } from "~/features/binders/parse";
 import { setBinderPage } from "~/features/binders/state";
 import type { Binder, Slot } from "~/features/binders/types";
 import { useBinders } from "~/features/binders/useBinders";
-import { cardDocId, useCardWrites, useCards } from "~/features/cards/api";
-import { marketAsk, newCard } from "~/features/cards/create";
+import { useCardWrites, useCards } from "~/features/cards/api";
+import { marketAsk, newCard, printingId, findOnList } from "~/features/cards/create";
 import { tcgProductUrl } from "~/features/cards/links";
-import { isGot, pidOf } from "~/features/cards/pricing";
+import { isGot } from "~/features/cards/pricing";
 import { cleanName, plural, today } from "~/lib/format";
 import { useToast } from "~/ui/Toast";
 import type { Entry } from "./engine/match";
@@ -32,7 +32,6 @@ export function useSaveScan() {
    */
   return useCallback(
     async (s: ScanState, onCard: () => void): Promise<boolean> => {
-      const byId = (id: string) => cards.find((c) => c.id === id);
       // A printing that shows up in several pockets is marked or added once.
       const done = new Map<number, string>();
 
@@ -40,8 +39,8 @@ export function useSaveScan() {
       async function own(e: Entry): Promise<string> {
         const known = done.get(e.pid);
         if (known) return known;
-        const id = cardDocId([e.name, e.set, e.no].join(" "));
-        const c = (e.mine ? byId(e.mine) : undefined) ?? cards.find((x) => pidOf(x) === e.pid) ?? byId(id);
+        const id = printingId(cards, [e.name, e.set, e.no].join(" "), e.pid);
+        const c = findOnList(cards, { ...e, number: e.no });
         if (c) {
           if (!isGot(c) && !(await save(c, { status: "got" }, undefined, true))) throw new Error("save");
           done.set(e.pid, c.id);
@@ -66,7 +65,7 @@ export function useSaveScan() {
       }
 
       const slots: (Slot | null)[] = [];
-      let failed = 0;
+      const failed: number[] = [];
       for (const c of s.pages.flat()) {
         if (!willSave(c)) {
           slots.push(null);
@@ -75,13 +74,24 @@ export function useSaveScan() {
         try {
           slots.push({ k: "c", id: await own(c.pick) });
         } catch {
-          failed++;
+          failed.push(slots.length);
           slots.push(null);
         }
         onCard();
       }
 
       const existing = binders.binders.find((b) => b.id === s.dest);
+      if (failed.length) {
+        const labels = failed
+          .map((j) => `p${Math.floor(j / s.pockets) + 1} #${(j % s.pockets) + 1}`)
+          .join(", ");
+        toast(`Couldn’t save ${labels}. Your pages are still here. Retry to finish.`);
+        return false;
+      }
+      if (s.dest !== "new" && existing?.pockets !== s.pockets) {
+        toast("The destination changed. Choose a matching binder.");
+        return false;
+      }
       const kept = existing ? padToPage(existing.slots, existing.pockets) : [];
       const b: Binder = existing
         ? { ...existing, slots: [...kept, ...slots] }
@@ -97,9 +107,7 @@ export function useSaveScan() {
       prefs.binder.set(b.id);
       setBinderPage(b.id, kept.length / b.pockets);
       const n = slots.filter(Boolean).length;
-      toast(
-        `Saved ${plural(n, "card")} to ${b.name}${failed ? `. ${failed} didn't save, so those pockets are empty.` : "."}`,
-      );
+      toast(`Saved ${plural(n, "card")} to ${b.name}.`);
       return true;
     },
     [cards, save, create, binders, toast],

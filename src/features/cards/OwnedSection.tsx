@@ -52,8 +52,13 @@ export function OwnedSection({ card: c, canWrite }: { card: Card; canWrite: bool
           <span className="owned-line">{summary}</span>
           <dl className="owned-nums">
             <div>
-              <dt>Worth{o.qty > 1 ? " each" : ""}</dt>
-              <dd className="num">{value != null ? formatMoney(value) : "No price"}</dd>
+              <dt>
+                {c.lang === "CN" ? "Your USD value" : "Worth"}
+                {o.qty > 1 ? " each" : ""}
+              </dt>
+              <dd className="num">
+                {value != null ? formatMoney(value) : c.lang === "CN" ? "Not set" : "No price"}
+              </dd>
             </div>
             {o.paid != null ? (
               <div>
@@ -74,7 +79,7 @@ export function OwnedSection({ card: c, canWrite }: { card: Card; canWrite: bool
         </div>
         {canWrite && !editing ? (
           <Button size="sm" onClick={() => setEditing(true)}>
-            Edit
+            Edit copy
           </Button>
         ) : null}
       </div>

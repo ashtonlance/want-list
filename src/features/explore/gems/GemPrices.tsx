@@ -31,6 +31,7 @@ export function GemPrices({ card }: { card: Card | LiveCard }) {
     >
       {quote && date ? (
         <>
+          <div className="font-semibold">Cardmarket · {identity.key.split(" ")[0]}</div>
           <div className="grid grid-cols-2 gap-2 tabular-nums">
             {(
               [
@@ -41,7 +42,7 @@ export function GemPrices({ card }: { card: Card | LiveCard }) {
               <div key={label}>
                 <div className="ex-meta">{label}</div>
                 <div className="flex flex-wrap items-baseline gap-x-2">
-                  <strong className="text-lg">{amount ? gemPrice(amount, fx) : "—"}</strong>
+                  <strong className="text-2xl tracking-tight">{amount ? gemPrice(amount, fx) : "—"}</strong>
                   {fx && amount ? <span className="ex-meta">{eur(amount)}</span> : null}
                 </div>
               </div>
@@ -64,6 +65,7 @@ export function GemPrices({ card }: { card: Card | LiveCard }) {
               {formatDate(date.slice(0, 10))} · {date.slice(11, 16)} UTC
             </time>
           </p>
+          <p className="text-sm font-medium">Guide estimates are excluded from USD totals.</p>
           {stale ? <p className="ex-meta">This guide is more than three days old.</p> : null}
         </>
       ) : guide.data ? (
@@ -79,7 +81,7 @@ export function GemPrices({ card }: { card: Card | LiveCard }) {
             void guide.refetch();
           }}
         >
-          Check price
+          Refresh guide
         </Button>
         {quote ? (
           <a

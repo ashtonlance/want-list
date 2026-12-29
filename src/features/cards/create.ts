@@ -14,7 +14,8 @@ import { addToCollection, collectionCards } from "./collections";
 import { parseCard } from "./parse";
 import { usePriceCheck } from "./priceCheck";
 import { tcgProductUrl } from "./links";
-import { isGot, pidOf } from "./pricing";
+import { listLookup } from "~/features/explore/onList";
+import { isGot } from "./pricing";
 import { NO_ASK, type Card, type CardData, type CardPatch } from "./types";
 
 type NewCardFields = Pick<CardData, "name"> & Partial<CardData>;
@@ -52,21 +53,17 @@ export const marketAsk = (amount: number | null, asOf: string) =>
 
 const tcgListing = (pid: number) => ({ url: tcgProductUrl(pid), site: "TCGplayer", addedAt: today() });
 
-/** The live card if it's on the list: same TCGplayer product, or same name, number and set. */
-export function findOnList(
-  cards: readonly Card[],
-  d: Pick<LiveCard, "pid" | "name" | "number" | "set">,
-): Card | null {
-  const nn = (s: string) => s.replace(/^0+/, "").toLowerCase();
-  return (
-    cards.find(
-      (c) =>
-        (d.pid != null && pidOf(c) === d.pid) ||
-        (c.name.toLowerCase() === d.name.toLowerCase() &&
-          nn(c.number) === nn(d.number) &&
-          c.set.toLowerCase() === d.set.toLowerCase()),
-    ) ?? null
-  );
+export const findOnList = (cards: readonly Card[], d: Parameters<ReturnType<typeof listLookup>>[0]) =>
+  listLookup(cards)(d);
+
+/** Retain old row IDs, but never reuse an occupied ID for a different printing. */
+export function printingId(cards: readonly Card[], base: string, product: string | number | null) {
+  const id = cardDocId(base);
+  if (!cards.some((c) => c.id === id)) return id;
+  const prefix = cardDocId(String(product ?? "printing")).slice(0, 30) + "-" + id.slice(0, 75);
+  let next = prefix;
+  for (let n = 2; cards.some((c) => c.id === next); n++) next = prefix + "-" + String(n);
+  return next;
 }
 
 export type WantOrGot = "want" | "got";
@@ -120,8 +117,8 @@ export function useAddCards() {
   const fromPick = useCallback(
     async (p: PickCard, want: WantOrGot, coll: string): Promise<boolean> => {
       const got = want === "got";
-      const id = cardDocId([p.name, p.set, p.number].join(" "));
-      const existing = cards.find((c) => c.id === id);
+      const id = printingId(cards, [p.name, p.set, p.number].join(" "), p.tcgProduct);
+      const existing = findOnList(cards, { ...p, pid: p.tcgProduct, jp: p.lang === "JP" });
       const ok = existing
         ? await updateExisting(existing, got, coll)
         : await createPriced(
@@ -166,8 +163,8 @@ export function useAddCards() {
     async (d: LiveCard, want: WantOrGot, coll: string): Promise<boolean> => {
       const got = want === "got";
       const who = catalogIdentity(d.pid != null ? await catalogSoon() : undefined, d);
-      const id = cardDocId([who.name, who.set, who.number].join(" "));
-      const existing = cards.find((c) => c.id === id) ?? findOnList(cards, d);
+      const id = printingId(cards, [who.name, who.set, who.number].join(" "), d.pid ?? d.id);
+      const existing = findOnList(cards, d);
       const ok = existing
         ? await updateExisting(existing, got, coll)
         : await createPriced(

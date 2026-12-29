@@ -79,6 +79,14 @@ export async function fetchDocs(table: DocTableName): Promise<Doc[]> {
   }
 }
 
+/** An outdated list must not turn a create or restore into an overwrite. */
+export async function insertDoc(table: DocTableName, id: string, data: JsonRecord): Promise<void> {
+  const { error } = await withSession(() =>
+    supabase.from(table).insert({ id, data: asJson(data), updated_at: new Date().toISOString() }),
+  );
+  if (error) throw writeError(error, "insert refused");
+}
+
 export async function setDoc(table: DocTableName, id: string, data: JsonRecord): Promise<void> {
   const { error } = await withSession(() =>
     supabase.from(table).upsert({ id, data: asJson(data), updated_at: new Date().toISOString() }),

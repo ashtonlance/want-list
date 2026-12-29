@@ -2,29 +2,43 @@ import { pidOf } from "~/features/cards/pricing";
 import type { Card } from "~/features/cards/types";
 import type { LiveCard } from "./tcgdex";
 
-type Wanted = Pick<LiveCard, "pid" | "name" | "number" | "set">;
+type Wanted = Pick<LiveCard, "pid" | "name" | "number" | "set" | "jp"> &
+  Partial<Pick<LiveCard, "gem" | "rarity">>;
 
-const strip = (s: string) => s.replace(/^0+/, "").toLowerCase();
-const keyOf = (name: string, number: string, set: string) =>
-  `${name.toLowerCase()}|${strip(number)}|${set.toLowerCase()}`;
+const key = (c: Pick<Card, "name" | "set" | "number" | "lang">) =>
+  JSON.stringify([
+    c.lang,
+    c.name.trim().toLowerCase(),
+    c.set.trim().toLowerCase(),
+    c.number
+      .trim()
+      .replace(/^0+(?=\d)/, "")
+      .toLowerCase(),
+  ]);
 
-/**
- * The same answer as `findOnList`, built once for a grid of thousands of tiles: the first card on the
- * list with the same TCGplayer product, or the same name, number and set.
- */
+/** A matching slug or illustration alone never establishes a printing. */
 export function listLookup(cards: readonly Card[]): (d: Wanted) => Card | null {
-  const byPid = new Map<number, number>();
-  const byKey = new Map<string, number>();
-  cards.forEach((c, i) => {
+  const byPid = new Map<string, Card[]>();
+  const byKey = new Map<string, Card[]>();
+  for (const c of cards) {
     const pid = pidOf(c);
-    if (pid != null && !byPid.has(pid)) byPid.set(pid, i);
-    const k = keyOf(c.name, c.number, c.set);
-    if (!byKey.has(k)) byKey.set(k, i);
-  });
+    const map = pid && c.lang !== "CN" ? byPid : byKey;
+    const k = map === byPid ? c.lang + String(pid) : key(c);
+    const group = map.get(k);
+    if (group) group.push(c);
+    else map.set(k, [c]);
+  }
   return (d) => {
-    const a = d.pid != null ? byPid.get(d.pid) : undefined;
-    const b = byKey.get(keyOf(d.name, d.number, d.set));
-    const i = a === undefined ? b : b === undefined ? a : Math.min(a, b);
-    return i === undefined ? null : (cards[i] ?? null);
+    const lang = d.gem ? "CN" : d.jp ? "JP" : "EN";
+    const candidates =
+      (d.pid ? byPid.get(lang + String(d.pid)) : undefined) ??
+      (d.set && d.number && byKey.get(key({ ...d, lang })));
+    if (!candidates) return null;
+    const variant = d.gem ? `${d.rarity} · ${d.gem.finish}` : d.rarity;
+    return (
+      candidates.find(
+        (c) => (!d.gem && !c.variant) || (!!variant && c.variant.toLowerCase() === variant.toLowerCase()),
+      ) ?? null
+    );
   };
 }
