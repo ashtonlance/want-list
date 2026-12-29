@@ -18,34 +18,58 @@ export const menu = createStore<CardAnchor | null>(null);
 // action must not activate it, even on browsers that synthesize a mouse click.
 function hold(anchor: CardAnchor, pointer: number) {
   const { tile, x, y } = anchor;
-  const before = window.getSelection()?.toString();
+  const selection = window.getSelection();
+  const before = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+  const grid = tile.closest(".list.grid") ?? tile;
+  const guard = new AbortController();
+  const config = { capture: true, signal: guard.signal };
+  const stop = () => guard.abort();
+
+  // iOS may start a range on the grid or the newly mounted backdrop, then
+  // publish it *after* pointerup/pointercancel. Don't cancel touch or scroll.
+  const preventNative = (event: Event) => {
+    const el = event.target;
+    if (el instanceof Element && (grid.contains(el) || el.matches("[data-card-backdrop]")))
+      event.preventDefault();
+  };
+  const clearSelection = () => {
+    const current = window.getSelection();
+    if (!current?.rangeCount || current.isCollapsed) return;
+    const range = current.getRangeAt(0);
+    if (
+      before &&
+      range.compareBoundaryPoints(Range.START_TO_START, before) === 0 &&
+      range.compareBoundaryPoints(Range.END_TO_END, before) === 0
+    )
+      return;
+    const backdrop = document.querySelector("[data-card-backdrop]");
+    if (range.intersectsNode(grid) || (backdrop && range.intersectsNode(backdrop))) current.removeAllRanges();
+  };
+  document.addEventListener("selectstart", preventNative, config);
+  document.addEventListener("contextmenu", preventNative, config);
+  document.addEventListener("selectionchange", clearSelection, config);
+  window.addEventListener("pointerdown", stop, config);
+  window.addEventListener("blur", stop, { signal: guard.signal });
+  window.addEventListener("keydown", stop, config);
   const events = new AbortController();
   const options = { capture: true, signal: events.signal };
   const cancel = () => {
     clearTimeout(timer);
     events.abort();
+    stop();
   };
   const timer = window.setTimeout(() => {
-    cancel();
-    if (!tile.isConnected) return;
-    // iOS can extend a selection outside the touched element. Only clear a
-    // new range from this gesture, never an unrelated selection elsewhere.
-    const clearSelection = () => {
-      const selection = window.getSelection();
-      if (
-        selection &&
-        !selection.isCollapsed &&
-        selection.toString() !== before &&
-        selection.rangeCount &&
-        selection.getRangeAt(0).intersectsNode(tile)
-      )
-        selection.removeAllRanges();
-    };
+    events.abort();
+    if (!tile.isConnected) {
+      stop();
+      return;
+    }
     clearSelection();
     menu.set(anchor);
-    const guard = new AbortController();
-    const stop = () => guard.abort();
-    const config = { capture: true, signal: guard.signal };
+    const release = () => {
+      clearSelection();
+      window.setTimeout(stop, 700);
+    };
     window.addEventListener(
       "click",
       (e) => {
@@ -53,21 +77,11 @@ function hold(anchor: CardAnchor, pointer: number) {
           e.preventDefault();
           e.stopImmediatePropagation();
         }
-        stop();
       },
-      config,
+      { ...config, once: true },
     );
-    window.addEventListener("pointerdown", stop, config);
-    document.addEventListener("selectionchange", clearSelection, config);
-    window.addEventListener("pointercancel", stop, config);
-    window.addEventListener(
-      "pointerup",
-      () => {
-        document.removeEventListener("selectionchange", clearSelection, true);
-        window.setTimeout(stop, 700);
-      },
-      config,
-    );
+    window.addEventListener("pointercancel", release, config);
+    window.addEventListener("pointerup", release, config);
     window.setTimeout(stop, 10000);
   }, 480);
   window.addEventListener(
@@ -77,7 +91,8 @@ function hold(anchor: CardAnchor, pointer: number) {
     },
     options,
   );
-  for (const event of ["pointerup", "pointercancel", "pointerdown", "scroll", "blur", "dragstart"])
+  window.addEventListener("blur", cancel, { signal: events.signal });
+  for (const event of ["pointerup", "pointercancel", "pointerdown", "scroll", "dragstart"])
     window.addEventListener(event, cancel, options);
 }
 export function cardMenu(
