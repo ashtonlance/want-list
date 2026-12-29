@@ -12,7 +12,14 @@ import { usePhotoFeed } from "~/ui/Lightbox";
 import { Rail, RailItem } from "~/ui/Rail";
 import { PokemonSearch } from "~/ui/PokemonSearch";
 import { Select } from "~/ui/Select";
-import { useInSideBar } from "~/ui/sideSlot";
+import { useDesktop } from "~/lib/useMediaQuery";
+import { Button } from "~/components/ui/button";
+import { Sheet, SheetHead } from "~/ui/Sheet";
+import { useFilterSheet } from "~/ui/useFilterSheet";
+import { ActiveFilters, Choices } from "~/ui/Filters";
+import { SlidersIcon } from "~/ui/icons";
+import { BrowseHeader } from "../BrowseHeader";
+import type { FeedLang } from "~/features/catalog/feed";
 import { useStuck } from "~/ui/useStuck";
 import { VirtualGrid } from "~/ui/VirtualGrid";
 import { AddedMark, ExCard, QuickWant } from "../ExCard";
@@ -29,7 +36,9 @@ const options = [{ value: "", label: "All finishes" }, ...finishes.map((value) =
 
 export default function GemBrowse({ code }: { code: string }) {
   const { data: guide } = useGemPrices();
-  const desktop = useInSideBar();
+  const desktop = useDesktop();
+  const volumes = useFilterSheet();
+  const patterns = useFilterSheet();
   const tools = useStuck();
   const navigate = useNavigate({ from: "/explore/" });
   const { q = "", finish: requested = "" } = useSearch({ from: "/explore/" });
@@ -56,99 +65,197 @@ export default function GemBrowse({ code }: { code: string }) {
     });
     window.scrollTo({ top: 0 });
   };
+  const changeLanguage = (lang: FeedLang) => {
+    patchLiveUi({ lang });
+    void navigate({ search: { lang } });
+    window.scrollTo({ top: 0 });
+  };
   const language = (
-    <LanguageSwitch
-      value="gems"
-      onGems={() => update("all", "", "")}
-      onChange={(lang) => {
-        patchLiveUi({ lang });
-        void navigate({ search: { lang } });
-        window.scrollTo({ top: 0 });
+    <LanguageSwitch value="gems" onGems={() => update("all", "", "")} onChange={changeLanguage} />
+  );
+  const field = (
+    <PokemonSearch
+      wrapClassName="flex-1"
+      aria-label="Search Gem Packs"
+      placeholder={desktop ? "Name or #" : "Search packs"}
+      value={typed}
+      available={available}
+      onValueChange={(value) => {
+        setTyped(value);
+        update(code, value, finish);
       }}
     />
   );
+  const details = (
+    <section className="ex-set-head">
+      <div>
+        <h2 className={!pack ? "max-lg:sr-only" : undefined}>
+          {pack ? `Gem Pack Vol. ${volume(code)} · ${code}` : "Chinese Gem Packs"}
+        </h2>
+        <p className="ex-meta max-lg:text-xs" aria-live="polite">
+          Simplified Chinese
+          {!pack?.preview ? ` · ${(rows.length - previews).toLocaleString()} released` : null}
+          {previews || pack?.preview ? ` · ${previews} preview${previews === 1 ? "" : "s"}` : null}
+        </p>
+      </div>
+      {pack ? (
+        <a
+          className="ex-meta underline underline-offset-2"
+          target="_blank"
+          rel="noopener noreferrer"
+          href={`https://www.pokemon.cn/tcg/product/${pack.notice}.html`}
+        >
+          {pack.preview ? "Announced for " : ""}
+          {formatDate(pack.date)}
+        </a>
+      ) : null}
+      {rows.length > previews ? (
+        <p className="ex-meta w-full max-lg:text-xs">
+          Cardmarket · 30-day average{guide ? " · " + formatDate(guide.asOf.slice(0, 10)) : ""}
+          {guide?.fx ? (
+            <>
+              <br />
+              USD estimates · {guide.fx.fallback ? "Saved ECB rate" : "ECB rate"} ·{" "}
+              {formatDate(guide.fx.date)}
+            </>
+          ) : guide ? (
+            " · EUR"
+          ) : null}
+        </p>
+      ) : null}
+    </section>
+  );
+  const chooseVolume = (next: string) => {
+    volumes.hide();
+    update(next, q, finish);
+  };
   return (
     <>
-      <div className="ex-tools" ref={tools}>
-        <div className="ex-bar">
-          <PokemonSearch
-            wrapClassName="flex-1"
-            aria-label="Search Gem Packs"
-            placeholder={desktop ? "Name or #" : "Search"}
-            value={typed}
-            available={available}
-            onValueChange={(value) => {
-              setTyped(value);
-              update(code, value, finish);
-            }}
-          />
-          <Select
-            aria-label="Gem Pack finish"
-            className="w-36"
-            options={options}
-            value={finish}
-            onChange={(value) => update(code, q, value)}
-          />
-        </div>
-        {!desktop ? language : null}
-        <Rail
-          label="Volumes"
-          sideBefore={
-            <section className="px-3 pb-2">
-              <h2 className="side-head px-0">Language</h2>
-              {language}
-            </section>
-          }
-        >
-          <RailItem label="All volumes" pressed={!pack} onPick={() => update("all", q, finish)} />
-          {packs.map((p) => (
-            <RailItem
-              key={p.code}
-              label={`Vol. ${volume(p.code)}`}
-              sub={p.preview ? "Preview" : desktop ? p.code : undefined}
-              pressed={p.code === code}
-              onPick={() => update(p.code, q, finish)}
-            />
-          ))}
-        </Rail>
-      </div>
-      <section className="ex-set-head">
-        <div>
-          <h2 className={!pack ? "max-lg:sr-only" : undefined}>
-            {pack ? `Gem Pack Vol. ${volume(code)} · ${code}` : "Chinese Gem Packs"}
-          </h2>
-          <p className="ex-meta max-lg:text-xs" aria-live="polite">
-            Simplified Chinese
-            {!pack?.preview ? ` · ${(rows.length - previews).toLocaleString()} released` : null}
-            {previews || pack?.preview ? ` · ${previews} preview${previews === 1 ? "" : "s"}` : null}
-          </p>
-        </div>
-        {pack ? (
-          <a
-            className="ex-meta underline underline-offset-2"
-            target="_blank"
-            rel="noopener noreferrer"
-            href={`https://www.pokemon.cn/tcg/product/${pack.notice}.html`}
+      {desktop ? (
+        <>
+          <div className="ex-tools" ref={tools}>
+            <div className="ex-bar">
+              {field}
+              <Select
+                aria-label="Gem Pack finish"
+                className="w-36"
+                options={options}
+                value={finish}
+                onChange={(value) => update(code, q, value)}
+              />
+            </div>
+            <Rail
+              label="Volumes"
+              sideBefore={
+                <section className="px-3 pb-2">
+                  <h2 className="side-head px-0">Language</h2>
+                  {language}
+                </section>
+              }
+            >
+              <RailItem label="All volumes" pressed={!pack} onPick={() => update("all", q, finish)} />
+              {packs.map((p) => (
+                <RailItem
+                  key={p.code}
+                  label={`Vol. ${volume(p.code)}`}
+                  sub={p.preview ? "Preview" : p.code}
+                  pressed={p.code === code}
+                  onPick={() => update(p.code, q, finish)}
+                />
+              ))}
+            </Rail>
+          </div>
+          {details}
+        </>
+      ) : (
+        <>
+          <BrowseHeader
+            lang="gems"
+            onLanguage={changeLanguage}
+            onGems={volumes.show}
+            scope={pack ? `Vol. ${volume(code)}` : "Gem Packs"}
+            onScope={volumes.show}
           >
-            {pack.preview ? "Announced for " : ""}
-            {formatDate(pack.date)}
-          </a>
-        ) : null}
-        {rows.length > previews ? (
-          <p className="ex-meta w-full max-lg:text-xs">
-            Cardmarket · 30-day average{guide ? " · " + formatDate(guide.asOf.slice(0, 10)) : ""}
-            {guide?.fx ? (
-              <>
-                <br />
-                USD estimates · {guide.fx.fallback ? "Saved ECB rate" : "ECB rate"} ·{" "}
-                {formatDate(guide.fx.date)}
-              </>
-            ) : guide ? (
-              " · EUR"
+            {field}
+            <Button
+              className="opt-btn"
+              size="icon-lg"
+              aria-haspopup="dialog"
+              aria-label={finish ? "Gem Pack finish, " + finish : "Filter by finish"}
+              onClick={patterns.show}
+            >
+              <SlidersIcon />
+              {finish ? <span className="dot" /> : null}
+            </Button>
+          </BrowseHeader>
+          {finish ? (
+            <ActiveFilters
+              items={[{ key: "finish", label: finish, clear: () => update(code, q, "") }]}
+              onClearAll={() => update(code, q, "")}
+            />
+          ) : null}
+          <p className="ex-meta" aria-live="polite">
+            {rows.length.toLocaleString()} {pack?.preview ? "previews" : rows.length === 1 ? "card" : "cards"}
+            {previews && !pack?.preview ? (
+              <span className="max-[360px]:sr-only"> · {previews} previews</span>
             ) : null}
+            {guide && rows.length > previews ? ` · Cardmarket 30d · ${guide.fx ? "USD est." : "EUR"}` : null}
+            {guide?.fx?.fallback && rows.length > previews
+              ? " · Saved ECB rate · " + formatDate(guide.fx.date)
+              : null}
           </p>
-        ) : null}
-      </section>
+          {volumes.open ? (
+            <Sheet label="Gem Pack volumes" onClose={volumes.hide}>
+              <SheetHead title="Chinese Gem Packs" />
+              <div className="sheet-form">
+                <div className="flex flex-col" role="group" aria-label="Volumes">
+                  <Button
+                    className="justify-start"
+                    variant={!pack ? "default" : "ghost"}
+                    aria-pressed={!pack}
+                    onClick={() => chooseVolume("all")}
+                  >
+                    All volumes
+                  </Button>
+                  {packs.map((p) => (
+                    <Button
+                      key={p.code}
+                      variant={p === pack ? "default" : "ghost"}
+                      aria-pressed={p === pack}
+                      className="justify-between"
+                      onClick={() => chooseVolume(p.code)}
+                    >
+                      Vol. {volume(p.code)} · {p.code}
+                      <span className="text-xs font-normal">
+                        {p.preview ? "Preview · " : ""}
+                        {formatDate(p.date)}
+                      </span>
+                    </Button>
+                  ))}
+                </div>
+                {details}
+              </div>
+            </Sheet>
+          ) : null}
+          {patterns.open ? (
+            <Sheet label="Gem Pack finish" onClose={patterns.hide}>
+              <SheetHead title="Gem Pack finish" />
+              <div className="sheet-form">
+                <Choices
+                  label="Finish"
+                  value={finish}
+                  options={options}
+                  onChange={(value) => {
+                    update(code, q, value);
+                    patterns.hide();
+                  }}
+                />
+                {details}
+              </div>
+            </Sheet>
+          ) : null}
+        </>
+      )}
       <GemGrid guide={guide} key={key} rows={rows} scrollKey={`live:gems:${key}`} />
       <p className="hint">
         Checklists and images from TCGGuy and PikaPanda. Vol. 8 includes revealed cards only. Finish names

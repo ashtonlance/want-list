@@ -1,3 +1,4 @@
+import { XIcon } from "lucide-react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOverlayNav } from "~/app/overlayNav";
@@ -23,7 +24,8 @@ import { sameName } from "~/features/catalog/names";
 import { feedUpcoming } from "~/features/upcoming/model";
 import { useUpcoming } from "~/features/upcoming/useUpcoming";
 import { idleSteps } from "~/lib/idle";
-import { useInSideBar } from "~/ui/sideSlot";
+import { useDesktop } from "~/lib/useMediaQuery";
+import { BrowseHeader } from "./BrowseHeader";
 import { Rail, RailAction, RailItem } from "~/ui/Rail";
 import {
   ActiveFilters,
@@ -93,7 +95,7 @@ function Browse() {
   const navigate = useNavigate({ from: "/explore/" });
   const saved = useLiveUi();
   const tools = useStuck();
-  const desktop = useInSideBar();
+  const desktop = useDesktop();
   const { canWrite } = useAuth();
   const { open } = useOverlayNav();
   const catalog = useCatalog();
@@ -256,16 +258,11 @@ function Browse() {
     ...(ui.rarity ? [{ key: "rarity", label: rarity || ui.rarity, clear: () => feed("rarity")("") }] : []),
   ];
   const soon = !set && ui.era === "soon";
-  const language = (
-    <LanguageSwitch
-      value={ui.lang}
-      onChange={chooseLanguage}
-      onGems={() => {
-        void navigate({ search: { gems: "all", q: q || undefined } });
-        toTop();
-      }}
-    />
-  );
+  const showGems = () => {
+    void navigate({ search: { gems: "all", q: q || undefined } });
+    toTop();
+  };
+  const language = <LanguageSwitch value={ui.lang} onChange={chooseLanguage} onGems={showGems} />;
   const filters = (
     <div className="flex flex-col gap-2 px-3 pb-2">
       <h2 className="side-head px-0">Filters</h2>
@@ -281,79 +278,122 @@ function Browse() {
     </div>
   );
 
+  const searchTools = (
+    <>
+      <form
+        className="flex min-w-0 flex-1"
+        role="search"
+        autoComplete="off"
+        onSubmit={(e) => {
+          e.preventDefault();
+          input.current?.blur();
+          commit(typed.trim());
+        }}
+      >
+        <PokemonSearch
+          ref={input}
+          wrapClassName="flex-1"
+          placeholder={
+            !desktop ? "Search name or #" : picked ? `Search ${picked.name}` : "Search cards, sets or numbers"
+          }
+          aria-label="Search live cards"
+          enterKeyHint="search"
+          value={typed}
+          onValueChange={setTyped}
+          onChoose={(name) => {
+            setTyped(name);
+            commit(name);
+          }}
+        />
+      </form>
+      <FilterButton on={active.length > 0 || sorted} onClick={sheet.show} />
+    </>
+  );
   return (
     <>
-      <div className="ex-tools" ref={tools}>
-        <div className="ex-bar">
-          <form
-            className="flex min-w-0 flex-1"
-            role="search"
-            autoComplete="off"
-            onSubmit={(e) => {
-              e.preventDefault();
-              input.current?.blur();
-              commit(typed.trim());
-            }}
-          >
-            <PokemonSearch
-              ref={input}
-              wrapClassName="flex-1"
-              placeholder={picked ? `Search ${picked.name}` : "Search cards, sets or numbers"}
-              aria-label="Search live cards"
-              enterKeyHint="search"
-              value={typed}
-              onValueChange={setTyped}
-              onChoose={(name) => {
-                setTyped(name);
-                commit(name);
-              }}
-            />
-          </form>
-          <FilterButton on={active.length > 0 || sorted} onClick={sheet.show} />
-        </div>
-        {!desktop ? language : null}
-        <Rail
-          label="Sets"
-          sideBefore={
-            <section className="px-3 pb-2">
-              <h2 className="side-head px-0">Language</h2>
-              {language}
-            </section>
-          }
-          sideAfter={filters}
+      {!desktop ? (
+        <BrowseHeader
+          lang={ui.lang}
+          onLanguage={chooseLanguage}
+          onGems={showGems}
+          scope={picked?.name ?? "All sets"}
+          onScope={() => open({ panel: "sets" })}
         >
-          <RailItem label="Every card" pressed={!set && !soon} onPick={() => chooseSet("")} />
-          {catalog.data ? (
-            <SoonChip
-              cat={catalog.data}
-              lang={ui.lang}
-              on={soon}
-              onClick={() => {
-                update({ set: undefined, era: soon ? "any" : "soon" });
-                toTop();
-              }}
-            />
+          {searchTools}
+        </BrowseHeader>
+      ) : (
+        <div className="ex-tools" ref={tools}>
+          <div className="ex-bar">{searchTools}</div>
+          <Rail
+            label="Sets"
+            sideBefore={
+              <section className="px-3 pb-2">
+                <h2 className="side-head px-0">Language</h2>
+                {language}
+              </section>
+            }
+            sideAfter={filters}
+          >
+            <RailItem label="Every card" pressed={!set && !soon} onPick={() => chooseSet("")} />
+            {catalog.data ? (
+              <SoonChip
+                cat={catalog.data}
+                lang={ui.lang}
+                on={soon}
+                onClick={() => {
+                  update({ set: undefined, era: soon ? "any" : "soon" });
+                  toTop();
+                }}
+              />
+            ) : null}
+            {chipSets.map((s) => (
+              <RailItem
+                key={s.key}
+                label={s.name}
+                pressed={set === s.key}
+                onPick={() => chooseSet(s.key)}
+                sub={ui.lang === "both" ? (s.jp ? "JP" : "EN") : undefined}
+              />
+            ))}
+            <RailAction onClick={() => open({ panel: "sets" })}>All sets</RailAction>
+          </Rail>
+          <ActiveFilters items={active} onClearAll={() => clearFilters(!picked)} />
+          {(q || set) && !picked && rows ? (
+            <p className="ex-meta" aria-live="polite">
+              {total.toLocaleString()} {LANG_WORD[ui.lang]} {total === 1 ? "card" : "cards"}
+              {q ? ` matching “${q}”` : ""}
+            </p>
           ) : null}
-          {chipSets.map((s) => (
-            <RailItem
-              key={s.key}
-              label={s.name}
-              pressed={set === s.key}
-              onPick={() => chooseSet(s.key)}
-              sub={ui.lang === "both" ? (s.jp ? "JP" : "EN") : undefined}
-            />
-          ))}
-          <RailAction onClick={() => open({ panel: "sets" })}>All sets</RailAction>
-        </Rail>
+        </div>
+      )}
+      {!desktop && active.length ? (
         <ActiveFilters items={active} onClearAll={() => clearFilters(!picked)} />
-        {(q || set) && !picked && rows ? (
-          <p className="ex-meta" aria-live="polite">
-            {total.toLocaleString()} {LANG_WORD[ui.lang]} {total === 1 ? "card" : "cards"}
-            {q ? ` matching “${q}”` : ""}
-          </p>
-        ) : null}
-      </div>
-      {picked ? (
+      ) : null}
+      {!desktop && picked && catalog.data ? (
+        <section className="flex items-center gap-2 min-h-11" aria-label="Selected set">
+          <div className="min-w-0 flex-1">
+            <h2 className="sr-only">{picked.name}</h2>
+            <p className="ex-meta" aria-live="polite">
+              {total.toLocaleString()} {total === 1 ? "card" : "cards"}
+              {ui.feedSort === "number"
+                ? " · High # first"
+                : ui.feedSort === "number-asc"
+                  ? " · Low # first"
+                  : null}
+              {!picked.released ? " · " + formatDate(picked.date) : null}
+            </p>
+          </div>
+          <SetChecklist catalog={catalog.data} set={picked} />
+          <Button size="icon" variant="ghost" aria-label="Clear selected set" onClick={() => chooseSet("")}>
+            <XIcon />
+          </Button>
+        </section>
+      ) : !desktop && q && rows ? (
+        <p aria-live="polite" className="ex-meta">
+          {total.toLocaleString()} {LANG_WORD[ui.lang]} {total === 1 ? "card" : "cards"}
+        </p>
+      ) : null}
+      {desktop && picked ? (
         <section className="ex-set-head" aria-label="Selected set">
           <div className="min-w-0">
             <h2>{picked.name}</h2>

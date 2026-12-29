@@ -1,5 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { useDesktop } from "~/lib/useMediaQuery";
 import { Button } from "~/components/ui/button";
 import { Sheet, SheetHead } from "~/ui/Sheet";
 import { LoadError } from "~/ui/LoadError";
@@ -16,6 +17,7 @@ const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 
 /** Every announced or listed set in the same catalog and language scope as Explore results. */
 export function SetsSheet({ onClose }: { onClose: () => void }) {
+  const desktop = useDesktop();
   const query = useCatalog();
   const raw = useSearch({ strict: false });
   const search = validateLiveSearch(raw);
@@ -31,11 +33,35 @@ export function SetsSheet({ onClose }: { onClose: () => void }) {
     );
   }, [query.data, lang, q]);
 
+  function showGems() {
+    void navigate({
+      to: "/explore",
+      replace: true,
+      search: { gems: "all", q: search.q },
+      state: (prev) => ({ ...prev, overlay: undefined }),
+    });
+  }
+
+  function pick(key?: string, upcoming = false) {
+    patchLiveUi({ lang });
+    void navigate({
+      to: "/explore",
+      replace: true,
+      search: {
+        ...search,
+        ...browseParams(ui),
+        ...setSelection(key, ui.era),
+        ...(upcoming ? { era: "soon" as const } : {}),
+        lang,
+      },
+      state: (prev) => ({ ...prev, overlay: undefined }),
+    });
+  }
   return (
     <Sheet label="All sets" onClose={onClose}>
       <SheetHead title="All sets" />
       <div className="sheet-form">
-        <LanguageSwitch value={lang} onChange={setLang} />
+        <LanguageSwitch value={lang} onChange={setLang} onGems={desktop ? undefined : showGems} />
         <SearchInput
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -43,6 +69,24 @@ export function SetsSheet({ onClose }: { onClose: () => void }) {
           aria-label="Find a set"
           enterKeyHint="search"
         />
+        {!desktop && !q.trim() ? (
+          <div className="flex gap-2">
+            <Button
+              className="flex-1 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              aria-pressed={!search.set && ui.era !== "soon"}
+              onClick={() => pick()}
+            >
+              Every card
+            </Button>
+            <Button
+              className="flex-1 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              aria-pressed={!search.set && ui.era === "soon"}
+              onClick={() => pick(undefined, true)}
+            >
+              Upcoming
+            </Button>
+          </div>
+        ) : null}
         {query.isError && !query.data ? (
           <LoadError
             text="Couldn't load the sets. Check your connection and try again."
@@ -56,17 +100,9 @@ export function SetsSheet({ onClose }: { onClose: () => void }) {
               <li key={s.key}>
                 <Button
                   variant="ghost"
-                  className="min-h-0 w-full items-baseline justify-between gap-3 rounded-none px-0 py-3 text-left font-normal whitespace-normal hover:bg-transparent active:scale-100"
+                  className="min-h-0 max-lg:min-h-11 max-lg:aria-pressed:text-primary max-lg:aria-pressed:bg-secondary w-full items-baseline justify-between gap-3 rounded-none px-0 py-3 text-left font-normal whitespace-normal hover:bg-transparent active:scale-100"
                   aria-pressed={search.set === s.key}
-                  onClick={() => {
-                    patchLiveUi({ lang });
-                    void navigate({
-                      to: "/explore",
-                      replace: true,
-                      search: { ...search, ...browseParams(ui), ...setSelection(s.key, ui.era), lang },
-                      state: (prev) => ({ ...prev, overlay: undefined }),
-                    });
-                  }}
+                  onClick={() => pick(s.key)}
                 >
                   <b>{s.name}</b>
                   <small>

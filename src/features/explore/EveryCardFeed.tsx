@@ -171,7 +171,7 @@ export function EveryCardFeed({
       ) : (
         <Empty>
           {q
-            ? `No ${lang === "en" ? "English " : lang === "jp" ? "Japanese " : ""}cards match “${q}”.${filtered ? ` Try clearing filters${lang === "both" ? "" : " or another language"} under Filter and sort.` : lang === "both" ? "" : " Try another language under Filter and sort."}`
+            ? `No ${lang === "en" ? "English " : lang === "jp" ? "Japanese " : ""}cards match “${q}”.${filtered ? " Try clearing filters or switching sets." : lang === "both" ? "" : " Try another language."}`
             : "No cards match these filters."}
           {emptyAction ? <div className="mt-3">{emptyAction}</div> : null}
         </Empty>
