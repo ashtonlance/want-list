@@ -292,3 +292,21 @@ export function lookFit(look: LookTheme, f: CardFeatures, row: number): number {
 export function offLook(look: LookTheme | null, f: CardFeatures, row: number): boolean {
   return look?.sceneFit != null && row >= 0 && lookFit(look, f, row) < OFF_LOOK;
 }
+
+// The same named scene and catalog baseline for every printing, including
+// Gem Packs whose vectors live outside the numbered English/Japanese rows.
+export function sceneScore(coll: string, index?: ArtIndex | null) {
+  const words = titleWords(coll);
+  const ids = file.scenes.flatMap((s, i) => (s.words.some((w) => words.has(w)) ? [i] : []));
+  const stats = ids.length && index ? sceneStats(index) : null;
+  return (v?: ArrayLike<number>) => {
+    if (!v || !stats) return 0;
+    let best = 0;
+    for (const id of ids) {
+      let dot = 0;
+      for (let k = 0; k < file.dims; k++) dot += (v[k] ?? 0) * (directions[id * file.dims + k] ?? 0);
+      best = Math.max(best, (dot / 127 - (stats.mean[id] ?? 0)) / (stats.spread[id] ?? 1));
+    }
+    return best;
+  };
+}

@@ -6,7 +6,7 @@ import { AuthProvider } from "~/features/auth/AuthProvider";
 import { useSetNameCleanup } from "~/features/cards/useSetNameCleanup";
 import { usePriceBackfill } from "~/features/cards/usePriceBackfill";
 import { Datalists } from "~/features/list/Datalists";
-import { catalogQuery } from "~/features/catalog/catalog";
+import { catalogQuery, warmCatalog } from "~/features/catalog/catalog";
 import { whenIdle } from "~/lib/idle";
 import { useDesktop } from "~/lib/useMediaQuery";
 import { LightboxProvider } from "~/ui/Lightbox";
@@ -62,7 +62,11 @@ function useWarmExplore() {
       if (sectionOf(router.state.location.pathname) === "explore") return;
       void router.preloadRoute({ to: explorePath(prefs.exploreTab.get()) }).catch(() => undefined);
       // Share the request with an early tap or an editor already loading the catalog.
-      void client.query({ ...catalogQuery, retry: false }).catch(() => undefined);
+      if (
+        !client.getQueryData(catalogQuery.queryKey) &&
+        !client.isFetching({ queryKey: catalogQuery.queryKey })
+      )
+        warmCatalog();
     }, 1500);
   }, [client, router]);
 }

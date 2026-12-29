@@ -1,5 +1,5 @@
 import { printings } from "./recs/illustrations";
-import { printKey } from "./recs/daily";
+import { printKey } from "./recs/identity";
 import { Related } from "./Related";
 import { ArtistCredit } from "~/features/explore/ArtistCredit";
 import { useState } from "react";

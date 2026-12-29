@@ -5,7 +5,9 @@ import { matchCatalog } from "../catalog/match";
 import { pidOf } from "../cards/pricing";
 import { CardImage } from "~/ui/CardImage";
 import { useArtIndex } from "./recs/useArtIndex";
-import { exact, related } from "./recs/similar";
+import { useQuery } from "@tanstack/react-query";
+import { runJob, snapshot } from "./recs/background";
+import { exact } from "./recs/similar";
 import { printings } from "./recs/illustrations";
 import { gems } from "./gems/catalog";
 import { gemIdentity } from "./gems/prices";
@@ -15,7 +17,7 @@ export default function RelatedResults({ seed, menuClose }: { seed: Seed; menuCl
   const { data: cat, isError } = useCatalog();
   const index = useArtIndex();
   const { open } = useOverlayNav();
-  const data = useMemo(() => {
+  const info = useMemo(() => {
     if (!cat) return null;
     let id = seed.id;
     if ("status" in seed) {
@@ -39,10 +41,23 @@ export default function RelatedResults({ seed, menuClose }: { seed: Seed; menuCl
       alternates: printings(id)
         .filter((k) => k !== id)
         .flatMap((k) => exact(cat, k) ?? []),
-      matches: related(cat, index, source),
+      seed: { id: source.id, name: source.name, illustrator: source.illustrator },
     };
-  }, [cat, seed, index]);
-  if (!data) return <p className="hint">{isError ? "Catalog unavailable" : "Finding cards…"}</p>;
+  }, [cat, seed]);
+  const neighbors = useQuery({
+    queryKey: ["related", snapshot(cat), snapshot(index), info?.seed],
+    enabled: !!info && !!cat && index !== undefined,
+    staleTime: Infinity,
+    queryFn: async ({ signal }) => {
+      if (!cat || !info) throw new Error("Missing card");
+      const answer = await runJob(cat, index ?? null, { kind: "related", seed: info.seed }, signal);
+      if (answer.kind !== "related") throw new Error("Unexpected results");
+      return answer.results;
+    },
+  });
+  const data = info && neighbors.data ? { alternates: info.alternates, matches: neighbors.data } : null;
+  if (!data)
+    return <p className="hint">{isError || neighbors.isError ? "Catalog unavailable" : "Finding cards…"}</p>;
   const tile = (d: LiveCard, why: string) => (
     <button
       type="button"
