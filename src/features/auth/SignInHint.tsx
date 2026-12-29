@@ -33,8 +33,9 @@ export function SignInHint({ line = false, action = "make changes" }: { line?: b
 export function SignInLink({ signedIn, onClick }: { signedIn: boolean; onClick: () => void }) {
   return (
     <Button
-      variant="link"
-      className="-my-2.5 px-0.5 py-2.5 align-baseline text-[length:inherit] decoration-current"
+      variant="ghost"
+      size="sm"
+      className="-my-2.5 px-0.5 py-2.5 align-baseline text-[length:inherit] underline underline-offset-3"
       onClick={onClick}
     >
       {signedIn ? "Account" : "Sign in"}

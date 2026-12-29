@@ -360,7 +360,7 @@ export function LightboxProvider({ children }: { children: ReactNode }) {
               <DialogPrimitive.Title className="sr-only">Card photo</DialogPrimitive.Title>
               <div className="lb-back" ref={back} aria-hidden="true" />
               <Button
-                variant="glass"
+                variant="secondary"
                 size="icon-lg"
                 className="lb-close absolute top-[calc(12px+env(safe-area-inset-top,0px))] right-[max(12px,env(safe-area-inset-right,0px))] z-1"
                 aria-label="Close"
@@ -403,8 +403,7 @@ export function LightboxProvider({ children }: { children: ReactNode }) {
                   {item.onDetails ? (
                     <Button
                       // Beside the action, Details steps back so the action reads first.
-                      variant={item.action ? "glass" : "contrast"}
-                      className="rounded-full"
+                      variant={item.action ? "secondary" : "default"}
                       onClick={() => {
                         const details = item.onDetails;
                         // The card's sheet gives focus back to what opened the photo.
@@ -428,9 +427,8 @@ export function LightboxProvider({ children }: { children: ReactNode }) {
               {count > 1 ? (
                 <div className="lb-nav">
                   <Button
-                    variant="glass"
+                    variant="secondary"
                     size="icon-lg"
-                    className="disabled:opacity-30"
                     aria-label="Previous card"
                     disabled={shown.index === 0}
                     onClick={() => step(-1)}
@@ -441,9 +439,8 @@ export function LightboxProvider({ children }: { children: ReactNode }) {
                     {shown.index + 1} of {count}
                   </span>
                   <Button
-                    variant="glass"
+                    variant="secondary"
                     size="icon-lg"
-                    className="disabled:opacity-30"
                     aria-label="Next card"
                     disabled={shown.index === count - 1}
                     onClick={() => step(1)}
@@ -470,8 +467,8 @@ interface ActionButtonProps {
 function ActionButton({ action, done, busy, onRun }: ActionButtonProps) {
   return (
     <Button
-      variant={done ? "glass" : "contrast"}
-      className={cn("rounded-full", done && "disabled:opacity-100")}
+      variant={done ? "secondary" : "default"}
+      className={done ? "disabled:opacity-100" : undefined}
       disabled={done || busy}
       onClick={() => void onRun(action)}
     >

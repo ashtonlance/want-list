@@ -57,6 +57,14 @@ function BottomSheet({ label, onClose, children, contentKey }: SheetProps) {
         aria-describedby={undefined}
         noEnter={noEnter}
         onDragClose={onClose}
+        onEscapeKeyDown={(event) => {
+          // Radix captures Escape before the search field can dismiss its dropdown.
+          if (
+            event.target instanceof HTMLInputElement &&
+            event.target.getAttribute("aria-expanded") === "true"
+          )
+            event.preventDefault();
+        }}
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           if (!card.current?.contains(document.activeElement)) card.current?.focus({ preventScroll: true });

@@ -38,7 +38,7 @@ import { useFilterSheet } from "~/ui/useFilterSheet";
 import { useStuck } from "~/ui/useStuck";
 import { SkeletonGrid } from "~/ui/Skeleton";
 import { LoadError } from "~/ui/LoadError";
-import { SearchInput } from "~/ui/SearchInput";
+import { PokemonSearch } from "~/ui/PokemonSearch";
 import { ComingSoon, SoonChip } from "./ComingSoon";
 import { ArtistGallery } from "./ArtistGallery";
 import { EveryCardFeed } from "./EveryCardFeed";
@@ -295,14 +295,18 @@ function Browse() {
               commit(typed.trim());
             }}
           >
-            <SearchInput
+            <PokemonSearch
               ref={input}
               wrapClassName="flex-1"
               placeholder={picked ? `Search ${picked.name}` : "Search cards, sets or numbers"}
               aria-label="Search live cards"
               enterKeyHint="search"
               value={typed}
-              onChange={(e) => setTyped(e.target.value)}
+              onValueChange={setTyped}
+              onChoose={(name) => {
+                setTyped(name);
+                commit(name);
+              }}
             />
           </form>
           <FilterButton on={active.length > 0 || sorted} onClick={sheet.show} />
@@ -447,7 +451,7 @@ function Browse() {
             sort={ui.feedSort}
             emptyAction={
               qMatchesJapanese ? (
-                <Button variant="outline" size="sm" onClick={() => chooseLanguage("jp")}>
+                <Button variant="secondary" size="sm" onClick={() => chooseLanguage("jp")}>
                   Show Japanese results
                 </Button>
               ) : undefined

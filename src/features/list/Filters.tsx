@@ -7,7 +7,7 @@ import { queryWords } from "~/lib/textSearch";
 import { useStore } from "~/lib/store";
 import { SlidersIcon } from "~/ui/icons";
 import { Seg } from "~/ui/Seg";
-import { SearchInput } from "~/ui/SearchInput";
+import { PokemonSearch } from "~/ui/PokemonSearch";
 import { useStuck } from "~/ui/useStuck";
 import { patchListUi, useListUi } from "./state";
 
@@ -25,10 +25,10 @@ export function Filters({ count }: { count: number }) {
   return (
     <div className="filters" ref={tools}>
       <div className="filter-row">
-        <SearchInput
+        <PokemonSearch
           wrapClassName="flex-1"
           value={q}
-          onChange={(e) => patchListUi({ q: e.target.value })}
+          onValueChange={(q) => patchListUi({ q })}
           placeholder="Search name, set or number"
           aria-label="Search"
           enterKeyHint="search"

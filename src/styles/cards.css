@@ -867,7 +867,8 @@ body.selecting:not(:has(.bulk .inner > [data-slot="button"])) {
 }
 .manual-price-acts {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 6px;
 }
 

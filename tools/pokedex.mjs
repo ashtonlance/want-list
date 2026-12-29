@@ -1,5 +1,5 @@
 // What the recommender knows about each Pokémon, from PokéAPI's data. New Pokémon come only with a new
-// generation, so this is run by hand then, not daily: `node tools/pokedex.mjs`. Both files are keyed the
+// generation, so this is run by hand then, not daily: `node tools/pokedex.mjs`. The family and type files are keyed the
 // way the client keys a card's Pokémon (see speciesKey in src/features/explore/recs/taste.ts), by English name.
 //
 // - src/features/explore/recs/families.json, evolution lines: [[pokemon, what it evolves from], ...]. A
@@ -39,6 +39,14 @@ const write = (file, list) =>
 const [species, names, pokemon, pokemonTypes, types] = await Promise.all(
   ["pokemon_species", "pokemon_species_names", "pokemon", "pokemon_types", "types"].map(rows),
 );
+// Search uses canonical English, Japanese and Simplified Chinese names (PokéAPI language IDs).
+const locales = ["9", "11", "12"].map(lang =>
+  new Map(names.filter(n => n.local_language_id === lang).map(n => [n.pokemon_species_id, n.name])),
+);
+const aliases = species.map(s => locales.map(language => language.get(s.id) ?? ""));
+if (aliases.some(([en]) => !en)) throw Error("Missing canonical Pokémon name");
+await write("species.json", aliases);
+
 const english = new Map(
   names.filter((n) => n.local_language_id === ENGLISH).map((n) => [n.pokemon_species_id, key(n.name)]),
 );

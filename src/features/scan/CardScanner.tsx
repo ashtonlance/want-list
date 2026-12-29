@@ -181,7 +181,7 @@ export function CardScanner({ cat, failed, coll, addAs, onSearch }: CardScannerP
           </div>
         </>
       )}
-      <Button variant="link" className="add-manual" onClick={() => onSearch(hint)}>
+      <Button variant="ghost" size="sm" className="add-manual" onClick={() => onSearch(hint)}>
         Search by name instead
       </Button>
       {picks ? (

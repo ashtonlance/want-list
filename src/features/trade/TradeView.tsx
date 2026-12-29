@@ -8,7 +8,7 @@ import { useOnline } from "~/lib/online";
 import { useStore } from "~/lib/store";
 import { CardImage } from "~/ui/CardImage";
 import { usePhotoGrid, type LightboxItem } from "~/ui/Lightbox";
-import { SearchInput } from "~/ui/SearchInput";
+import { PokemonSearch } from "~/ui/PokemonSearch";
 import { Select } from "~/ui/Select";
 import { useToast } from "~/ui/Toast";
 import {
@@ -190,7 +190,8 @@ export function TradeView() {
             <p className="hint">
               Some pins no longer match wanted printings.{" "}
               <Button
-                variant="link"
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   const activeIds = new Set(active.map((card) => card.id));
                   reportStorage(
@@ -270,7 +271,7 @@ export function TradeView() {
                     <p className="m-0 text-xs text-muted-foreground">{printingLine(card)}</p>
                   </div>
                   <Button
-                    variant={checked ? "default" : "outline"}
+                    variant={checked ? "default" : "secondary"}
                     size="sm"
                     aria-pressed={checked}
                     aria-label={`Pin ${card.name}, ${printingLine(card)}`}
@@ -302,12 +303,12 @@ function TradeControls({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <SearchInput
+      <PokemonSearch
         wrapClassName="w-full sm:w-auto sm:flex-1"
         aria-label="Search Trade Night cards"
         placeholder="Search name, set, or number"
         value={filters.query}
-        onChange={(event) => onChange({ ...filters, query: event.target.value })}
+        onValueChange={(query) => onChange({ ...filters, query })}
       />
       <Select
         aria-label="Card language"

@@ -8,6 +8,11 @@ body.selecting {
 }
 /* Above the select toolbar, which stands in for the tab bar (--bulk, styles/cards.css). */
 .lightbox {
+  /* The photo backdrop stays dark in both themes. Reuse the normal button roles. */
+  --accent: white;
+  --accent-ink: #111114;
+  --ink: white;
+  --sunk: rgb(255 255 255 / 16%);
   position: fixed;
   inset: 0;
   z-index: 70;

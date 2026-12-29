@@ -68,7 +68,7 @@ function ShareTile({
               <span>No price yet</span>
             )}
           </div>
-          <Button asChild variant="default" size="sm" className="rounded-full">
+          <Button asChild variant="default" size="sm">
             <a
               href={buyUrl(c)}
               target="_blank"
@@ -143,7 +143,7 @@ export function ShareView({ coll }: { coll: string | null }) {
     body = (
       <Empty>
         <EmptyDescription>No cards with a known price fit this budget.</EmptyDescription>
-        <Button variant="outline" onClick={() => setBudget(null)}>
+        <Button variant="secondary" onClick={() => setBudget(null)}>
           See all cards
         </Button>
       </Empty>

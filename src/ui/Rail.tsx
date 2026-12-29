@@ -83,7 +83,7 @@ export function RailAction({ children, onClick }: { children: ReactNode; onClick
   const side = useContext(InSide);
   return (
     <Button
-      variant={side ? "ghost" : "outline"}
+      variant={side ? "ghost" : "secondary"}
       size="sm"
       className={side ? "w-full justify-start px-3 font-medium text-muted-foreground" : "rounded-full"}
       onClick={onClick}

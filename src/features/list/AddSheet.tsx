@@ -29,7 +29,7 @@ import { useToast } from "~/ui/Toast";
 import { UpcomingCards } from "./UpcomingCards";
 import { CatalogTiles } from "./CatalogTiles";
 import { COLL_LIST, SET_LIST } from "./Datalists";
-import { SearchInput } from "~/ui/SearchInput";
+import { PokemonSearch } from "~/ui/PokemonSearch";
 import { useActiveCollection } from "./useActiveCollection";
 
 interface Draft {
@@ -218,11 +218,11 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
       ) : (
         <section>
           <form ref={quickForm} className="add-row" autoComplete="off" onSubmit={submitQuick}>
-            <SearchInput
+            <PokemonSearch
               wrapClassName="flex-1"
               value={quick}
-              onChange={(e) => {
-                setQuick(e.target.value);
+              onValueChange={(value) => {
+                setQuick(value);
                 if (draft) setDraft(null);
               }}
               onPaste={() =>
@@ -241,7 +241,6 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
             />
             <Button
               size="icon-lg"
-              className="rounded-md"
               aria-label="Scan a card with the camera"
               title="Scan a card"
               onClick={() => setScanning(true)}
@@ -250,7 +249,7 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
             </Button>
           </form>
           {!draft ? (
-            <Button variant="link" onClick={() => setUpcoming(true)}>
+            <Button variant="ghost" size="sm" onClick={() => setUpcoming(true)}>
               Add or manage upcoming cards
             </Button>
           ) : null}
@@ -265,7 +264,7 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
               ) : catalog.isError ? null : (
                 <p className="hint">Loading every Pokémon card…</p>
               )}
-              <Button variant="link" className="add-manual" onClick={next}>
+              <Button variant="ghost" size="sm" className="add-manual" onClick={next}>
                 Not here? Type in the details
               </Button>
             </>
