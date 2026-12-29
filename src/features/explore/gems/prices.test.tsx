@@ -91,7 +91,7 @@ it("checks the latest guide from a saved card without writing or sending card in
   expect(decodeURIComponent(screen.getByText("eBay sold").getAttribute("href") ?? "")).toContain(
     'CBB2C "0610/15"',
   );
-  fireEvent.click(screen.getByText("Check price"));
+  fireEvent.click(screen.getByText("Refresh guide"));
   await screen.findByText("€0.62");
   expect(screen.getByText("≈$0.66")).toBeTruthy();
   expect(get).toHaveBeenCalledTimes(2);

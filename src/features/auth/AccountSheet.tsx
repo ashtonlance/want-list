@@ -296,19 +296,24 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
         ) : (
           <SignInForm />
         )}
-        <h4 className="sec-title">How prices work</h4>
-        <footer className="about">
-          <p>
-            A price marked &quot;shipped&quot; is the best deal found with shipping included. Other prices are
-            the TCGplayer market price (recent sales, before shipping) on the date shown, with the cheapest
-            current listing beside it.
-          </p>
-          <p>
-            &quot;Check price&quot; queues a card for Claude to find the cheapest seller including shipping.
-            The DoubleHolo link opens the card&apos;s set on DoubleHolo, or the card itself once you save its
-            DoubleHolo link. Card images and prices from TCGplayer.
-          </p>
-        </footer>
+        <details className="mt-4">
+          <summary className="cursor-pointer py-3 font-semibold">How prices work</summary>
+          <footer className="about">
+            <p>
+              Check price looks up the card now. Market is the dated TCGplayer price before shipping. A
+              listing is an asking price. Only shipped deals include shipping. DoubleHolo opens the set unless
+              the card has a saved link.
+            </p>
+            <p>
+              Gem Packs use Cardmarket’s 30-day average and lowest ask in euros. USD estimates use the dated
+              ECB rate shown, sometimes the last saved rate. They stay outside USD totals.
+            </p>
+            <p>
+              A manual value on your copy overrides its market value. Gains include only copies with both cost
+              and value.
+            </p>
+          </footer>
+        </details>
       </div>
     </Sheet>
   );

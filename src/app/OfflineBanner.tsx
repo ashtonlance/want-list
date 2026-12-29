@@ -7,7 +7,8 @@ export function OfflineBanner() {
   if (online) return null;
   return (
     <Alert variant="muted" role="status">
-      You&apos;re offline. You can look around, but changes won&apos;t save until you&apos;re back.
+      You&apos;re offline. List edits need a connection. Try again when online. Device-only pins and binders
+      still work.
     </Alert>
   );
 }

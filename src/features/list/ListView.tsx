@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { Link } from "@tanstack/react-router";
+import { Button } from "~/components/ui/button";
 import { prefs } from "~/app/prefs";
 import { Empty } from "~/components/ui/empty";
 import { useOverlayNav } from "~/app/overlayNav";
@@ -25,7 +27,7 @@ import { CollectionHead } from "./CollectionHead";
 import { CollectionTabs } from "./CollectionTabs";
 import { Filters } from "./Filters";
 import { Stats } from "./Stats";
-import { toggleSelected, useListUi } from "./state";
+import { patchListUi, toggleSelected, useListUi } from "./state";
 import { useActiveCollection } from "./useActiveCollection";
 import { useCollections } from "~/features/cards/useCollections";
 
@@ -46,7 +48,7 @@ function useSelectingClass(selecting: boolean): void {
 }
 
 export function ListView() {
-  const { cards, loaded, failed, retry } = useCards();
+  const { cards, loaded, failed, staleSince, retry } = useCards();
   const { canWrite } = useAuth();
   const ui = useListUi();
   const coll = useActiveCollection();
@@ -117,11 +119,30 @@ export function ListView() {
     [Item, history, ui.selecting, ui.selected, canWrite, setPriority, activate, photoOf],
   );
   let body;
-  if (binder) body = <CollectionBinder cards={cards} coll={coll} pockets={pockets} canWrite={canWrite} />;
+  if (binder && loaded)
+    body = <CollectionBinder cards={cards} coll={coll} pockets={pockets} canWrite={canWrite} />;
   else if (failed)
     body = <LoadError text="Couldn't load the list. Check your connection and try again." onRetry={retry} />;
   else if (!loaded) body = <SkeletonGrid className="list grid" count={9} />;
-  else if (!rows.length) body = <Empty>{emptyText(cards.length > 0, coll, canWrite)}</Empty>;
+  else if (!rows.length)
+    body = (
+      <Empty>
+        {!cards.length ? (
+          emptyText(false, coll, canWrite)
+        ) : ui.q.trim() || ui.prio || ui.status !== "all" ? (
+          <>
+            No matches{ui.q.trim() ? ` for “${ui.q.trim()}”` : ""}
+            {ui.prio ? " in priority cards" : ""}.{" "}
+            <Button onClick={() => patchListUi({ q: "", prio: false, status: "all" })}>Clear filters</Button>
+          </>
+        ) : (
+          <>No cards in this collection yet.</>
+        )}{" "}
+        <Button asChild>
+          <Link to="/explore">Explore cards</Link>
+        </Button>
+      </Empty>
+    );
   else if (layout === "grid" && rows.length > 80)
     body = (
       <VirtualGrid
@@ -139,8 +160,22 @@ export function ListView() {
       </div>
     );
 
+  if (!loaded)
+    return (
+      <div className="view" aria-busy={!failed}>
+        {body}
+      </div>
+    );
   return (
     <div className="view">
+      {staleSince ? (
+        <div role="status" className="hint p-3">
+          Showing saved cards from {new Date(staleSince).toLocaleString()}.{" "}
+          <Button size="sm" onClick={retry}>
+            Retry
+          </Button>
+        </div>
+      ) : null}
       {!coll || ui.status === "got" ? (
         <Stats cards={cards} loaded={loaded} status={ui.status} coll={coll} />
       ) : null}

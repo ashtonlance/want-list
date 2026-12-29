@@ -1,7 +1,9 @@
 /* Matching a read pocket to the card catalog: clean up what OCR saw, shortlist printings by name and
    number, then let each printing's picture decide. Nothing here saves anything; the app asks the person
    to confirm every pocket. */
-import { setOf, type Catalog } from "~/features/catalog/catalog";
+import { listLookup } from "~/features/explore/onList";
+import type { Card } from "~/features/cards/types";
+import { rarityOf, setOf, type Catalog } from "~/features/catalog/catalog";
 import { loadThumb, pixels, type Drawable } from "./image";
 import { rereadTop, type CellRead, type OcrWord } from "./ocr";
 
@@ -14,6 +16,7 @@ export interface Entry {
   set: string;
   jp: boolean;
   date: string;
+  rarity?: string;
   no: string;
   /** The number normalised for lookups ("TG05" → "TG5"). */
   nno: string;
@@ -28,15 +31,6 @@ export interface ScanIndex {
   byPid: Map<number, Entry>;
   /** Squashed names long enough to search for. */
   names: string[];
-}
-
-/** A list card, as matching needs it. */
-export interface MineCard {
-  id: string;
-  name: string;
-  set: string;
-  number: string;
-  pid: number | null;
 }
 
 export type Conf = "high" | "medium" | "low" | "empty" | "none";
@@ -168,13 +162,8 @@ function push<K, V>(map: Map<K, V[]>, key: K, value: V): void {
   else map.set(key, [value]);
 }
 
-export function buildIndex(catalog: Catalog, mine: readonly MineCard[]): ScanIndex {
-  const myPids = new Map<number, string>();
-  const myKeys = new Map<string, string>();
-  for (const c of mine) {
-    if (c.pid) myPids.set(c.pid, c.id);
-    myKeys.set(`${squash(c.name)}#${normNo(c.number)}`, c.id);
-  }
+export function buildIndex(catalog: Catalog, mine: readonly Card[]): ScanIndex {
+  const lookup = listLookup(mine);
   const byNo = new Map<string, Entry[]>();
   const byName = new Map<string, Entry[]>();
   const byPid = new Map<number, Entry>();
@@ -192,7 +181,8 @@ export function buildIndex(catalog: Catalog, mine: readonly MineCard[]): ScanInd
       no: r.number,
       nno,
       market: r.market || null,
-      mine: myPids.get(r.pid) || myKeys.get(`${sq}#${nno}`) || null,
+      rarity: rarityOf(catalog, r),
+      mine: lookup({ ...r, set: st.name, jp: st.jp, rarity: rarityOf(catalog, r) })?.id ?? null,
     };
     push(byNo, nno, e);
     push(byName, sq, e);

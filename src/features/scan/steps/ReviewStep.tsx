@@ -1,3 +1,6 @@
+import { useCards } from "~/features/cards/api";
+import { isGot } from "~/features/cards/pricing";
+import { listLookup } from "~/features/explore/onList";
 import { Button } from "~/components/ui/button";
 import { useState, type CSSProperties } from "react";
 import { cleanName, plural } from "~/lib/format";
@@ -29,6 +32,13 @@ export function ReviewStep({
 }: ReviewStepProps) {
   const all = pages.flat();
   const cards = all.filter(willSave).length;
+  const lookup = listLookup(useCards().cards);
+  const unique = new Map(
+    all.filter(willSave).map(({ pick }) => [pick.pid, lookup({ ...pick, number: pick.no })]),
+  );
+  const add = [...unique.values()].filter((c) => !c).length;
+  const mark = [...unique.values()].filter((c) => c && !isGot(c)).length;
+  const first = all.findIndex((c) => c.state === "none" || c.state === "check");
   const check = all.filter((c) => c.state === "check").length;
   const none = all.filter((c) => c.state === "none").length;
   const issues = [check ? `${check} to check` : "", none ? `${none} I couldn't read` : ""].filter(Boolean);
@@ -39,13 +49,14 @@ export function ReviewStep({
 
   return (
     <>
-      <p className="scan-sum">
+      <p className="scan-sum" role="status">
         <b>{plural(cards, "card")} found</b>
         {issues.length ? `. ${issues.join(", ")}.` : ". Everything looks good."}
       </p>
       <p className="hint">
         Tap any pocket to fix it. Pockets marked Pick stay empty unless you choose a card.
       </p>
+      {first >= 0 ? <Button onClick={() => onFix(first)}>Review first uncertain pocket</Button> : null}
       {pages.map((pg, pi) => (
         <div className="page scan-page" key={pi}>
           <div className="page-label">Page {pi + 1}</div>
@@ -67,10 +78,10 @@ export function ReviewStep({
       ))}
       <div className="scan-foot">
         <p className="hint">
-          Saving marks these cards as owned (adding any that aren't on your list) and {where}.
+          {add} new · {mark} moving from Want to Got · {all.length - cards} blank pockets. Saving {where}.
         </p>
         <Button variant="default" className="w-full" disabled={!cards} onClick={onSave}>
-          Save {plural(cards, "card")}
+          {cards ? "Save " + plural(cards, "card") : "Choose a card to save"}
         </Button>
         <Button className="w-full" onClick={onStartOver}>
           Start over

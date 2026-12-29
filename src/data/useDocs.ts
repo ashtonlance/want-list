@@ -1,5 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { deleteDoc, fetchDocs, mergeDoc, setDoc, updateDoc, type Doc, type DocTableName } from "./docs";
+import {
+  insertDoc,
+  deleteDoc,
+  fetchDocs,
+  mergeDoc,
+  setDoc,
+  updateDoc,
+  type Doc,
+  type DocTableName,
+} from "./docs";
 import { docKeys } from "./keys";
 import type { JsonRecord } from "~/lib/json";
 
@@ -8,7 +17,7 @@ export function useDocsQuery(table: DocTableName) {
 }
 
 type DocWrite =
-  | { kind: "set"; id: string; data: JsonRecord }
+  | { kind: "set" | "insert"; id: string; data: JsonRecord }
   | { kind: "merge"; id: string; patch: JsonRecord }
   /** Changes the document only if it is still there; `build` must be pure, it runs on the cache too. */
   | { kind: "update"; id: string; build: (data: JsonRecord) => JsonRecord | null }
@@ -26,7 +35,8 @@ export function useDocWrite(table: DocTableName) {
     networkMode: "always",
     mutationFn: async (w: DocWrite): Promise<JsonRecord | null> => {
       if (w.kind === "update") return updateDoc(table, w.id, w.build);
-      if (w.kind === "set") await setDoc(table, w.id, w.data);
+      if (w.kind === "insert") await insertDoc(table, w.id, w.data);
+      else if (w.kind === "set") await setDoc(table, w.id, w.data);
       else if (w.kind === "merge") await mergeDoc(table, w.id, w.patch);
       else await deleteDoc(table, w.id);
       return null;
@@ -45,8 +55,8 @@ export function useDocWrite(table: DocTableName) {
       if (data)
         qc.setQueryData<Doc[]>(key, (docs = []) => docs.map((d) => (d.id === w.id ? { id: d.id, data } : d)));
     },
-    onError: (_e, _w, ctx) => {
-      if (ctx?.prev) qc.setQueryData(key, ctx.prev);
+    onError: (_e, w, ctx) => {
+      if (ctx) qc.setQueryData<Doc[]>(key, (docs = []) => restoreRow(docs, ctx.prev ?? [], w.id));
     },
   });
 }
@@ -62,9 +72,18 @@ function applyWrite(docs: Doc[], w: DocWrite): Doc[] {
     next[i] = { id: w.id, data: { ...old.data, ...patch } };
     return next;
   }
-  const data = w.kind === "set" ? w.data : { ...(old?.data ?? {}), ...w.patch };
+  const data = w.kind === "merge" ? { ...(old?.data ?? {}), ...w.patch } : w.data;
   if (!old) return [...docs, { id: w.id, data }];
   const next = docs.slice();
   next[i] = { id: w.id, data };
   return next;
+}
+
+/** Keep unrelated optimistic updates when another row fails. */
+export function restoreRow(docs: Doc[], before: Doc[], id: string) {
+  const i = before.findIndex((d) => d.id === id);
+  const rest = docs.filter((d) => d.id !== id);
+  const old = before[i];
+  if (old) rest.splice(i, 0, old);
+  return rest;
 }

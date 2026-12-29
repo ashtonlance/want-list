@@ -83,6 +83,7 @@ export function Topbar() {
             <Button
               variant="default"
               size="icon"
+              disabled={!collsLoaded}
               aria-label="Add a card"
               onClick={() => open({ panel: "add" })}
             >

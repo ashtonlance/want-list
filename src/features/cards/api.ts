@@ -19,6 +19,7 @@ export interface CardsState {
   cards: Card[];
   loaded: boolean;
   failed: boolean;
+  staleSince?: number;
   /** Asks for the list again after a failed load. */
   retry: () => void;
 }
@@ -43,7 +44,13 @@ export function useCards(): CardsState {
   const cards = cardsFor(docs.data ?? emptyDocs, prices.data);
   const { refetch } = docs;
   const retry = useCallback(() => void refetch(), [refetch]);
-  return { cards, loaded: docs.data !== undefined, failed: docs.isError && docs.data === undefined, retry };
+  return {
+    cards,
+    staleSince: docs.isError && docs.data ? docs.dataUpdatedAt : undefined,
+    loaded: docs.data !== undefined,
+    failed: docs.isError && docs.data === undefined,
+    retry,
+  };
 }
 
 export type UpdateResult = "saved" | "unchanged" | "denied" | "failed";
@@ -147,7 +154,7 @@ export function useCardWrites(): CardWrites {
   const create = useCallback<CardWrites["create"]>(
     async (id, data) => {
       try {
-        await write.mutateAsync({ kind: "set", id, data: data as unknown as JsonRecord });
+        await write.mutateAsync({ kind: "insert", id, data: data as unknown as JsonRecord });
         return true;
       } catch (e) {
         failed(e, true, "");
@@ -169,7 +176,7 @@ export function useCardWrites(): CardWrites {
       // Putting the same document back brings the card, its photo and its binder pockets back as they were.
       if (stored)
         toastUndo(`Removed ${card.name}`, () => {
-          write.mutateAsync({ kind: "set", id: card.id, data: stored }).then(
+          write.mutateAsync({ kind: "insert", id: card.id, data: stored }).then(
             () => toast(`Put ${card.name} back`),
             (e: unknown) => failed(e, false, "Couldn't put it back. Try again."),
           );

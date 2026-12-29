@@ -1,5 +1,5 @@
 /* Reading one straightened card: shared by the binder page scan and the single-card camera scan. */
-import { pidOf } from "~/features/cards/pricing";
+
 import type { Card } from "~/features/cards/types";
 import type { Catalog } from "~/features/catalog/catalog";
 import { release } from "./engine/image";
@@ -11,8 +11,7 @@ let indexCache: { catalog: Catalog; cards: readonly Card[]; index: ScanIndex } |
 
 export function indexFor(catalog: Catalog, cards: readonly Card[]): ScanIndex {
   if (indexCache?.catalog !== catalog || indexCache.cards !== cards) {
-    const mine = cards.map((c) => ({ id: c.id, name: c.name, set: c.set, number: c.number, pid: pidOf(c) }));
-    indexCache = { catalog, cards, index: buildIndex(catalog, mine) };
+    indexCache = { catalog, cards, index: buildIndex(catalog, cards) };
   }
   return indexCache.index;
 }
