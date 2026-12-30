@@ -1,4 +1,6 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactElement } from "react";
+import { cleanup, fireEvent, render as mount, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { parseCatalog } from "~/features/catalog/catalog";
 import { gems } from "~/features/explore/gems/catalog";
@@ -10,7 +12,7 @@ import { printingMatches, savedArtwork } from "./printingMatches";
 import { PrintingNotice } from "./PrintingNotice";
 import verified from "./verifiedArt.json";
 
-const cat = parseCatalog({
+const catalogData = {
   sets: [
     ["Brilliant Stars Trainer Gallery", 0],
     ["VMAX Climax", 1],
@@ -20,7 +22,8 @@ const cat = parseCatalog({
     [571462, "Eevee", 1, "210", 0, 0],
   ],
   rarities: ["Rare"],
-});
+};
+const cat = parseCatalog(catalogData);
 const en = catalogLiveCard(cat, cat.byPid.get(264218) ?? fail());
 const jp = testCard({
   lang: "JP",
@@ -47,7 +50,28 @@ const fromLive = vi.fn(() => Promise.resolve(false));
 vi.mock("./api", () => ({ useCards: () => ({ cards: [jp] }) }));
 vi.mock("./create", () => ({ useAddCards: () => ({ fromLive }) }));
 vi.mock("~/ui/Toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+function render(ui: ReactElement) {
+  const client = new QueryClient();
+  return mount(ui, {
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  });
+}
+it("shows the existing unlinked printing as soon as its catalog arrives", async () => {
+  const cards = [testCard({ name: "Eevee", number: "TG11", set: en.set, collections: ["Space"] })];
+  const target = catalogLiveCard(cat, cat.byPid.get(571462) ?? fail());
+  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify(catalogData)));
+  const view = render(<PrintingNotice cards={cards} candidate={target} collection="Space" />);
+  expect(screen.queryByRole("status")).toBeNull();
+
+  await screen.findByText("Same art in Space · Want");
+  screen.getByText("EN · Brilliant Stars Trainer Gallery #TG11");
+  view.rerender(<PrintingNotice cards={cards} candidate={target} collection="Chase" catalog={cat} />);
+  screen.getByText("Same art elsewhere · Want · Space");
+});
 it("matches only checked CN finishes and preserves alternate printing IDs in both directions", () => {
   expect(printingMatches([cn], gem("0602"), "Night")[0]).toMatchObject({
     alternate: true,

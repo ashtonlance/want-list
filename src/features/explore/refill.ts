@@ -459,7 +459,7 @@ export function refillPicks(input: RefillInput & RefillDepth): PickCard[] {
     const perArtist = new Map<string, number>();
     const place = (f: CardFeatures, reason: string) => {
       taken.add(f.c.pid);
-      if (preferNew && extras && savedArtwork(input.cards, f.c.pid)) {
+      if (preferNew && extras && savedArtwork(input.cards, f.c.pid, cat)) {
         extras--;
         out.push(toPick(f, cat, coll, rank++, reason));
         return;

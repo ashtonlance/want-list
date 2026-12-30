@@ -1,3 +1,4 @@
+import { usePrintingCatalog } from "~/features/cards/usePrintingCatalog";
 import { printingMatches } from "~/features/cards/printingMatches";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
@@ -279,13 +280,18 @@ function GemGrid({
   const { cards } = useCards();
   const onList = useMemo(() => listLookup(cards), [cards]);
   const { canWrite } = useAuth();
+  const cat = usePrintingCatalog(canWrite ? cards : null);
   const addTo = useQuickAddTo();
   const { fromLive } = useAddCards();
   const { open } = useOverlayNav();
   const toPhoto = useCallback(
     (d: GemCard) => {
       const want = canWrite
-        ? { coll: addTo, match: printingMatches(cards, d, addTo)[0], run: () => fromLive(d, "want", addTo) }
+        ? {
+            coll: addTo,
+            match: printingMatches(cards, d, addTo, cat)[0],
+            run: () => fromLive(d, "want", addTo),
+          }
         : null;
       const item = catalogLightbox(d, d.img, listMark(onList(d)), want);
       return {
@@ -295,13 +301,13 @@ function GemGrid({
         onDetails: () => open({ live: d.id }),
       };
     },
-    [cards, canWrite, addTo, fromLive, onList, open],
+    [cards, cat, canWrite, addTo, fromLive, onList, open],
   );
   const photoOf = usePhotoFeed(rows, toPhoto);
   const tile = useCallback(
     (d: GemCard, at: number) => {
       const have = onList(d);
-      const match = canWrite && !have ? printingMatches(cards, d, addTo)[0] : undefined;
+      const match = canWrite && !have ? printingMatches(cards, d, addTo, cat)[0] : undefined;
       const average = guide?.items[gemIdentity(d)?.key ?? ""]?.average;
       return (
         <ExCard
@@ -350,7 +356,7 @@ function GemGrid({
         />
       );
     },
-    [onList, open, photoOf, cards, canWrite, addTo, fromLive, guide],
+    [onList, open, photoOf, cards, cat, canWrite, addTo, fromLive, guide],
   );
   return rows.length ? (
     <VirtualGrid className="ex-grid" items={rows} renderItem={tile} scrollKey={scrollKey} />

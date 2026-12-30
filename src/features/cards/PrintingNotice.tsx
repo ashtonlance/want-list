@@ -1,3 +1,4 @@
+import { usePrintingCatalog } from "./usePrintingCatalog";
 import type { Catalog } from "~/features/catalog/catalog";
 import { printingMatches, type Candidate, type PrintMatch } from "./printingMatches";
 import type { Card } from "./types";
@@ -22,7 +23,8 @@ export function PrintingNotice({
   collection: string;
   catalog?: Catalog;
 }) {
-  const [first, ...others] = printingMatches(cards, candidate, collection, catalog);
+  const resolved = usePrintingCatalog(cards, catalog);
+  const [first, ...others] = printingMatches(cards, candidate, collection, resolved);
   if (!first) return null;
   return (
     <div
@@ -53,10 +55,11 @@ export function BulkPrintingNotice({
   selected: ReadonlySet<string>;
   collection: string;
 }) {
+  const catalog = usePrintingCatalog(cards);
   if (!collection || !selected.size) return null;
   const hits = cards.flatMap((c) => {
     if (!selected.has(c.id) || c.collections.includes(collection)) return [];
-    const match = printingMatches(cards, c, collection)[0];
+    const match = printingMatches(cards, c, collection, catalog)[0];
     return match?.here ? [{ c, match }] : [];
   });
   if (!hits.length) return null;

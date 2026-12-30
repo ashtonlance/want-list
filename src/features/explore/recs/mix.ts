@@ -19,11 +19,11 @@ export function printingFocus(coll: string, cat: Catalog) {
 
 // Stable partition after saved order. Also runs against the latest list
 // during worker refresh so stale pins cannot win over unseen illustrations.
-export function newArtFirst(picks: PickCard[], cards: readonly Card[]) {
+export function newArtFirst(picks: PickCard[], cards: readonly Card[], catalog?: Catalog) {
   const fresh: PickCard[] = [],
     familiar: PickCard[] = [];
   for (const p of picks) {
-    (savedArtwork(cards, p.gemCard ?? p.tcgProduct) ? familiar : fresh).push(p);
+    (savedArtwork(cards, p.gemCard ?? p.tcgProduct, catalog) ? familiar : fresh).push(p);
   }
   return familiar.length ? fresh.concat(familiar) : picks;
 }

@@ -86,7 +86,11 @@ export function EveryCardFeed({
       const d = catalogLiveCard(cat, row);
       if (!d.img) return null;
       const want = canWrite
-        ? { coll: addTo, match: printingMatches(cards, d, addTo)[0], run: () => fromLive(d, "want", addTo) }
+        ? {
+            coll: addTo,
+            match: printingMatches(cards, d, addTo, cat)[0],
+            run: () => fromLive(d, "want", addTo),
+          }
         : null;
       const item = catalogLightbox(d, d.img, listMark(onList(d)), want);
       return { ...item, onDetails: () => open({ live: d.id }) };
@@ -121,7 +125,7 @@ export function EveryCardFeed({
       if (!row) return null;
       const d = catalogLiveCard(cat, row);
       const have = onList(d);
-      const match = canWrite && !have ? printingMatches(cards, d, addTo)[0] : undefined;
+      const match = canWrite && !have ? printingMatches(cards, d, addTo, cat)[0] : undefined;
       const mark = artistMarks && have ? (isGot(have) ? "Owned" : "Wanted") : "";
       return (
         <ExCard
