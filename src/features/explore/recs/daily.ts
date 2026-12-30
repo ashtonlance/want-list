@@ -239,7 +239,7 @@ export function dailyPicks(
       groups.add(k);
       pool.push(p);
       taken.add(printKey(p));
-      if (preferNew && extras < DAILY_OPEN && savedArtwork(cards, p.gemCard ?? null)) extras++;
+      if (preferNew && extras < DAILY_OPEN && savedArtwork(cards, p.gemCard ?? null, catalog)) extras++;
       if (groups.size >= amount + extras) break;
     }
   }
@@ -310,7 +310,7 @@ export function dailyPicks(
         // Don't let an alternate consume the leading diversity slots. Keep
         // the exact candidate in the pool for language and printing searches.
         available:
-          (printingFocus(p.coll, catalog) || !savedArtwork(cards, p.gemCard ?? p.tcgProduct)) &&
+          (printingFocus(p.coll, catalog) || !savedArtwork(cards, p.gemCard ?? p.tcgProduct, catalog)) &&
           p.status === "new" &&
           !isPickAdded(cards, p),
         key: artKey(p),

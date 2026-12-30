@@ -256,7 +256,7 @@ export function PicksView() {
       (!isAll && !!tab && !!cat && titleIntent(tab, cat).lang === "CN") ||
       chineseFocus(isAll ? cards : cards.filter((c) => tab && c.collections.includes(tab)));
     const collectingPrints = !isAll && tab && cat && printingFocus(tab, cat);
-    return mixedPage(distinct(collectingPrints ? out : newArtFirst(out, cards)), focused);
+    return mixedPage(distinct(collectingPrints ? out : newArtFirst(out, cards, cat)), focused);
   }, [
     ui.language,
     tab,
@@ -309,7 +309,11 @@ export function PicksView() {
       const coll = quickCollOf(p);
       const want =
         !p.revealId && canWrite && p.status !== "passed"
-          ? { coll, match: printingMatches(cards, p, coll)[0], run: () => fromPick(p, "want", coll) }
+          ? {
+              coll,
+              match: printingMatches(cards, p, coll, catalog.data)[0],
+              run: () => fromPick(p, "want", coll),
+            }
           : null;
       return {
         ...catalogLightbox(p, src, pickMark(cards, p), want),
@@ -317,7 +321,7 @@ export function PicksView() {
         referrerPolicy: p.revealId ? ("no-referrer" as const) : undefined,
       };
     },
-    [live.map, cards, canWrite, fromPick, open],
+    [live.map, cards, canWrite, fromPick, open, catalog.data],
   );
   const photoOf = usePhotoFeed(shown, toPhoto);
 
@@ -394,7 +398,7 @@ export function PicksView() {
       const quickColl = quickCollOf(p);
       const match =
         canWrite && !p.revealId && p.status !== "passed" && !mark
-          ? printingMatches(cards, p, quickColl)[0]
+          ? printingMatches(cards, p, quickColl, catalog.data)[0]
           : undefined;
       return (
         <Fragment key={p.id}>
@@ -454,7 +458,7 @@ export function PicksView() {
         </Fragment>
       );
     },
-    [guide, cards, canWrite, isAll, open, photoOf, live.map, pass, fromPick],
+    [guide, cards, canWrite, isAll, open, photoOf, live.map, pass, fromPick, catalog.data],
   );
   if (!loaded) return <SkeletonGrid className="ex-grid" count={6} />;
   if (!tab) return <Empty>No suggestions yet. Ask Claude in chat to find cards for your collections.</Empty>;

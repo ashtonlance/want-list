@@ -1,3 +1,4 @@
+import { usePrintingCatalog } from "~/features/cards/usePrintingCatalog";
 import { printingMatches } from "~/features/cards/printingMatches";
 import { Button } from "~/components/ui/button";
 import { Empty } from "~/components/ui/empty";
@@ -54,6 +55,7 @@ export function LiveResults({ set }: { set: string }) {
   const { cards } = useCards();
   const onList = useMemo(() => listLookup(cards), [cards]);
   const { canWrite } = useAuth();
+  const cat = usePrintingCatalog(canWrite ? cards : null);
   const { fromLive } = useAddCards();
   const { open } = useOverlayNav();
   const toPhoto = useCallback(
@@ -70,7 +72,7 @@ export function LiveResults({ set }: { set: string }) {
             canWrite
               ? {
                   coll: addTo,
-                  match: printingMatches(cards, d, addTo)[0],
+                  match: printingMatches(cards, d, addTo, cat)[0],
                   run: () => fromLive(d, "want", addTo),
                 }
               : null,
@@ -78,7 +80,7 @@ export function LiveResults({ set }: { set: string }) {
         : exploreLightbox({ name: b.name, set: "", number: b.localId, market: null }, src);
       return { ...item, onDetails: () => open({ live: b.id }) };
     },
-    [tiles.map, onList, cards, canWrite, fromLive, addTo, open],
+    [tiles.map, onList, cards, cat, canWrite, fromLive, addTo, open],
   );
   const photoOf = usePhotoGrid(visible, toPhoto);
   const grid = useRef<HTMLDivElement>(null);
@@ -108,7 +110,7 @@ export function LiveResults({ set }: { set: string }) {
         {visible.map((b) => {
           const d = tiles.map.get(b.id);
           const have = d ? onList(d) : null;
-          const match = canWrite && d && !have ? printingMatches(cards, d, addTo)[0] : undefined;
+          const match = canWrite && d && !have ? printingMatches(cards, d, addTo, cat)[0] : undefined;
           return (
             <ExCard
               key={b.id}
