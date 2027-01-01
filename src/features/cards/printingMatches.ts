@@ -56,7 +56,7 @@ function verifiedProduct(id: number) {
   return art.has(base(id)) || !!pattern[id] || (patternSources ??= new Set(Object.values(pattern))).has(id);
 }
 
-function manualId(cat: Catalog, c: Fields) {
+export function exactCatalogRow(cat: Catalog, c: Fields) {
   const index = setIndex(cat);
   const number = numberKey(c.number);
   const rows = index.get(setKey(c.lang === "JP", c.set));
@@ -67,13 +67,18 @@ function manualId(cat: Catalog, c: Fields) {
     if (hit) return null;
     hit = row;
   }
-  if (!hit || !verifiedProduct(hit.pid)) return null;
+  if (!hit) return null;
   const name = c.name.trim().toLowerCase();
   if (name !== hit.name.trim().toLowerCase() && name !== cleanCatalogName(hit.name).trim().toLowerCase())
     return null;
   const variant = c.variant.trim().toLowerCase();
   if (variant && variant !== rarityOf(cat, hit).trim().toLowerCase()) return null;
-  return hit.pid;
+  return hit;
+}
+
+function manualId(cat: Catalog, c: Fields) {
+  const hit = exactCatalogRow(cat, c);
+  return hit && verifiedProduct(hit.pid) ? hit.pid : null;
 }
 
 // An unsuccessful automatic price check can optimistically attach a product

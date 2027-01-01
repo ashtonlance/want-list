@@ -7,13 +7,15 @@ import { lazy, Suspense } from "react";
 import { SetsSheet } from "~/features/explore/SetsSheet";
 import { AddSheet } from "~/features/list/AddSheet";
 import { CollectionsSheet } from "~/features/list/CollectionsSheet";
-import { OptionsSheet } from "~/features/list/OptionsSheet";
 import { useDesktop } from "~/lib/useMediaQuery";
 import { KeysSheet } from "./KeysSheet";
 import { useOverlayNav } from "./overlayNav";
 import { detailOf } from "./search";
 
 // Keep recommendation data out of the initial list and regular Explore bundle.
+const OptionsSheet = lazy(async () => ({
+  default: (await import("~/features/list/OptionsSheet")).OptionsSheet,
+}));
 const PickSheet = lazy(async () => ({ default: (await import("~/features/explore/PickSheet")).PickSheet }));
 /** The sheets whose state lives in the address: closing one with the back button works everywhere. */
 export function OverlayHost() {
@@ -34,7 +36,11 @@ export function OverlayHost() {
       {search.live ? <LiveSheet id={search.live} onClose={close} /> : null}
       {search.panel === "account" ? <AccountSheet onClose={close} /> : null}
       {search.panel === "add" ? <AddSheet onClose={close} /> : null}
-      {search.panel === "options" ? <OptionsSheet onClose={close} /> : null}
+      {search.panel === "options" ? (
+        <Suspense fallback={null}>
+          <OptionsSheet onClose={close} />
+        </Suspense>
+      ) : null}
       {search.panel === "collections" ? <CollectionsSheet onClose={close} /> : null}
       {search.panel === "sets" ? <SetsSheet onClose={close} /> : null}
       {search.panel === "keys" ? <KeysSheet onClose={close} /> : null}
