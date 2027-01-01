@@ -1,3 +1,4 @@
+import { clearFacets, type Facets } from "../cards/listFacets";
 import { prefs } from "~/app/prefs";
 import type { StatusFilter } from "~/features/cards/filters";
 import { createStore, useStore } from "~/lib/store";
@@ -7,7 +8,7 @@ import { noteCollectionUse } from "~/features/cards/recentCollections";
 export interface ListUi {
   status: StatusFilter;
   q: string;
-  prio: boolean;
+  facets: Facets;
   selecting: boolean;
   selected: ReadonlySet<string>;
   /** The collection typed in the bar at the bottom while selecting. */
@@ -20,7 +21,7 @@ export interface ListUi {
 const initial: ListUi = {
   status: "want",
   q: "",
-  prio: false,
+  facets: clearFacets,
   selecting: false,
   selected: new Set(),
   bulkColl: "",

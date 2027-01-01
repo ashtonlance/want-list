@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { visibleCards, type ListFilter } from "./filters";
+import { scopeCards, type ListFilter } from "./filters";
 import { testCard } from "./testCard";
 
 const cards = [
@@ -7,10 +7,10 @@ const cards = [
   testCard({ id: "b", name: "Gengar", set: "Fossil", number: "5", status: "got" }),
   testCard({ id: "c", name: "Haunter", set: "Fossil", number: "6", collections: ["Gengar line"] }),
 ];
-const base: ListFilter = { status: "want", coll: null, prio: false, q: "", sort: "name" };
-const ids = (f: Partial<ListFilter>) => visibleCards(cards, { ...base, ...f }).map((c) => c.id);
+const base: ListFilter = { status: "want", coll: null, q: "" };
+const ids = (f: Partial<ListFilter>) => scopeCards(cards, { ...base, ...f }).map((c) => c.id);
 
-describe("visibleCards", () => {
+describe("scopeCards", () => {
   it("shows the chosen status when not searching", () => {
     expect(ids({})).toEqual(["a", "c"]);
     expect(ids({ status: "got" })).toEqual(["b"]);

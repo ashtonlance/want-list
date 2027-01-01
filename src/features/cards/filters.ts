@@ -1,5 +1,5 @@
 import { numberTag, textMatcher } from "~/lib/textSearch";
-import { priceOf } from "./pricing";
+import { listCents } from "./listFacets";
 import type { Card } from "./types";
 
 export type StatusFilter = "want" | "got" | "all";
@@ -18,16 +18,12 @@ export interface ListFilter {
   status: StatusFilter;
   /** Only this collection's cards, or every card when null. */
   coll: string | null;
-  prio: boolean;
   q: string;
-  sort: ListSort;
 }
 
-const SORTS: Record<ListSort, (a: Card, b: Card) => number> = {
+const SORTS: Record<Exclude<ListSort, "low" | "high">, (a: Card, b: Card) => number> = {
   list: (a, b) => b.addedAt.localeCompare(a.addedAt) || (a.order ?? 1e9) - (b.order ?? 1e9),
   old: (a, b) => a.addedAt.localeCompare(b.addedAt) || (b.order ?? 0) - (a.order ?? 0),
-  low: (a, b) => (priceOf(a) ?? Infinity) - (priceOf(b) ?? Infinity),
-  high: (a, b) => (priceOf(b) ?? -1) - (priceOf(a) ?? -1),
   set: (a, b) => a.set.localeCompare(b.set) || (parseInt(a.number) || 0) - (parseInt(b.number) || 0),
   name: (a, b) => a.name.localeCompare(b.name),
 };
@@ -54,15 +50,23 @@ const haystack = (c: Card): string =>
  * The cards to show. A search looks through wanted and collected cards alike, since "do I have this
  * already?" is the question it's usually asking; the collection still narrows it.
  */
-export function visibleCards(cards: readonly Card[], f: ListFilter): Card[] {
+export function scopeCards(cards: readonly Card[], f: ListFilter): Card[] {
   const match = textMatcher(f.q);
-  return cards
-    .filter(
-      (c) =>
-        (match !== null || f.status === "all" || c.status === f.status) &&
-        (!f.coll || c.collections.includes(f.coll)) &&
-        (!f.prio || c.priority) &&
-        (!match || match(haystack(c))),
-    )
-    .sort(SORTS[f.sort]);
+  return cards.filter(
+    (c) =>
+      (match !== null || f.status === "all" || c.status === f.status) &&
+      (!f.coll || c.collections.includes(f.coll)) &&
+      (!match || match(haystack(c))),
+  );
+}
+
+export function sortCards(rows: Card[], sort: ListSort, prices?: ReadonlyMap<Card, number | null>) {
+  if (sort !== "low" && sort !== "high") return rows.sort(SORTS[sort]);
+  const price = (c: Card) => (prices ? prices.get(c) : listCents(c));
+  return rows.sort((a, b) => {
+    const x = price(a),
+      y = price(b);
+    if (x == null || y == null) return Number(x == null) - Number(y == null);
+    return sort === "low" ? x - y : y - x;
+  });
 }

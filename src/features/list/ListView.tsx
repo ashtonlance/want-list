@@ -1,7 +1,7 @@
 import { pokemonSuggestions } from "~/ui/pokemonSuggestions";
 import { patchLiveUi } from "../explore/state";
 import { startSelecting } from "./state";
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef } from "react";
+import { useCallback, useDeferredValue, useEffect, useRef } from "react";
 import { ChevronDownIcon } from "lucide-react";
 import { useDesktop } from "~/lib/useMediaQuery";
 import { Link } from "@tanstack/react-router";
@@ -14,7 +14,8 @@ import { SignInHint } from "~/features/auth/SignInHint";
 import { useCards, useCardWrites } from "~/features/cards/api";
 import { VirtualGrid } from "~/ui/VirtualGrid";
 import { usePriceHistory } from "~/features/cards/history";
-import { visibleCards } from "~/features/cards/filters";
+import { clearFacets, facetCount } from "../cards/listFacets";
+import { useListResults } from "./useListResults";
 import type { Card } from "~/features/cards/types";
 import { useEnterAnimation } from "~/lib/motion";
 import { useScrollRestoration } from "~/lib/scroll";
@@ -62,22 +63,16 @@ export function ListView() {
   const emptyCollection =
     coll && !ui.selecting && colls.some((c) => c.name === coll && !c.total) ? coll : null;
   const binder = !emptyCollection && coll !== null && view === "binder" && !ui.selecting;
-  // While picking cards for the collection on screen, show the whole list so others can be added.
-  const filterColl = ui.selecting && ui.bulkColl.trim() === coll ? null : coll;
-  // Keep the input and its suggestions responsive while React replaces
-  // a screen of results. A new keystroke can interrupt the older render.
   const query = useDeferredValue(ui.q);
-  const rows = useMemo(
-    () => visibleCards(cards, { status: ui.status, coll: filterColl, prio: ui.prio, q: query, sort }),
-    [cards, ui.status, filterColl, ui.prio, query, sort],
-  );
-
+  const { rows, loading, metaError } = useListResults(cards, ui, coll, sort, query);
+  const filtered = facetCount(ui.facets) > 0;
+  const summary = filtered && !binder ? rows : cards;
   useSelectingClass(ui.selecting);
   const scrollKey = `list:${coll ?? ""}:${binder ? "binder" : "list"}`;
   useScrollRestoration(scrollKey, loaded);
   // A new collection, filter, sort or layout fades the cards in rather than swapping them.
   const grid = useRef<HTMLDivElement>(null);
-  useEnterAnimation(grid, `${coll ?? ""}|${ui.status}|${String(ui.prio)}|${sort}|${layout}`);
+  useEnterAnimation(grid, `${coll ?? ""}|${ui.status}|${JSON.stringify(ui.facets)}|${sort}|${layout}`);
 
   const activate = useCallback(
     (c: Card) => (ui.selecting ? toggleSelected(c.id) : open({ card: c.id }, c.id)),
@@ -151,7 +146,7 @@ export function ListView() {
         {canWrite && cards.length ? (
           <Button
             onClick={() => {
-              patchListUi({ q: "", prio: false });
+              patchListUi({ q: "", facets: clearFacets });
               startSelecting(emptyCollection, emptyCollection);
             }}
           >
@@ -160,7 +155,8 @@ export function ListView() {
         ) : null}
       </Empty>
     );
-  } else if (!rows.length)
+  } else if (loading) body = <SkeletonGrid className="list grid" count={9} />;
+  else if (!rows.length)
     body = (
       <Empty>
         {!cards.length ? (
@@ -168,12 +164,23 @@ export function ListView() {
             No cards on the list yet.
             {canWrite ? <Button onClick={() => open({ panel: "add" })}>Add a card</Button> : null}
           </>
-        ) : ui.q.trim() || ui.prio || ui.status !== "all" ? (
+        ) : filtered ? (
+          <>
+            {metaError && (ui.facets.artist || ui.facets.rarity || ui.facets.fullArt)
+              ? "Printing details are unavailable."
+              : "No cards match these filters."}
+            <Button onClick={() => patchListUi({ facets: clearFacets })}>Clear filters</Button>
+          </>
+        ) : ui.q.trim() || ui.status !== "all" ? (
           <>
             No matches{ui.q.trim() ? ` for “${ui.q.trim()}”` : ""}
-            {ui.status === "want" ? " in Want" : ui.status === "got" ? " in Got" : ""}
-            {ui.prio ? " · Priority only" : ""}.{" "}
-            <Button onClick={() => patchListUi({ q: "", prio: false, status: "all" })}>Clear filters</Button>
+            {query.trim()
+              ? ""
+              : ui.status === "want"
+                ? " in Want"
+                : ui.status === "got"
+                  ? " in Got"
+                  : ""}. <Button onClick={() => patchListUi({ q: "", status: "all" })}>Clear filters</Button>
           </>
         ) : (
           <>No cards in this collection yet.</>
@@ -205,7 +212,7 @@ export function ListView() {
       <div className="view" aria-busy={!failed}>
         {body}
         {!desktop && coll && !ui.selecting && !emptyCollection ? (
-          <Stats cards={cards} loaded={loaded} status={ui.status} coll={coll} />
+          <Stats cards={summary} loaded={loaded} status={ui.status} coll={coll} />
         ) : null}
       </div>
     );
@@ -229,10 +236,10 @@ export function ListView() {
           >
             All cards <ChevronDownIcon size={16} />
           </Button>
-          <Stats cards={cards} loaded={loaded} status={ui.status} coll={null} compact />
+          <Stats cards={summary} loaded={loaded} status={ui.status} coll={null} compact />
         </div>
       ) : desktop && (!coll || ui.status === "got") ? (
-        <Stats cards={cards} loaded={loaded} status={ui.status} coll={coll} />
+        <Stats cards={summary} loaded={loaded} status={ui.status} coll={coll} />
       ) : null}
       <SignInHint />
       <section className="collbar" aria-label="Collections">
@@ -249,7 +256,7 @@ export function ListView() {
       )}
       {body}
       {!desktop && coll && !ui.selecting && !emptyCollection ? (
-        <Stats cards={cards} loaded={loaded} status={ui.status} coll={coll} />
+        <Stats cards={summary} loaded={loaded} status={ui.status} coll={coll} />
       ) : null}
       {ui.selecting ? <BulkBar cards={cards} visible={rows} coll={coll} /> : null}
     </div>

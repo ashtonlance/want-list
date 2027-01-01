@@ -1,3 +1,4 @@
+import { facetCount } from "../cards/listFacets";
 import { prefs } from "~/app/prefs";
 import { Button } from "~/components/ui/button";
 import { useOverlayNav } from "~/app/overlayNav";
@@ -18,7 +19,8 @@ const STATUSES: { value: StatusFilter; label: string }[] = [
 ];
 
 export function Filters({ count, onSelect }: { count: number; onSelect: (() => void) | undefined }) {
-  const { q, status, prio } = useListUi();
+  const { q, status, facets } = useListUi();
+  const active = facetCount(facets);
   const sort = useStore(prefs.sort);
   const { open } = useOverlayNav();
   const tools = useStuck();
@@ -36,16 +38,26 @@ export function Filters({ count, onSelect }: { count: number; onSelect: (() => v
         <Button
           size="icon-lg"
           className="opt-btn"
-          aria-label="Sort and view options"
+          aria-label={active ? `Filter and sort, ${plural(active, "filter")} active` : "Filter and sort"}
+          title="Filter and sort"
           onClick={() => open({ panel: "options" })}
         >
           <SlidersIcon />
-          {prio || sort !== "list" ? <span className="dot" /> : null}
+          {active ? (
+            <span
+              aria-hidden="true"
+              className="absolute -top-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-foreground text-xs font-bold text-background ring-2 ring-background"
+            >
+              {active}
+            </span>
+          ) : sort !== "list" ? (
+            <span className="dot" />
+          ) : null}
         </Button>
       </div>
       <div className="filter-row">
         {queryWords(q).length ? (
-          // A search looks through wanted and collected cards together (see visibleCards).
+          // A search looks through wanted and collected cards together (see scopeCards).
           <span className="search-scope">Searching Want and Got</span>
         ) : (
           <Seg
